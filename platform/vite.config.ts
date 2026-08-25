@@ -2,6 +2,7 @@
 /* eslint-disable no-restricted-exports */
 /* eslint-disable no-console */
 import fs from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -12,6 +13,7 @@ import monacoEditorPlugin, { IMonacoEditorOpts } from 'vite-plugin-monaco-editor
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import svgr from 'vite-plugin-svgr';
 import type { InlineConfig } from 'vitest/node';
+import { vendorChunkGroups } from '../framework/vite.chunkGroups';
 import { getVitestAliases } from '../framework/vitest.shared';
 
 const platformDir = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +86,15 @@ const DEV_SERVER_PROTOCOL = process.env.DEV_SERVER_PROTOCOL ?? 'https';
 const PLATFORM_SERVER = process.env.PLATFORM_SERVER as string;
 const AWX_WEBSOCKET_PREFIX = '/api/controller/v2/websocket/';
 
+// Konflux e2e pipeline: build-platform-ui runs `npm run build` (with
+// PLATFORM_SERVER set), then the sidecar runs `npx vite --force --port 4100`.
+// Vite 8 Rolldown optimizer peaks at ~1.6GB bundling 62 deps — exceeds the
+// sidecar's 2Gi limit and gets OOM-killed. Detect the built dist and serve it
+// directly: keeps RSS under ~80MB while the /api proxy still reaches the AAP.
+const distDir = path.join(platformDir, 'dist');
+const distIndex = path.join(distDir, 'index.html');
+const isE2eSidecar = !process.stdout.isTTY && fs.existsSync(distIndex);
+
 const environment: Record<string, string> = {
   APPLICATION_NAME: process.env.APPLICATION_NAME ?? '',
   PLATFORM_SERVER,
@@ -107,18 +118,24 @@ interface VitestUserConfig extends UserConfig {
 }
 // https://vitejs.dev/config/
 const config: VitestUserConfig = {
-  plugins: [
-    ensureMonacoEditorSymlink(),
-    react(),
-    svgr(),
-    monacoEditorPluginDefault({
-      publicPath: '/',
-      languageWorkers: ['json', 'editorWorkerService'],
-      customWorkers: [{ label: 'yaml', entry: 'monaco-yaml' }],
-    }),
-    viteStaticCopy({ targets: [{ src: '../locales', dest: '' }] }) as PluginOption,
-    compression(),
-  ],
+  plugins: isE2eSidecar
+    ? []
+    : [
+        ensureMonacoEditorSymlink(),
+        react(),
+        svgr(),
+        monacoEditorPluginDefault({
+          publicPath: '/',
+          languageWorkers: [],
+          customWorkers: [
+            { label: 'editorWorkerService', entry: 'monaco-editor/editor/editor.worker' },
+            { label: 'json', entry: 'monaco-editor/language/json/json.worker' },
+            { label: 'yaml', entry: 'monaco-yaml' },
+          ],
+        }),
+        viteStaticCopy({ targets: [{ src: '../locales', dest: '' }] }) as PluginOption,
+        compression(),
+      ],
   define: {
     'process.env': environment,
     // Member access (e.g. process.env.APPLICATION_NAME) is not always inlined in dev
@@ -136,7 +153,15 @@ const config: VitestUserConfig = {
       },
     },
   },
+  // Vite 8 Rolldown changed CJS default-import semantics (the `default` import
+  // from CJS with __esModule is now `module.exports.default` in type:module files).
+  // This breaks react-use-websocket and similar CJS packages. Restore pre-Vite 8:
+  // https://vite.dev/guide/migration#consistent-commonjs-interop
+  legacy: { inconsistentCjsInterop: true },
   server: {
+    host: '0.0.0.0',
+    strictPort: true,
+    allowedHosts: true,
     cors: false,
     proxy: {
       '/api': {
@@ -155,25 +180,14 @@ const config: VitestUserConfig = {
       },
     },
   },
-  esbuild: { legalComments: 'none' },
   build: {
     sourcemap: 'hidden',
     commonjsOptions: { transformMixedEsModules: true },
     rollupOptions: {
       output: {
-        manualChunks: {
-          patternfly: [
-            '@patternfly/react-core',
-            '@patternfly/react-icons',
-            '@patternfly/react-styles',
-            '@patternfly/react-table',
-            '@patternfly/react-tokens',
-          ],
-          pfcharts: ['@patternfly/react-charts/victory'],
-          pfquickstarts: ['@patternfly/quickstarts'],
-          pftopology: ['@patternfly/react-topology'],
-          'monaco-editor': ['monaco-editor'],
-          'monaco-yaml': ['monaco-yaml'],
+        legalComments: 'none',
+        codeSplitting: {
+          groups: vendorChunkGroups,
         },
       },
     },
@@ -205,14 +219,70 @@ const config: VitestUserConfig = {
 };
 
 if (DEV_SERVER_PROTOCOL !== 'http') {
-  const pems = selfsigned.generate([{ name: 'commonName', value: 'contoso.com' }], {
+  const pems = selfsigned.generate([{ name: 'commonName', value: 'localhost' }], {
     days: 365,
     keySize: 2048,
   });
-  config.server!.https = {
+  const https = {
     key: pems.private,
     cert: pems.cert,
   };
+  config.server!.https = https;
+  config.preview = {
+    ...config.preview,
+    host: '0.0.0.0',
+    strictPort: true,
+    https,
+  };
+}
+
+if (isE2eSidecar) {
+  console.log('E2E sidecar: serving platform/dist (build has PLATFORM_SERVER baked in)');
+  config.optimizeDeps = { noDiscovery: true, include: [] };
+  config.server = {
+    ...config.server,
+    hmr: false,
+    watch: null,
+    preTransformRequests: false,
+  };
+  config.plugins = [
+    {
+      name: 'serve-dist',
+      configureServer(server) {
+        server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
+          const url = req.url ?? '/';
+          if (url.startsWith('/api')) {
+            next();
+            return;
+          }
+          const pathname = decodeURIComponent(url.split('?')[0] ?? '/');
+          const filePath = path.join(distDir, pathname === '/' ? 'index.html' : pathname);
+          const safe = path.normalize(filePath);
+          if (!safe.startsWith(distDir)) {
+            res.statusCode = 403;
+            res.end();
+            return;
+          }
+          const file = fs.existsSync(safe) && fs.statSync(safe).isFile() ? safe : distIndex;
+          const ext = path.extname(file).toLowerCase();
+          const mimeTypes: Record<string, string> = {
+            '.html': 'text/html',
+            '.js': 'text/javascript',
+            '.css': 'text/css',
+            '.json': 'application/json',
+            '.png': 'image/png',
+            '.svg': 'image/svg+xml',
+            '.ico': 'image/x-icon',
+            '.woff': 'font/woff',
+            '.woff2': 'font/woff2',
+            '.wasm': 'application/wasm',
+          };
+          res.setHeader('Content-Type', mimeTypes[ext] ?? 'application/octet-stream');
+          fs.createReadStream(file).pipe(res);
+        });
+      },
+    } as PluginOption,
+  ];
 }
 
 export default defineConfig(config);
