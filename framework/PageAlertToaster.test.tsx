@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+/* eslint-disable i18next/no-literal-string */
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useContext, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -186,6 +187,24 @@ describe('PageAlertToaster', () => {
 
       await user.click(screen.getByRole('button', { name: 'Add' }));
       expect(screen.getByText('Test Alert')).toBeInTheDocument();
+    });
+
+    it('should remove timed alerts after their timeout', async () => {
+      vi.useFakeTimers();
+      render(
+        <PageAlertToasterProvider>
+          <TestConsumer />
+        </PageAlertToasterProvider>
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add Timed' }));
+      expect(screen.getByText('Timed Alert')).toBeInTheDocument();
+
+      await act(() => {
+        vi.advanceTimersByTime(1000);
+        return Promise.resolve();
+      });
+      expect(screen.queryByText('Timed Alert')).not.toBeInTheDocument();
     });
 
     it('should replace an alert when the same alert is added again', async () => {
