@@ -49,6 +49,15 @@ function renderWithRouter(ui: ReactNode) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
 }
 
+type OrganizationRow = {
+  summary_fields?: {
+    organization?: {
+      id: number;
+      name: string;
+    } | null;
+  };
+};
+
 describe('shared column hooks', () => {
   it('useIdColumn should expose id cell and hidden table option by default', () => {
     const { result } = renderHook(() => useIdColumn());
@@ -151,6 +160,29 @@ describe('shared column hooks', () => {
       </>
     );
     expect(screen.getByTestId('default-status')).toBeInTheDocument();
+  });
+
+  it('useOrganizationNameColumn should support typed rows with or without an organization', () => {
+    const { result } = renderHook(() =>
+      useOrganizationNameColumn<OrganizationRow>('organization-details', {
+        disableLinks: true,
+      })
+    );
+
+    expect(result.current.sort).toBe('organization');
+    expect(
+      result.current.value?.({ summary_fields: { organization: { id: 7, name: 'Engineering' } } })
+    ).toBe('Engineering');
+    expect(result.current.value?.({ summary_fields: { organization: null } })).toBeUndefined();
+    expect(result.current.cell?.({ summary_fields: {} })).toBeDefined();
+  });
+
+  it('useOrganizationNameColumn should use the default value for rows without an organization', () => {
+    const { result } = renderHook(() =>
+      useOrganizationNameColumn<OrganizationRow>('organization-details', undefined, 'Global')
+    );
+
+    expect(result.current.cell?.({ summary_fields: { organization: null } })).toBeDefined();
   });
 
   it('useExecutionEnvColumn should render only for job templates', () => {
