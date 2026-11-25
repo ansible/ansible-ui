@@ -752,4 +752,43 @@ describe('FormGroupSingleSelectTypeAhead', () => {
 
     expect(input).not.toHaveAttribute('aria-activedescendant');
   });
+
+  it('returns no next index when derived options contain no focusable item', async () => {
+    const user = userEvent.setup();
+    const options = [{ value: 'disabled', label: 'Disabled', isDisabled: true }];
+    const derivedOptions = Object.assign(
+      [{ value: 'disabled', children: 'Disabled', isDisabled: true }],
+      { every: () => false }
+    );
+    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
+    render(<FormGroupSingleSelectTypeAhead {...defaultProps} options={options} />);
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await user.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', 'select-create-typeahead-disabled');
+    input.focus();
+    await user.keyboard('{ArrowDown}');
+
+    expect(input).toHaveAttribute('aria-activedescendant', 'select-create-typeahead-disabled');
+  });
+
+  it('keeps the active item unchanged when no option can receive focus', async () => {
+    const user = userEvent.setup();
+    const options = [{ value: 'disabled', label: 'Disabled', isDisabled: true }];
+    const derivedOptions = Object.assign(
+      [{ value: 'disabled', children: 'Disabled', isDisabled: true }],
+      { every: () => false }
+    );
+    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
+    render(<FormGroupSingleSelectTypeAhead {...defaultProps} options={options} />);
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await user.keyboard('{ArrowDown}');
+    const activeItem = input.getAttribute('aria-activedescendant');
+    await user.keyboard('{ArrowDown}');
+
+    expect(input).toHaveAttribute('aria-activedescendant', activeItem);
+  });
 });
