@@ -73,6 +73,14 @@ async function triggerInputChange(testId: string, value: string) {
   return { user, input };
 }
 
+const REASONS = {
+  engineer_avg_hourly_rate: 'Only administrators can change the hourly rate.',
+  monthly_subscription_cost: 'Only administrators can change the monthly AAP cost.',
+  switch: 'Only administrators can change whether creation time is included.',
+};
+const ADMIN_ONLY_TEXT = /Only administrators can change/;
+const getSwitch = () => screen.getByTestId('switch-time-taken-automation-toggle');
+
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('DashboardTableToolbarRow', () => {
@@ -117,12 +125,71 @@ describe('DashboardTableToolbarRow', () => {
   });
 
   // --- Inputs disabled ---
-  test('should disable cost inputs and switch when not superuser', () => {
+  test('should disable cost inputs and switch with a visible reason each when not superuser', () => {
     mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: false } });
     renderRow();
-    expect(screen.getByTestId('engineer_avg_hourly_rate')).toBeDisabled();
-    expect(screen.getByTestId('monthly_subscription_cost')).toBeDisabled();
-    expect(screen.getByTestId('switch-time-taken-automation-toggle')).toBeDisabled();
+    for (const testId of ['engineer_avg_hourly_rate', 'monthly_subscription_cost'] as const) {
+      const input = screen.getByTestId(testId);
+      expect(input).toBeDisabled();
+      expect(screen.getByText(REASONS[testId])).toBeVisible();
+      expect(input).toHaveAccessibleDescription(REASONS[testId]);
+    }
+    expect(getSwitch()).toBeDisabled();
+    expect(screen.getByText(REASONS.switch)).toBeVisible();
+    expect(getSwitch()).toHaveAccessibleDescription(REASONS.switch);
+    expect(screen.getAllByText(ADMIN_ONLY_TEXT)).toHaveLength(3);
+  });
+
+  test('should disable cost inputs and switch without a reason while loading as superuser', () => {
+    renderRow(buildProps({ costState: undefined }));
+    const input = screen.getByTestId('engineer_avg_hourly_rate');
+    expect(input).toBeDisabled();
+    expect(input).not.toHaveAccessibleDescription(ADMIN_ONLY_TEXT);
+    expect(getSwitch()).toBeDisabled();
+    expect(getSwitch()).not.toHaveAccessibleDescription();
+    expect(screen.queryByText(ADMIN_ONLY_TEXT)).toBeNull();
+  });
+
+  test('should disable cost inputs and switch without a reason while the user loads', () => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: undefined });
+    renderRow();
+    const input = screen.getByTestId('engineer_avg_hourly_rate');
+    expect(input).toBeDisabled();
+    expect(input).not.toHaveAccessibleDescription(ADMIN_ONLY_TEXT);
+    expect(getSwitch()).toBeDisabled();
+    expect(getSwitch()).not.toHaveAccessibleDescription();
+    expect(screen.queryByText(ADMIN_ONLY_TEXT)).toBeNull();
+  });
+
+  test('should show the reasons when there is no active user', () => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: null });
+    renderRow();
+    const input = screen.getByTestId('monthly_subscription_cost');
+    expect(input).toBeDisabled();
+    expect(input).toHaveAccessibleDescription(REASONS.monthly_subscription_cost);
+    expect(getSwitch()).toHaveAccessibleDescription(REASONS.switch);
+    expect(screen.getAllByText(ADMIN_ONLY_TEXT)).toHaveLength(3);
+  });
+
+  test('should show no reason for superuser', async () => {
+    const user = userEvent.setup();
+    renderRow();
+    const input = screen.getByTestId('monthly_subscription_cost');
+    expect(input).not.toBeDisabled();
+    expect(input).not.toHaveAccessibleDescription(ADMIN_ONLY_TEXT);
+    await user.click(input);
+    expect(getSwitch()).not.toHaveAccessibleDescription();
+    expect(screen.queryByText(ADMIN_ONLY_TEXT)).toBeNull();
+  });
+
+  test('should not change a cost input when typing as non-superuser', async () => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: false } });
+    const user = userEvent.setup();
+    renderRow();
+    const input = screen.getByTestId('engineer_avg_hourly_rate');
+    await user.type(input, '9');
+    expect(input).toHaveValue(50);
+    expect(input).toBeDisabled();
   });
 
   test('should not call put when not superuser', async () => {
