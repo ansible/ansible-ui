@@ -194,7 +194,9 @@ export function AuthenticatorSubForm(props: {
               name="create_objects"
               label={t('Create objects')}
               labelHelpTitle={t('Create objects')}
-              labelHelp={t('Allow authenticator to create objects (users, teams, organizations).')}
+              labelHelp={t(
+                'Allow authenticator to create Organizations and Teams through authenticator maps.'
+              )}
             />
             <PageFormCheckbox
               name="remove_users"
