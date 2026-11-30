@@ -88,6 +88,9 @@ export function EditJobTemplate() {
     promises.push(submitLabels(jobTemplate as JobTemplate, labels));
     promises.push(submitInstanceGroups(id, instance_groups));
     await Promise.all(promises);
+    // Drop stale template + /launch/ SWR entries so launch Review shows updated fields
+    // (e.g. host limit) when ask_*_on_launch is false (AAP-103548).
+    clearCacheByKey(awxAPI`/job_templates/${id}/`);
     clearCacheByKey(awxAPI`/labels/`);
     pageNavigate(AwxRoute.JobTemplateDetails, { params: { id } });
   };
