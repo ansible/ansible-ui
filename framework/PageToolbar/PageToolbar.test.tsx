@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PageActionSelection, PageActionType, type IPageAction } from '../PageActions/PageAction';
 import { PageToolbar } from './PageToolbar';
@@ -38,6 +39,7 @@ describe('PageToolbar selection visibility', () => {
 
   it('uses the explicit clear filters callback when filters are reset', async () => {
     const clearAllFilters = vi.fn();
+    const user = userEvent.setup();
 
     render(
       <PageToolbar
@@ -50,13 +52,14 @@ describe('PageToolbar selection visibility', () => {
       />
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear all filters' }));
+    await user.click(await screen.findByRole('button', { name: 'Clear all filters' }));
 
     expect(clearAllFilters).toHaveBeenCalledOnce();
   });
 
   it('clears filter state when no explicit clear filters callback is provided', async () => {
     const setFilterState = vi.fn();
+    const user = userEvent.setup();
 
     render(
       <PageToolbar
@@ -68,7 +71,7 @@ describe('PageToolbar selection visibility', () => {
       />
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear all filters' }));
+    await user.click(await screen.findByRole('button', { name: 'Clear all filters' }));
 
     expect(setFilterState).toHaveBeenCalledWith({});
   });

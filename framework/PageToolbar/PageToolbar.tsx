@@ -79,10 +79,10 @@ export type PageToolbarProps<T extends object> = {
 function hasMultipleSelectionAction<T extends object>(
   selectedItems: T[] | undefined,
   toolbarActions: IPageAction<T>[]
-) {
+): boolean {
   return (
     selectedItems !== undefined &&
-    toolbarActions.find(
+    toolbarActions.some(
       (toolbarAction) =>
         'selection' in toolbarAction && toolbarAction.selection === PageActionSelection.Multiple
     )
