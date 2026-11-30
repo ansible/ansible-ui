@@ -1,5 +1,4 @@
 import {
-  Button,
   ButtonVariant,
   Divider,
   Dropdown,
@@ -11,7 +10,7 @@ import {
   MenuToggleElement,
   Tooltip,
 } from '@patternfly/react-core';
-import { CaretDownIcon, CircleIcon, EllipsisVIcon } from '@patternfly/react-icons';
+import { CircleIcon, EllipsisVIcon } from '@patternfly/react-icons';
 import { TableContext } from '@patternfly/react-table';
 import { ComponentClass, FunctionComponent, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -138,76 +137,74 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
 
   const dropdownMenuLabel: string | JSX.Element | undefined = iconOnly ? undefined : label;
 
-  const disabledMenuToggle = (
-    <Button
-      data-cy={id}
-      data-testid={id}
-      icon={CustomIcon ? <CustomIcon /> : undefined}
-      isAriaDisabled
-    >
-      {dropdownMenuLabel}
-      <span style={{ paddingLeft: '16px' }}>
-        <CaretDownIcon aria-hidden />
-      </span>
-    </Button>
-  );
-
+  // Keep a single MenuToggle mounted when isDisabled flips. Swapping Button ↔ MenuToggle
+  // remounts the control and flashes adjacent pinned actions (AAP-85022).
   return (
     <Tooltip content={tooltipContent} trigger={tooltipContent ? undefined : 'manual'}>
-      {isDisabled ? (
-        disabledMenuToggle
-      ) : (
-        <Dropdown
-          isOpen={dropdownOpen}
-          onSelect={() => setDropdownOpen(false)}
-          onOpenChange={(isOpen) => setDropdownOpen(isOpen)}
-          popperProps={{
-            appendTo: () => document.body,
-            preventOverflow: true,
-            enableFlip: true,
-            position: position,
-            maxWidth: '300px',
-          }}
-          toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
-            <MenuToggle
-              ref={toggleRef}
-              data-cy={id}
-              data-testid={id}
-              size={TableVariant === 'compact' ? 'sm' : 'default'}
-              id={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
-              className={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
-              aria-disabled={Boolean(isDisabled)}
-              aria-label={
-                props.ariaLabel
-                  ? props.ariaLabel
-                  : isKebab
-                    ? 'kebab dropdown toggle'
-                    : 'dropdown toggle'
+      <Dropdown
+        isOpen={dropdownOpen && !isDisabled}
+        onSelect={() => setDropdownOpen(false)}
+        onOpenChange={(isOpen) => {
+          if (!isDisabled) {
+            setDropdownOpen(isOpen);
+          }
+        }}
+        popperProps={{
+          appendTo: () => document.body,
+          preventOverflow: true,
+          enableFlip: true,
+          position: position,
+          maxWidth: '300px',
+        }}
+        toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
+          <MenuToggle
+            ref={toggleRef}
+            data-cy={id}
+            data-testid={id}
+            size={TableVariant === 'compact' ? 'sm' : 'default'}
+            id={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
+            className={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
+            isDisabled={Boolean(isDisabled)}
+            aria-disabled={Boolean(isDisabled)}
+            style={{
+              // Match PageSingleSelect: allow hover tooltips on a disabled toggle
+              pointerEvents: isDisabled ? 'unset' : undefined,
+              cursor: isDisabled ? 'not-allowed' : undefined,
+            }}
+            aria-label={
+              props.ariaLabel
+                ? props.ariaLabel
+                : isKebab
+                  ? 'kebab dropdown toggle'
+                  : 'dropdown toggle'
+            }
+            variant={isSecondary ? 'secondary' : isPrimary ? 'primary' : 'plain'}
+            onClick={() => {
+              if (!isDisabled) {
+                setDropdownOpen(!dropdownOpen);
               }
-              variant={isSecondary ? 'secondary' : isPrimary ? 'primary' : 'plain'}
-              onClick={() => setDropdownOpen(!dropdownOpen)}
-              isExpanded={dropdownOpen}
-              icon={CustomIcon ? <CustomIcon /> : undefined}
-            >
-              {dropdownMenuLabel ?? (CustomIcon ? null : <EllipsisVIcon />)}
-            </MenuToggle>
-          )}
-        >
-          <DropdownList>
-            {actions.map((action, index) => (
-              <PageDropdownActionItem
-                key={'label' in action ? action.label : `action-${index}`}
-                action={action}
-                selectedItems={selectedItems ?? []}
-                selectedItem={selectedItem}
-                hasIcons={hasIcons}
-                hasSwitches={hasSwitches}
-                index={index}
-              />
-            ))}
-          </DropdownList>
-        </Dropdown>
-      )}
+            }}
+            isExpanded={dropdownOpen && !isDisabled}
+            icon={CustomIcon ? <CustomIcon /> : undefined}
+          >
+            {dropdownMenuLabel ?? (CustomIcon ? null : <EllipsisVIcon />)}
+          </MenuToggle>
+        )}
+      >
+        <DropdownList>
+          {actions.map((action, index) => (
+            <PageDropdownActionItem
+              key={'label' in action ? action.label : `action-${index}`}
+              action={action}
+              selectedItems={selectedItems ?? []}
+              selectedItem={selectedItem}
+              hasIcons={hasIcons}
+              hasSwitches={hasSwitches}
+              index={index}
+            />
+          ))}
+        </DropdownList>
+      </Dropdown>
     </Tooltip>
   );
 }
