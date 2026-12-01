@@ -32,6 +32,7 @@ export default [
     rules: {
       ...reactEffectPlugin.configs.recommended.rules,
       'react-you-might-not-need-an-effect/no-reset-all-state-on-prop-change': 'error',
+      'react-you-might-not-need-an-effect/no-external-store-subscription': 'error',
       'i18next/no-literal-string': 'off',
       '@vitest/expect-expect': [
         'warn',

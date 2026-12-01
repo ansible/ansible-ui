@@ -47,6 +47,7 @@ export default [
     rules: {
       ...reactEffectPlugin.configs.recommended.rules,
       'react-you-might-not-need-an-effect/no-reset-all-state-on-prop-change': 'error',
+      'react-you-might-not-need-an-effect/no-external-store-subscription': 'error',
       'max-lines': ['warn', 500],
       'max-lines-per-function': ['warn', 200],
       complexity: ['warn', 20],
