@@ -3,6 +3,7 @@ import { setupAfter, setupBefore } from '@ansible/playwright/commands/setup';
 
 async function expectHostsPageWithStatusFilter(page: Page, status: 'ready' | 'failed') {
   const isReady = status === 'ready';
+  const statusChipLabel = isReady ? 'Ready Status' : 'Failed Status';
   const chipLabel = isReady ? 'Show only ready hosts' : 'Show only failed hosts';
   const urlPattern = isReady ? /ready_status=True/ : /failed_status=True/;
   const errorHeading = page.getByRole('heading', { name: 'Error loading hosts' });
@@ -14,6 +15,7 @@ async function expectHostsPageWithStatusFilter(page: Page, status: 'ready' | 'fa
   await expect(toolbar.or(errorHeading)).toBeVisible({ timeout: 60_000 });
   await expect(errorHeading).not.toBeVisible();
   await expect(page).toHaveURL(urlPattern);
+  await expect(toolbar.getByText(statusChipLabel, { exact: true })).toBeVisible();
   await expect(toolbar.getByText(chipLabel, { exact: true })).toBeVisible();
 }
 
@@ -49,11 +51,6 @@ test('overview - dashboard cards', async ({ page }) => {
 });
 
 test('hosts resource counts should redirect correctly', async ({ page }) => {
-  // The backend does not yet support these host-summary filters; restore this coverage after that API behavior is fixed.
-  test.skip(
-    true,
-    'Host count filter coverage is deferred until backend host-summary filtering is supported.'
-  );
   await expect(page.locator('h1').first()).toContainText(/Welcome to (?:the )?Ansible/);
 
   if (await page.locator('#platform-awx').isVisible()) {
