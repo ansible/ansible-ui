@@ -114,6 +114,8 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
       - uses: nrwl/nx-set-shas@v4
       - run: npx nx affected -t ${{ matrix.script }} --base=origin/main --head=HEAD --verbose
+        env:
+          NODE_OPTIONS: ${{ matrix.script == 'eslint' && '--max-old-space-size=4096' || '' }}
 
   knip:
     name: knip
