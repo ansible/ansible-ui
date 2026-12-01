@@ -109,6 +109,13 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
     onOpen?.(label ?? 'default', dropdownOpen);
   }, [dropdownOpen, label, onOpen, props]);
 
+  // isOpen is gated by !isDisabled, so also clear state or the menu reopens on re-enable.
+  useEffect(() => {
+    if (isDisabled) {
+      setDropdownOpen(false);
+    }
+  }, [isDisabled]);
+
   const id = getID(props.label ?? 'actions-dropdown');
 
   if (actions.length === 0) return <></>;
