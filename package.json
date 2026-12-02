@@ -97,7 +97,6 @@
     "rrule": "2.8.1",
     "styled-components": "6.5.3",
     "swr": "2.5.1",
-    "victory": "37.3.6",
     "zustand": "^5.0.15"
   },
   "overrides": {
