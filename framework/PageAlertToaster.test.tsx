@@ -309,6 +309,44 @@ describe('PageAlertToaster', () => {
       expect(screen.getByText('Timed Alert')).toBeInTheDocument();
     });
 
+    it('should ignore an already queued timeout after an equivalent timed alert is refreshed', async () => {
+      const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+      const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+      const user = userEvent.setup({ delay: null });
+      render(
+        <PageAlertToasterProvider>
+          <TestConsumer />
+        </PageAlertToasterProvider>
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Add Timed For Replace' }));
+      const staleTimerIndex = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 5000);
+      const staleTimerId = setTimeoutSpy.mock.results[staleTimerIndex]?.value as
+        | ReturnType<typeof setTimeout>
+        | undefined;
+      const staleTimerCallback = setTimeoutSpy.mock.calls[staleTimerIndex]?.[0];
+      const previousTimerCount = setTimeoutSpy.mock.calls.length;
+
+      await user.click(screen.getByRole('button', { name: 'Add Timed For Replace' }));
+      const refreshedTimerIndex = setTimeoutSpy.mock.calls.findIndex(
+        ([, delay], index) => index >= previousTimerCount && delay === 5000
+      );
+      const refreshedTimerId = setTimeoutSpy.mock.results[refreshedTimerIndex]?.value as
+        | ReturnType<typeof setTimeout>
+        | undefined;
+
+      expect(staleTimerId).toBeDefined();
+      expect(refreshedTimerId).toBeDefined();
+      expect(refreshedTimerId).not.toBe(staleTimerId);
+      expect(clearTimeoutSpy).toHaveBeenCalledWith(staleTimerId);
+      expect(typeof staleTimerCallback).toBe('function');
+
+      act(() => (staleTimerCallback as () => void)());
+
+      expect(screen.getByText('Timed Alert')).toBeInTheDocument();
+      expect(clearTimeoutSpy).not.toHaveBeenCalledWith(refreshedTimerId);
+    });
+
     it('should remove a timed alert when removeAlert receives fresh props', async () => {
       const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
       const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
