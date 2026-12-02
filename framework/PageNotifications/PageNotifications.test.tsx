@@ -179,7 +179,11 @@ describe('PageNotifications', () => {
     );
 
     await user.click(screen.getByText('Open external'));
-    expect(windowOpen).toHaveBeenCalledWith('https://example.com/ext', '_blank');
+    expect(windowOpen).toHaveBeenCalledWith(
+      'https://example.com/ext',
+      '_blank',
+      'noopener,noreferrer'
+    );
 
     windowOpen.mockRestore();
   });
