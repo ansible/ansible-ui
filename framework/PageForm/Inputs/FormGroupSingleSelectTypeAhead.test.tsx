@@ -375,7 +375,7 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Option 2');
   });
 
-  it('should open the menu from ArrowDown when options are disabled', async () => {
+  it('should not focus disabled options when ArrowDown opens the menu', async () => {
     const user = userEvent.setup();
     render(
       <FormGroupSingleSelectTypeAhead
@@ -387,6 +387,10 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     await user.click(input);
     await user.keyboard('{ArrowDown}');
     expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+
+    await user.keyboard('{ArrowDown}');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
   });
 
   it('moves to the next enabled option when an option is already focused', async () => {
@@ -761,25 +765,6 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     await user.click(screen.getByRole('option', { name: 'Reserved value' }));
 
     expect(onHandleSelection).not.toHaveBeenCalled();
-  });
-
-  it('keeps the active item unchanged when no option can receive focus', async () => {
-    const user = userEvent.setup();
-    const options = [{ value: 'disabled', label: 'Disabled', isDisabled: true }];
-    const derivedOptions = Object.assign(
-      [{ value: 'disabled', children: 'Disabled', isDisabled: true }],
-      { every: () => false }
-    );
-    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
-    render(<FormGroupSingleSelectTypeAhead {...defaultProps} options={options} />);
-    const input = screen.getByRole('textbox');
-
-    await user.click(input);
-    await user.keyboard('{ArrowDown}');
-    const activeItem = input.getAttribute('aria-activedescendant');
-    await user.keyboard('{ArrowDown}');
-
-    expect(input).toHaveAttribute('aria-activedescendant', activeItem);
   });
 
   it('covers the Select open no-op and unsupported delegated-key branches', async () => {
