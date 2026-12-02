@@ -53,13 +53,6 @@ export function ToolbarDateRangeFilter(props: IToolbarDateRangeFilterProps) {
     ]);
   }
 
-  function onSelectChange(value: string | null) {
-    if (value === null) return;
-    if (props.options.some((option) => option.value === value)) {
-      setFilterValues(() => [value]);
-    }
-  }
-
   const [from, setFrom] = useState<string | undefined>(() => {
     if (filterValues && filterValues.length > 1) return filterValues[1];
     return undefined;
@@ -70,9 +63,13 @@ export function ToolbarDateRangeFilter(props: IToolbarDateRangeFilterProps) {
     return undefined;
   });
 
-  function setCustomFilterValues(fromValue?: string, toValue?: string) {
-    if (selectedOption?.isCustom) {
-      const newValues = [selectedOption.value];
+  function setCustomFilterValues(
+    option: typeof selectedOption,
+    fromValue?: string,
+    toValue?: string
+  ) {
+    if (option?.isCustom) {
+      const newValues = [option.value];
       if (fromValue) {
         newValues.push(fromValue);
         if (toValue) {
@@ -83,14 +80,26 @@ export function ToolbarDateRangeFilter(props: IToolbarDateRangeFilterProps) {
     }
   }
 
+  function onSelectChange(value: string | null) {
+    if (value === null) return;
+    const option = props.options.find((candidate) => candidate.value === value);
+    if (!option) return;
+
+    if (option.isCustom) {
+      setCustomFilterValues(option, from, to);
+    } else {
+      setFilterValues(() => [value]);
+    }
+  }
+
   function onFromChange(value?: string) {
     setFrom(value);
-    setCustomFilterValues(value, to);
+    setCustomFilterValues(selectedOption, value, to);
   }
 
   function onToChange(value?: string) {
     setTo(value);
-    setCustomFilterValues(from, value);
+    setCustomFilterValues(selectedOption, from, value);
   }
 
   return (
