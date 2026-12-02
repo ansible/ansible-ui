@@ -48,10 +48,7 @@ export function ToolbarDateRangeFilter(props: IToolbarDateRangeFilterProps) {
   useEffect(() => {
     const firstOption = props.options[0];
     if (isRequired && !selectedOption && firstOption) {
-      setFilterValues(() => [
-        /* v8 ignore next */
-        defaultValue ?? firstOption.value,
-      ]);
+      setFilterValues(() => [defaultValue ?? firstOption.value]);
     }
   }, [defaultValue, isRequired, props.options, selectedOption, setFilterValues]);
 
