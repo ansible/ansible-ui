@@ -122,6 +122,8 @@ export function PageAlertToasterProvider(props: { children: ReactNode }) {
       if (alertWithoutTimeout === alert) return alert;
 
       const timeoutId = setTimeout(() => {
+        if (alertTimeouts.current.get(alertWithoutTimeout) !== timeoutId) return;
+
         alertTimeouts.current.delete(alertWithoutTimeout);
         removeAlert(alertWithoutTimeout);
       }, alert.timeout as number);
