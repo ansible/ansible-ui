@@ -31,10 +31,10 @@ const activeTextFilter: IToolbarFilter = {
 };
 
 describe('PageToolbar selection visibility', () => {
-  it('shows a skeleton while the item count is loading', () => {
-    const { container } = render(<PageToolbar keyFn={keyFn} showSelect />);
+  it('does not show selection controls while the item count is loading', () => {
+    render(<PageToolbar keyFn={keyFn} showSelect />);
 
-    expect(container.querySelector('.pf-v6-c-skeleton')).toBeInTheDocument();
+    expect(screen.queryByTestId('select-all')).not.toBeInTheDocument();
   });
 
   it('uses the explicit clear filters callback when filters are reset', async () => {
