@@ -19,11 +19,11 @@ const components: Record<ChartType, ElementType> = {
  */
 const getData = (
   data: ChartDataSerie,
-  y = 'y',
   props: {
     labelName: string;
     ignored?: string;
-  }
+  },
+  y = 'y'
 ): Record<string, string | number | null | undefined>[] =>
   data.hidden
     ? [{ [y]: null }]
@@ -92,10 +92,14 @@ export const createChart = (
     <SelectedChart
       {...props}
       key={chartData.series[0].name}
-      data={getData(chartData.series[0], props.y as string, {
-        labelName: getLabelName(),
-        ...(!chart.tooltip && { ignored: 'true' }),
-      })}
+      data={getData(
+        chartData.series[0],
+        {
+          labelName: getLabelName(),
+          ...(!chart.tooltip && { ignored: 'true' }),
+        },
+        props.y as string
+      )}
       name={chart.name || chartData.series[0].name}
     />
   );

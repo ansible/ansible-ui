@@ -37,7 +37,7 @@ const formatNumberAsK = (n: string | number = 0): string => {
   const remainLen = digits - `${output.toFixed(0)}`.length + (output > 0 ? 0 : 1);
   if (output % 1 === 0) return `${output}${suffix}`;
 
-  const precision = remainLen > 0 ? remainLen : 0;
+  const precision = Math.max(0, remainLen);
   return `${output.toFixed(precision)}${suffix}`;
 };
 

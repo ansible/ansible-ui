@@ -81,7 +81,7 @@ const applyHiddenFilter = (chartData: ChartData, chartSeriesHidden: string[] = [
 });
 
 export const Chart: FC<Readonly<ChartProps>> = ({ schema, data, specificFunctions }) => {
-  const [chartDataState, setChartData] = useState<{
+  const [chartDataState, setChartDataState] = useState<{
     source: ApiReturnType;
     data: ChartData;
   } | null>(null);
@@ -90,7 +90,7 @@ export const Chart: FC<Readonly<ChartProps>> = ({ schema, data, specificFunction
       ? chartDataState.data
       : applyHiddenFilter(convertApiToData(data));
   const setChartDataHook = (newChartData: ChartData) =>
-    setChartData({ source: data, data: newChartData });
+    setChartDataState({ source: data, data: newChartData });
 
   return (
     <ChartRenderer

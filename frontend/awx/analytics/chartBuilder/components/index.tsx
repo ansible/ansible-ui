@@ -28,9 +28,9 @@ export const ChartRenderer: FunctionComponent<Readonly<ChartInterface>> = (props
   ) as ChartTopSchemaElement;
 
   if (chart.type === ChartTopLevelType.chart) {
-    return <CreateWrapper key={chart.id + Math.random()} id={chart.id} {...newProps} />;
+    return <CreateWrapper id={chart.id} {...newProps} />;
   } else if (chart.type === ChartTopLevelType.pie) {
-    return <CreatePieChart key={chart.id + Math.random()} id={chart.id} {...newProps} />;
+    return <CreatePieChart id={chart.id} {...newProps} />;
   } else {
     return null;
   }

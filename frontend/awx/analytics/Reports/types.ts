@@ -1,5 +1,4 @@
-import type { ChartSchemaElement, ChartType } from '../chartBuilder';
-import type { ChartLegendEntry } from '../chartBuilder';
+import type { ChartLegendEntry, ChartSchemaElement, ChartType } from '../chartBuilder';
 import { TagName } from './constants';
 
 export type AttributesType = { key: string; value: string }[];

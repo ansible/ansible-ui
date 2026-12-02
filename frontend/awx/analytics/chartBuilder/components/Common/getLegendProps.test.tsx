@@ -42,6 +42,14 @@ describe('chart legend configuration', () => {
   it('leaves padding unchanged when no legend is configured', () => {
     const padding = { top: 1, bottom: 2, left: 3, right: 4 };
     expect(getLegendProps(wrapper(), chartData, padding)).toEqual({ padding });
+    expect(getInteractiveLegendForMultiSeries(wrapper(), chartData, vi.fn())).toBeNull();
+    expect(
+      getInteractiveLegendForMultiSeries(
+        wrapper({ position: 'bottom', orientation: 'horizontal', interactive: true }),
+        { series: chartData.series },
+        vi.fn()
+      )
+    ).toBeNull();
   });
 
   it('adds bottom padding, height, orientation, and truncated labels', () => {
@@ -71,14 +79,61 @@ describe('chart legend configuration', () => {
     expect(element.props?.height).toBe(250);
   });
 
+  it('defaults to an empty legend and unlimited label length', () => {
+    const result = getLegendProps(
+      wrapper({ position: 'right', orientation: 'vertical' }),
+      { series: [], legend: undefined },
+      { top: 1, bottom: 2, left: 3, right: 4 }
+    );
+
+    expect(result.legendData).toEqual([]);
+    expect(result.padding.right).toBe(104);
+  });
+
+  it('uses only string tooltip content and falls back to the document body for missing labels', () => {
+    const legend = getInteractiveLegendForMultiSeries(
+      wrapper({ position: 'bottom', orientation: 'horizontal', interactive: true }),
+      chartData,
+      vi.fn()
+    ) as unknown as ReactElement<{ labelComponent: ReactElement }>;
+    const labelComponent = legend.props.labelComponent;
+    const renderLabel = labelComponent.type as (props: {
+      datum: Record<string, unknown>;
+      text: string;
+    }) => ReactElement<{ content: string; triggerRef: () => HTMLElement }>;
+
+    const invalidTooltip = renderLabel({
+      datum: { tooltipText: { label: 'object' } },
+      text: 'missing',
+    });
+    expect(invalidTooltip.props.content).toBe('');
+    expect(invalidTooltip.props.triggerRef()).toBe(document.body);
+
+    const label = document.createElement('span');
+    label.id = 'legend-label';
+    document.body.appendChild(label);
+    const validTooltip = renderLabel({ datum: { tooltipText: 'Passed' }, text: label.id });
+    expect(validTooltip.props.content).toBe('Passed');
+    expect(validTooltip.props.triggerRef()).toBe(label);
+    label.remove();
+  });
+
   it('toggles a multi-series entry but prevents hiding the last visible series', () => {
     const setData = vi.fn();
     const legend = getInteractiveLegendForMultiSeries(
-      wrapper({ interactive: true, position: 'bottom', orientation: 'horizontal' }),
+      wrapper({
+        interactive: true,
+        position: 'bottom',
+        orientation: 'horizontal',
+        hasTooltip: false,
+      }),
       chartData,
       setData
-    );
+    ) as unknown as ReactElement<{ labelComponent: ReactElement }>;
     expect(legend).not.toBeNull();
+    expect(
+      (legend as ReactElement<{ labelComponent: ReactElement }>).props.labelComponent
+    ).toBeDefined();
 
     triggerLegendMutation(legend as ReactElement, { index: 0 });
     expect(setData).toHaveBeenCalledWith({
@@ -86,6 +141,7 @@ describe('chart legend configuration', () => {
       series: [{ ...chartData.series[0], hidden: true }, chartData.series[1]],
     });
     expect(triggerLegendMutation(legend as ReactElement, null)).toBeNull();
+    expect(triggerLegendMutation(legend as ReactElement, { index: '0' })).toBeNull();
 
     const onlyVisible: ChartData = {
       ...chartData,
@@ -127,5 +183,11 @@ describe('chart legend configuration', () => {
     );
     triggerLegendMutation(guardedLegend as ReactElement, { index: 0 });
     expect(setSerie).toHaveBeenCalledTimes(1);
+
+    expect(
+      getInteractiveLegendForSingleSeries(pie as never, serie, setSerie, {
+        series: chartData.series,
+      })
+    ).toBeNull();
   });
 });

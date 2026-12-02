@@ -12,7 +12,6 @@ import type {
   ChartStackProps,
   ChartTooltipProps as PFChartTooltipProps,
 } from '@patternfly/react-charts/victory';
-import { ChartThemeColor } from '@patternfly/react-charts/victory';
 import type { ChartFunctions } from '../Functions/types';
 import type {
   ChartBase,
@@ -431,4 +430,4 @@ export interface ChartInterface {
 }
 
 // Reexport theme color from PF
-export { ChartThemeColor };
+export { ChartThemeColor } from '@patternfly/react-charts/victory';

@@ -91,10 +91,9 @@ export const createGroup = (
   return (
     <PFChartGroup
       key={id}
-      {...(templateChart &&
-        templateChart.type === ChartType.bar && {
-          offset: getBarWidthFromData(resolvedApi.series, width),
-        })}
+      {...(templateChart?.type === ChartType.bar && {
+        offset: getBarWidthFromData(resolvedApi.series, width),
+      })}
       {...group?.props}
     >
       {renderedChildren}

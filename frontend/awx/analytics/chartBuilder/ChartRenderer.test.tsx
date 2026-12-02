@@ -45,6 +45,35 @@ describe('ChartBuilder compatibility', () => {
     expect(container.querySelectorAll('[role="presentation"]')).toHaveLength(1);
   });
 
+  it('renders empty and populated interactive pies with custom padding', () => {
+    const schema: ChartSchemaElement[] = [
+      {
+        id: 1,
+        kind: ChartKind.wrapper,
+        type: ChartTopLevelType.pie,
+        parent: null,
+        props: { padding: { top: 10, right: 20, bottom: 30, left: 40 } },
+        legend: { position: 'right', orientation: 'vertical', interactive: true },
+      },
+    ];
+    const { container, rerender } = render(
+      <ChartRenderer schema={schema} functions={functions} dataState={[{ series: [] }, vi.fn()]} />
+    );
+    expect(container.querySelector('svg')).not.toBeInTheDocument();
+
+    rerender(
+      <ChartRenderer
+        schema={schema}
+        functions={functions}
+        dataState={[
+          { series: [{ name: 'outcomes', hidden: false, serie: [{ label: 'Passed', value: 4 }] }] },
+          vi.fn(),
+        ]}
+      />
+    );
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
   it('renders a bar chart with negative values, legends, tooltips, and custom point handlers', () => {
     const handleClick = vi.fn();
     const CustomPoint = () => <circle data-testid="custom-point" />;
@@ -134,6 +163,64 @@ describe('ChartBuilder compatibility', () => {
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
+  it('renders static groups and a wrapper with multiple children and alternate tooltips', () => {
+    const schema: ChartSchemaElement[] = [
+      {
+        id: 1,
+        kind: ChartKind.wrapper,
+        type: ChartTopLevelType.chart,
+        parent: null,
+        xAxis: { wrapText: true, turncateAt: 5 },
+        yAxis: {},
+        tooltip: {
+          cursor: false,
+          stickToAxis: 'y',
+          legendTooltip: {
+            titleProperyForLegend: 'month',
+            legendData: [{ name: 'Series' }],
+          },
+        },
+      },
+      { id: 2, kind: ChartKind.group, parent: 1, props: {} },
+      {
+        id: 3,
+        kind: ChartKind.simple,
+        type: ChartType.bar,
+        parent: 2,
+        props: { x: 'month', y: 'value' },
+      },
+      {
+        id: 4,
+        kind: ChartKind.simple,
+        type: ChartType.line,
+        parent: 1,
+        props: { x: 'month', y: 'value' },
+        tooltip: { standalone: true, labelName: 'Value' },
+      },
+    ];
+    const data: ChartData = {
+      series: [
+        {
+          name: 'visible',
+          hidden: false,
+          serie: [
+            { month: 'Jan', value: 0 },
+            { month: 'Feb', value: -2 },
+            { month: 'Mar', value: 4 },
+          ],
+        },
+        { name: 'hidden', hidden: true, serie: [{ month: 'Jan', value: 100 }] },
+      ],
+      legend: [],
+    };
+
+    const { container } = render(
+      <ChartRenderer schema={schema} functions={functions} dataState={[data, vi.fn()]} />
+    );
+
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
   it('renders simple charts inside a stack and handles empty chart data', () => {
     const schema: ChartSchemaElement[] = [
       {
@@ -166,5 +253,21 @@ describe('ChartBuilder compatibility', () => {
       <ChartRenderer schema={schema} functions={functions} dataState={[{ series: [] }, vi.fn()]} />
     );
     expect(container.querySelector('svg')).not.toBeInTheDocument();
+  });
+
+  it('returns null for an unsupported top-level chart type', () => {
+    const schema = [
+      {
+        id: 1,
+        kind: ChartKind.wrapper,
+        type: 'unsupported',
+        parent: null,
+      },
+    ] as unknown as ChartSchemaElement[];
+    const { container } = render(
+      <ChartRenderer schema={schema} functions={functions} dataState={[{ series: [] }, vi.fn()]} />
+    );
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

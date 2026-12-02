@@ -18,9 +18,11 @@ describe('chart formatting functions', () => {
   it('formats numbers with the compact suffix thresholds and precision', () => {
     const format = axisFormat[ChartAxisFormatFunctionNames.formatNumberAsK];
     expect(format(100)).toBe('100');
+    expect(format('0123')).toBe('123');
     expect(format(2000)).toBe('2k');
     expect(format(1250)).toBe('1.25k');
     expect(format(1_000_000)).toBe('1M');
+    expect(format(999_999)).toBe('1000k');
     expect(format(-1250)).toBe('-1.25k');
   });
 
@@ -34,6 +36,11 @@ describe('chart formatting functions', () => {
         datum: { y: 8, labelName: 'Completed' },
       })
     ).toBe('Completed: 8');
+    expect(
+      labelFormat[ChartLabelFormatFunctionNames.defaultStandalone]({
+        datum: { y: 8, labelName: { name: 'invalid object label' } },
+      })
+    ).toBe('8');
   });
 
   it('exposes the default click and tooltip functions', () => {

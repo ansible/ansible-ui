@@ -27,10 +27,11 @@ export type LegendComponentType = React.ReactElement<typeof ChartLegend> | null;
 
 const LegendWithTooltip = ({ datum, ...rest }: LegendTooltipProps) => {
   const textId = String(rest.text ?? '');
+  const tooltipText = datum?.tooltipText;
 
   return (
     <Tooltip
-      content={String(datum?.tooltipText ?? '')}
+      content={typeof tooltipText === 'string' ? tooltipText : ''}
       triggerRef={() => document.getElementById(textId) ?? document.body}
       enableFlip
     >

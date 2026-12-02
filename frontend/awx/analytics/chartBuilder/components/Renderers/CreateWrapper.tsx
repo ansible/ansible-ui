@@ -179,7 +179,8 @@ const getTooltipContainerProps = ({
   const title: NonNullable<PFChartLegendTooltipProps['title']> | undefined = titleProperty
     ? (args) => {
         const datum: unknown = args.datum;
-        return isRecord(datum) ? String(datum[titleProperty] ?? '') : '';
+        const value = isRecord(datum) ? datum[titleProperty] : undefined;
+        return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
       }
     : undefined;
   const legendTooltip = tooltip.legendTooltip;
