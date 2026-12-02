@@ -1,5 +1,6 @@
 # Ignore generated interfaces
 frontend/awx/interfaces/generated-from-swagger
+/.claude/settings.local.json
 /.github/workflows
 
 .dockerignore
