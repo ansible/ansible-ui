@@ -40,7 +40,7 @@ function TestConsumer(props: { onClearAll?: () => void } = {}) {
         Add Timed Fresh
       </button>
       <button type="button" onClick={() => toaster.replaceAlert(alert, { title: 'Replaced' })}>
-        Replace
+        Replace Existing
       </button>
       <button
         type="button"
@@ -106,7 +106,7 @@ function TestConsumer(props: { onClearAll?: () => void } = {}) {
           )
         }
       >
-        Replace
+        Replace Target
       </button>
       <button
         type="button"
@@ -136,6 +136,9 @@ function TestConsumer(props: { onClearAll?: () => void } = {}) {
       </button>
       <button type="button" onClick={() => toaster.removeAlerts((a) => a.variant === 'danger')}>
         Keep Danger
+      </button>
+      <button type="button" onClick={() => toaster.removeAlerts((a) => a.variant !== 'danger')}>
+        Keep Non-danger
       </button>
       <button
         type="button"
@@ -480,7 +483,7 @@ describe('PageAlertToaster', () => {
         </PageAlertToasterProvider>
       );
 
-      await user.click(screen.getByRole('button', { name: 'Replace' }));
+      await user.click(screen.getByRole('button', { name: 'Replace Existing' }));
 
       expect(screen.queryByText('Replaced')).not.toBeInTheDocument();
     });
@@ -494,7 +497,7 @@ describe('PageAlertToaster', () => {
       );
 
       await user.click(screen.getByRole('button', { name: 'Add' }));
-      await user.click(screen.getByRole('button', { name: 'Replace' }));
+      await user.click(screen.getByRole('button', { name: 'Replace Existing' }));
 
       expect(screen.getByText('Replaced')).toBeInTheDocument();
       expect(screen.queryByText('Test Alert')).not.toBeInTheDocument();
@@ -574,7 +577,7 @@ describe('PageAlertToaster', () => {
       );
 
       await user.click(screen.getByRole('button', { name: 'Add Replace Target' }));
-      await user.click(screen.getByRole('button', { name: 'Replace' }));
+      await user.click(screen.getByRole('button', { name: 'Replace Target' }));
       expect(screen.queryByText('Replace Me')).not.toBeInTheDocument();
       expect(screen.getByText('Replaced')).toBeInTheDocument();
     });
@@ -649,7 +652,7 @@ describe('PageAlertToaster', () => {
       expect(screen.getByText('Test Alert')).toBeInTheDocument();
       expect(screen.getByText('Danger Alert')).toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: 'Keep Danger' }));
+      await user.click(screen.getByRole('button', { name: 'Keep Non-danger' }));
       expect(screen.getByText('Test Alert')).toBeInTheDocument();
       expect(screen.queryByText('Danger Alert')).not.toBeInTheDocument();
     });
