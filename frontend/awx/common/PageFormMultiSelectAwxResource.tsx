@@ -131,12 +131,15 @@ export function PageFormMultiSelectAwxResource<
 
   const queryLabel = useCallback(
     (value: Value) => {
+      if (formatLabel) {
+        return formatLabel(value as Resource);
+      }
       if (value.name) {
         return value.name as ReactNode;
       }
       return <AsyncQueryLabel url={props.url.split('?')[0]} id={value.id} />;
     },
-    [props.url]
+    [formatLabel, props.url]
   );
 
   return (
