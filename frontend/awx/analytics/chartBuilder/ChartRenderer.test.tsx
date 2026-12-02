@@ -1,10 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import ChartBuilder, {
-  ChartKind,
-  ChartTopLevelType,
-  functions,
-} from '@ansible/react-json-chart-builder';
-import type { ChartData, ChartSchemaElement } from '@ansible/react-json-chart-builder';
+import { ChartKind, ChartRenderer, ChartTopLevelType, functions } from './index';
+import type { ChartData, ChartSchemaElement } from './index';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('ChartBuilder compatibility', () => {
@@ -42,7 +38,7 @@ describe('ChartBuilder compatibility', () => {
     };
 
     const { container } = render(
-      <ChartBuilder schema={schema} functions={functions} dataState={[data, vi.fn()]} />
+      <ChartRenderer schema={schema} functions={functions} dataState={[data, vi.fn()]} />
     );
 
     expect(screen.getByRole('img')).toBeInTheDocument();

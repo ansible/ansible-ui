@@ -1,6 +1,6 @@
-import type { ChartLegendEntry } from '@ansible/react-json-chart-builder';
+import type { TemplateChartLegendEntry } from '../types';
 
-const defaultChartLegendEntry: ChartLegendEntry = {
+const defaultChartLegendEntry: TemplateChartLegendEntry = {
   id: 1,
   name: 'Template',
   enabled: 1,
@@ -19,6 +19,8 @@ const defaultChartLegendEntry: ChartLegendEntry = {
 };
 
 /** Merge overrides onto analytics template defaults (ChartLegendEntry allows only string | number fields). */
-export function buildChartLegendEntry(overrides: ChartLegendEntry): ChartLegendEntry {
+export function buildChartLegendEntry(
+  overrides: Partial<TemplateChartLegendEntry>
+): TemplateChartLegendEntry {
   return { ...defaultChartLegendEntry, ...overrides };
 }

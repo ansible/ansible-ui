@@ -1,7 +1,7 @@
 import { PageHeader, PageLayout } from '@ansible/ansible-ui-framework';
 import { requestGet } from '@ansible/common-ui/crud/Data';
 import { useGetDocsUrl } from '@ansible/common-ui/utils/useGetDocsUrl';
-import { ChartSchemaElement } from '@ansible/react-json-chart-builder';
+import type { ChartSchemaElement } from '../chartBuilder';
 import { Label, LabelGroup, Tooltip, TooltipPosition } from '@patternfly/react-core';
 import { useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';

@@ -9,7 +9,7 @@ import {
   SwrTestWrapper,
 } from '@ansible/ansible-ui-framework/test-utils/swrTestWrapper';
 import { awxAPI } from '../../common/api/awx-utils';
-import type { ChartSchemaElement } from '@ansible/react-json-chart-builder';
+import type { ChartSchemaElement } from '../chartBuilder';
 import { AutomationCalculator, AutomationCalculatorInternal } from './AutomationCalculator';
 
 const chartSchema = [{ type: 'line' }] as ChartSchemaElement[];

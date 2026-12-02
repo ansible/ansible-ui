@@ -1,4 +1,4 @@
-import { ChartLegendEntry } from '@ansible/react-json-chart-builder';
+import type { ChartLegendEntry } from '../../chartBuilder';
 
 export enum ApiType {
   nonGrouped = 'nonGrouped',
