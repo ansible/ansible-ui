@@ -26,7 +26,7 @@ import {
   withPanZoom,
   withSelection,
 } from '@patternfly/react-topology';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { styled } from 'styled-components';
 import type { WorkflowJobTemplate } from '../../../interfaces/WorkflowJobTemplate';
@@ -138,14 +138,27 @@ export const WorkflowTopology = ({ data: { workflowNodes = [], template } }: Top
         })
     );
     newVisualization.fromModel(graphModel, false);
-    newVisualization.addEventListener(SELECTION_EVENT, handleSelectedNode);
     return newVisualization;
-  }, [baselineComponentFactory, handleSelectedNode]);
+  }, [baselineComponentFactory]);
 
-  const visualizationRef = useRef<Visualization>(createVisualization());
-  const visualization = visualizationRef.current;
+  const [visualization, setVisualization] = useState<Visualization | null>(null);
+
+  useLayoutEffect(() => {
+    setVisualization(createVisualization());
+  }, [createVisualization]);
 
   useEffect(() => {
+    if (!visualization) return;
+
+    visualization.addEventListener(SELECTION_EVENT, handleSelectedNode);
+    return () => {
+      visualization.removeEventListener(SELECTION_EVENT, handleSelectedNode);
+    };
+  }, [handleSelectedNode, visualization]);
+
+  useLayoutEffect(() => {
+    if (!visualization) return;
+
     const edges: EdgeModel[] = [];
     const startNode = {
       id: START_NODE_ID,
@@ -218,6 +231,8 @@ export const WorkflowTopology = ({ data: { workflowNodes = [], template } }: Top
     visualization.getGraph().reset();
     visualization.getGraph().layout();
   }, [t, createEdge, workflowNodes, dedupeOldNodes, visualization]);
+
+  if (!visualization) return null;
 
   return (
     <VisualizationProvider controller={visualization}>
