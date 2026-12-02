@@ -124,4 +124,44 @@ describe('ToolbarDateRangeFilter', () => {
     ][0] as () => string[];
     expect(updateValues()).toEqual(['custom', '2026-11-20', '2026-11-24']);
   });
+
+  it('should restore retained dates when selecting Custom after a preset', async () => {
+    const user = userEvent.setup();
+    let filterValues: string[] | undefined = ['custom', '2026-11-20', '2026-11-24'];
+    const setFilterValues = vi.fn(
+      (updateValues: (previousValues: string[] | undefined) => string[]) => {
+        filterValues = updateValues(filterValues);
+      }
+    );
+
+    const { rerender } = render(
+      <ToolbarDateRangeFilter
+        placeholder="Select range"
+        options={defaultOptions}
+        filterValues={filterValues}
+        setFilterValues={setFilterValues}
+      />
+    );
+    const renderFilter = () =>
+      rerender(
+        <ToolbarDateRangeFilter
+          placeholder="Select range"
+          options={defaultOptions}
+          filterValues={filterValues}
+          setFilterValues={setFilterValues}
+        />
+      );
+
+    await user.click(screen.getByText('Custom'));
+    await user.click(screen.getByText('Last 7 days'));
+    renderFilter();
+
+    await user.click(screen.getByText('Last 7 days'));
+    await user.click(screen.getByText('Custom'));
+    renderFilter();
+
+    expect(filterValues).toEqual(['custom', '2026-11-20', '2026-11-24']);
+    expect(screen.getByLabelText('Start date')).toHaveValue('2026-11-20');
+    expect(screen.getByLabelText('End date')).toHaveValue('2026-11-24');
+  });
 });
