@@ -5,6 +5,7 @@ import {
 } from '@ansible/ansible-ui-framework/utils/jsonUtils';
 import { useMemo } from 'react';
 import { awxAPI } from '../../common/api/awx-utils';
+import { SummaryFieldsByUser } from '../../interfaces/summary-fields/summary-fields';
 import { UnifiedJob } from '../../interfaces/UnifiedJob';
 import { AwxRoute } from '../../main/AwxRoutes';
 import { useTranslation } from 'react-i18next';
@@ -143,13 +144,14 @@ function launchedByLink(
  */
 function launchedByFallback(
   getPageUrl: ReturnType<typeof useGetPageUrl>,
-  createdBy: { id?: number; username?: string } | undefined,
+  createdBy: SummaryFieldsByUser | undefined,
   launchedBy: UnifiedJob['launched_by'] | undefined
 ): Required<LaunchedBy> {
   if (createdBy) {
+    // id and username are both required on SummaryFieldsByUser, so no guards.
     return {
-      value: createdBy.username ?? '',
-      link: createdBy.id ? getPageUrl(AwxRoute.UserDetails, { params: { id: createdBy.id } }) : '',
+      value: createdBy.username,
+      link: getPageUrl(AwxRoute.UserDetails, { params: { id: createdBy.id } }),
     };
   }
   return { value: launchedBy?.name ?? '', link: launchedByLink(getPageUrl, launchedBy) };

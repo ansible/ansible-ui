@@ -289,6 +289,20 @@ describe('useGetLaunchedByDetails', () => {
     expect(result.current(job).value).toBe('Nightly Workflow');
   });
 
+  it('should not render a link when awx reports an empty launched_by', () => {
+    // UnifiedJob.launched_by returns {} when the resource behind the launch is
+    // gone, so the object is present but has nothing to show or link to.
+    const { result } = renderHook(() => useGetLaunchedByDetails());
+    const job = {
+      type: 'project_update',
+      launch_type: 'sync',
+      summary_fields: {},
+      launched_by: {},
+    } as unknown as UnifiedJob;
+
+    expect(result.current(job)).toEqual({ value: '', link: '' });
+  });
+
   it('should still prefer created_by for a relaunched job', () => {
     const { result } = renderHook(() => useGetLaunchedByDetails());
     const job = {
