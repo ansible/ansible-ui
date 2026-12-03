@@ -1,3 +1,4 @@
+import { edaAPI } from '@ansible/playwright/commands/apiClient';
 import { clearTableFilters } from '@ansible/playwright/commands/clearTableFilters';
 import { clickPageAction } from '@ansible/playwright/commands/clickPageAction';
 import { clickTableRow } from '@ansible/playwright/commands/clickTableRow';
@@ -225,6 +226,13 @@ test.describe('Rulebook Activations', () => {
       { tag: ['@not_mock'] },
       async ({ page }) => {
         test.setTimeout(180000);
+        const projects = await edaAPI.get<{ results: { id: number }[] }>(page, '/projects/', {
+          params: { name: projectName },
+        });
+        const matches = projects?.results ?? [];
+        expect(matches, `Expected one project named "${projectName}"`).toHaveLength(1);
+        await EdaProject.api.waitForSync(page, matches[0].id);
+
         const eventStreamOne = await EventStream.ui.create(page, { organizationName });
         const rulebookActivationName = await RulebookActivation.ui.create(page, {
           projectName,
@@ -248,8 +256,15 @@ test.describe('Rulebook Activations', () => {
         await expect(
           page.getByRole('heading', { name: `Edit ${rulebookActivationName}` })
         ).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Save rulebook activation' })).toBeVisible();
-        await page.getByRole('button', { name: 'Save rulebook activation' }).click();
+        const [activationSave] = await Promise.all([
+          page.waitForResponse(
+            (response) =>
+              response.request().method() === 'PATCH' &&
+              /\/activations\/\d+\/$/.test(new URL(response.url()).pathname)
+          ),
+          page.getByRole('button', { name: 'Save rulebook activation' }).click(),
+        ]);
+        expect(activationSave.status(), 'Saving the activation source mapping').toBe(200);
         await expect(page.getByRole('tab', { name: 'Details' })).toBeVisible();
 
         await navigateTo(page, 'Automation Decisions', 'Projects');
