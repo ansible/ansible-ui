@@ -153,7 +153,8 @@ export const WorkflowVisualizer = {
           ? Promise.resolve(undefined)
           : page.waitForResponse(
               (response) =>
-                response.url().includes('/workflow_nodes/') && response.request().method() === 'POST'
+                response.url().includes('/workflow_nodes/') &&
+                response.request().method() === 'POST'
             );
       await saveButton.click();
 
