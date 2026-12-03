@@ -251,6 +251,25 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     });
   });
 
+  it('keeps a read-only value selected when Enter is pressed', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    renderComponent({
+      options: [{ value: 'label-2', label: 'Label 2' }],
+      value: [{ name: 'Label 2', isReadOnly: true }],
+      onHandleSelection,
+    });
+
+    const input = screen.getByRole('textbox');
+    await user.click(input);
+    await user.type(input, 'Label 2');
+    expect(await screen.findByRole('option', { name: 'Label 2' })).toBeDisabled();
+
+    await user.keyboard('{Enter}');
+
+    expect(onHandleSelection).not.toHaveBeenCalled();
+  });
+
   it('opens while typing and creates a new option for an unmatched value', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
