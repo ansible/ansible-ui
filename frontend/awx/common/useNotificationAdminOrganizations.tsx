@@ -89,17 +89,19 @@ export function useTemplateNotificationsAccess(
     notificationAdminOrganizations,
     isLoadingNotificationAdminOrganizations
   );
+  const auditorOrganizationQuery =
+    fetchAuditorOrganizations && typeof templateOrganizationId === 'number'
+      ? {
+          role_level: 'auditor_role',
+          count_disabled: 1,
+          id: templateOrganizationId,
+        }
+      : undefined;
   const { data: auditorOrganizations, isLoading: isLoadingAuditorOrganizations } = useGet<
     AwxItemsResponse<Organization>
-  >(
-    fetchAuditorOrganizations ? awxAPI`/organizations/` : undefined,
-    {
-      role_level: 'auditor_role',
-      count_disabled: 1,
-      id: templateOrganizationId,
-    },
-    { shouldRetryOnError: false }
-  );
+  >(auditorOrganizationQuery ? awxAPI`/organizations/` : undefined, auditorOrganizationQuery, {
+    shouldRetryOnError: false,
+  });
   const access = getTemplateNotificationsAccess(
     activeAwxUser,
     templateOrganizationId,
