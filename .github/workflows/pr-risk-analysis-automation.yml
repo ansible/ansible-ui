@@ -164,9 +164,11 @@ jobs:
           BUG=$(echo "$PR_BODY" | grep -ci '\- \[x\] Bug fix' || true)
           ENHANCEMENT=$(echo "$PR_BODY" | grep -ci '\- \[x\] Enhancement' || true)
 
-          echo "bug=$BUG" >> "$GITHUB_OUTPUT"
-          echo "enhancement=$ENHANCEMENT" >> "$GITHUB_OUTPUT"
-          echo "skip=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "bug=$BUG"
+            echo "enhancement=$ENHANCEMENT"
+            echo "skip=false"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Apply type labels
         if: steps.detect.outputs.skip != 'true'

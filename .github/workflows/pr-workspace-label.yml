@@ -66,11 +66,15 @@ jobs:
             fi
             if [[ "$glob" =~ ^\*\*/ ]]; then
               local suffix="${glob#**/}"
+              # The configured suffix is a glob pattern.
+              # shellcheck disable=SC2254
               case "$file" in
                 $suffix) return 0 ;;
               esac
               return 1
             fi
+            # Expand the configured glob as a pattern.
+            # shellcheck disable=SC2254
             case "$file" in
               $glob) return 0 ;;
             esac
