@@ -48,16 +48,24 @@ test.describe('Instance Groups - Instances Tab (K8s)', () => {
         // Associate instance
         await page.getByRole('button', { name: 'Associate' }).click();
 
-        const dialog = page.getByRole('dialog');
+        const dialog = page.getByRole('dialog', { name: 'Select instances' });
         await expect(dialog).toBeVisible();
-        await expect(dialog.getByText('Select instances')).toBeVisible();
 
-        await filterTable({ filterLabel: 'Hostname', filterValue: instanceHostname }, page);
-        await dialog.locator('input[type="checkbox"]').first().click();
+        await filterTable({ filterLabel: 'Search', filterValue: instanceHostname }, page);
+        const instanceRow = dialog.getByRole('row').filter({
+          has: page.getByText(instanceHostname, { exact: true }),
+        });
+        await expect(instanceRow).toBeVisible();
+        await instanceRow.getByRole('checkbox').check();
         await dialog.getByRole('button', { name: 'Confirm' }).click();
 
-        await expect(page.getByText('Success', { exact: true }).first()).toBeVisible();
-        await dialog.getByRole('button', { name: 'Close' }).click();
+        const resultDialog = page.getByRole('dialog').filter({
+          has: page.getByRole('button', { name: 'Close', exact: true }),
+        });
+        await expect(
+          resultDialog.getByTestId('status-column-cell').getByText('Success', { exact: true })
+        ).toBeVisible();
+        await resultDialog.getByRole('button', { name: 'Close', exact: true }).click();
         await expect(dialog).not.toBeVisible();
       });
 
@@ -79,7 +87,7 @@ test.describe('Instance Groups - Instances Tab (K8s)', () => {
 
       await test.step('Remove the instance via Instance list', async () => {
         await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Instances');
-        await clickTableRow({ filterLabel: 'Hostname', text: instanceHostname }, page);
+        await clickTableRow({ filterLabel: 'Search', text: instanceHostname }, page);
         await clickPageAction('Remove instance', page);
         await confirmAndAssertDeletion(page);
       });

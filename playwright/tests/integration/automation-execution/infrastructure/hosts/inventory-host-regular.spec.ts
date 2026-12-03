@@ -14,6 +14,7 @@ import {
   Credential,
   ExecutionEnvironment,
   Inventory,
+  InventoryGroup,
   InventoryHost,
 } from '@ansible/playwright/utils';
 
@@ -21,6 +22,7 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
   test.describe.configure({ timeout: 5 * 60 * 1000 });
 
   let organizationName: string;
+  let organizationId: number;
   let inventoryName: string;
 
   test.beforeEach(async ({ page }, testInfo) => {
@@ -32,6 +34,7 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
     if (!organizationName) {
       const organization = await Organization.api.create(page);
       organizationName = organization.name;
+      organizationId = organization.id;
       const inventory = await Inventory.api.create(page, {
         name: createE2EName('inventory'),
         organization: organization.id,
@@ -256,23 +259,21 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
     'can run ad-hoc command from inventory hosts tab and from groups tab',
     { tag: ['@not_mock'] },
     async ({ page }) => {
-      test.setTimeout(5 * 60 * 1000);
+      const inventory = await Inventory.api.create(page, { organization: organizationId });
+      const executionEnvironmentName = createE2EName('ad-hoc execution environment');
+      const credentialName = createE2EName('ad-hoc credential');
 
-      const executionEnvironmentName = await ExecutionEnvironment.ui.create(page, {
-        organizationName,
-      });
-      const credentialName = await Credential.ui.create(page, { credentialType: 'Machine' });
+      try {
+        const host = await InventoryHost.api.create(page, { inventory: inventory.id });
+        const group = await InventoryGroup.api.create(page, { inventory: inventory.id });
+        await InventoryGroup.api.addHost(page, group.id, host.id);
+        await ExecutionEnvironment.ui.create(page, {
+          executionEnvName: executionEnvironmentName,
+          organizationName,
+        });
+        await Credential.ui.create(page, { credentialType: 'Machine', credentialName });
 
-      await InventoryHost.ui.create(page, inventoryName);
-
-      await InventoryHost.ui.navigateToInventoryHostsTab(inventoryName, page);
-
-      await expect(page.getByRole('button', { name: 'Run command', exact: true })).toBeVisible();
-
-      await page.getByRole('button', { name: 'Run command', exact: true }).click();
-
-      await runAdHocCommandWizard(
-        {
+        const wizardOptions = {
           module: 'shell',
           moduleArgs: 'echo "Hello World"',
           verbosity: '0',
@@ -282,46 +283,34 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
           becomeEnabled: true,
           executionEnvironmentName,
           credentialName,
-        },
-        page
-      );
+        };
+        const runCommand = page.getByRole('button', { name: 'Run command', exact: true });
 
-      const groupName = createE2EName('group');
-      await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await clickTableRow({ text: inventoryName }, page);
-      await page.getByRole('tab', { name: 'Groups' }).click();
-      await page.getByText('Create group', { exact: true }).click();
-      await page.getByRole('textbox', { name: 'Name', exact: true }).fill(groupName);
-      await page.getByRole('button', { name: 'Create group', exact: true }).click();
-      await page.getByRole('tab', { name: 'Hosts' }).click();
-      await page.getByText('Add existing host', { exact: true }).click();
-      const dialog = page.getByRole('dialog');
-      await expect(dialog).toBeVisible();
-      await dialog.getByLabel('Select all').check();
-      await page.getByRole('button', { name: 'Add hosts', exact: true }).click();
+        await InventoryHost.ui.navigateToInventoryHostsTab(inventory.name, page);
+        await expect(page.getByRole('row').filter({ hasText: host.name })).toBeVisible();
+        await expect(runCommand).toBeEnabled();
+        await runCommand.click();
+        await runAdHocCommandWizard(wizardOptions, page);
 
-      await page.getByRole('button', { name: 'Run command' }).click();
-
-      await runAdHocCommandWizard(
-        {
-          module: 'shell',
-          moduleArgs: 'echo "Hello World"',
-          verbosity: '0',
-          limit: 'all',
-          forks: 2,
-          showChanges: true,
-          becomeEnabled: true,
-          executionEnvironmentName,
-          credentialName,
-        },
-        page
-      );
-
-      // Clean up hosts via API with retry - hosts may still be in use by running jobs
-      await InventoryHost.api.deleteAllByInventoryName(page, inventoryName);
-
-      await Credential.ui.delete(page, credentialName);
-      await ExecutionEnvironment.ui.delete(page, executionEnvironmentName);
+        await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
+        await clickTableRow({ text: inventory.name }, page);
+        await page.getByRole('tab', { name: 'Groups', exact: true }).click();
+        await clickTableRow({ text: group.name }, page);
+        await page.getByRole('tab', { name: 'Hosts', exact: true }).click();
+        await expect(page.getByRole('row').filter({ hasText: host.name })).toBeVisible();
+        await expect(runCommand).toBeEnabled();
+        await runCommand.click();
+        await runAdHocCommandWizard(wizardOptions, page);
+      } finally {
+        try {
+          await Inventory.api.delete(page, inventory.id);
+        } finally {
+          await Promise.all([
+            Credential.api.deleteByName(page, credentialName),
+            ExecutionEnvironment.api.deleteByName(page, executionEnvironmentName),
+          ]);
+        }
+      }
     }
   );
 });
