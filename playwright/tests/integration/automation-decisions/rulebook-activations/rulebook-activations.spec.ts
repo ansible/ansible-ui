@@ -261,11 +261,14 @@ test.describe('Rulebook Activations', () => {
         await expect(page.getByRole('button', { name: 'Edit project' })).toBeVisible();
         await page.getByRole('button', { name: 'Edit project' }).click();
         await expect(page.getByRole('heading', { name: `Edit ${projectName}` })).toBeVisible();
-        await page.getByRole('textbox', { name: 'Source control branch/tag/' }).click();
+        const scmBranch = 'basic-short-new';
         await page
-          .getByRole('textbox', { name: 'Source control branch/tag/' })
-          .fill('basic-short-new');
+          .getByRole('textbox', { name: 'Source control branch/tag/commit' })
+          .fill(scmBranch);
         await page.getByRole('button', { name: 'Save project' }).click();
+        // Saving redirects to project details. Wait for that redirect before leaving.
+        await expect(page.getByRole('heading', { name: projectName, exact: true })).toBeVisible();
+        await expect(page.getByText(scmBranch, { exact: true })).toBeVisible();
         await navigateTo(page, 'Automation Decisions', 'Rulebook Activations');
 
         await clickTableRow(
