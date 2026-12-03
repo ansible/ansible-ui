@@ -61,26 +61,30 @@ describe('shouldFetchAuditorOrganizations', () => {
       previous: null,
     } as AwxItemsResponse<Organization>;
 
-    expect(shouldFetchAuditorOrganizations({ is_system_auditor: true }, managers, false)).toBe(
+    expect(shouldFetchAuditorOrganizations({ is_system_auditor: true }, 7, managers, false)).toBe(
       false
     );
-    expect(shouldFetchAuditorOrganizations({ is_system_auditor: false }, managers, false)).toBe(
+    expect(shouldFetchAuditorOrganizations({ is_system_auditor: false }, 7, managers, false)).toBe(
       false
     );
-    expect(shouldFetchAuditorOrganizations({ is_system_auditor: false }, undefined, true)).toBe(
+    expect(shouldFetchAuditorOrganizations({ is_system_auditor: false }, 7, undefined, true)).toBe(
       false
     );
-    expect(shouldFetchAuditorOrganizations(undefined, managers, false)).toBe(false);
+    expect(shouldFetchAuditorOrganizations(undefined, 7, managers, false)).toBe(false);
+    expect(
+      shouldFetchAuditorOrganizations({ is_system_auditor: false }, undefined, undefined, false)
+    ).toBe(false);
   });
 
   it('returns true when manager access is unknown or denied', () => {
-    expect(shouldFetchAuditorOrganizations(undefined, undefined, false)).toBe(true);
-    expect(shouldFetchAuditorOrganizations({ is_system_auditor: false }, undefined, false)).toBe(
+    expect(shouldFetchAuditorOrganizations(undefined, 7, undefined, false)).toBe(true);
+    expect(shouldFetchAuditorOrganizations({ is_system_auditor: false }, 7, undefined, false)).toBe(
       true
     );
     expect(
       shouldFetchAuditorOrganizations(
         { is_system_auditor: false },
+        7,
         { count: 0, results: [], next: null, previous: null },
         false
       )
@@ -105,7 +109,10 @@ describe('useTemplateNotificationsAccess', () => {
 
     expect(
       requestedQueries.some(
-        (query) => query.get('role_level') === 'auditor_role' && query.get('count_disabled') === '1'
+        (query) =>
+          query.get('role_level') === 'auditor_role' &&
+          query.get('count_disabled') === '1' &&
+          query.get('id') === '7'
       )
     ).toBe(true);
     expect(result.current).toMatchObject({ canView: false, readOnly: false });
@@ -127,6 +134,49 @@ describe('useTemplateNotificationsAccess', () => {
 
     expect(requestedRoleLevels).not.toContain('auditor_role');
     expect(result.current).toMatchObject({ canView: true, readOnly: false });
+  });
+
+  it('keeps isLoading true until the auditor lookup settles after admin access is resolved', async () => {
+    let resolveAdminLookup: (() => void) | undefined;
+    const adminLookup = new Promise<void>((resolve) => {
+      resolveAdminLookup = resolve;
+    });
+    let resolveAuditorLookup: (() => void) | undefined;
+    const auditorLookup = new Promise<void>((resolve) => {
+      resolveAuditorLookup = resolve;
+    });
+
+    server.use(
+      http.get(awxAPI`/organizations/`, async ({ request }) => {
+        const roleLevel = new URL(request.url).searchParams.get('role_level') ?? '';
+        if (roleLevel === 'add_notificationtemplate') {
+          await adminLookup;
+          return HttpResponse.json({ count: 0, results: [], next: null, previous: null });
+        }
+        if (roleLevel === 'auditor_role') {
+          await auditorLookup;
+          return HttpResponse.json({
+            count: 1,
+            results: [{ id: 7, name: 'Audited' }],
+            next: null,
+            previous: null,
+          });
+        }
+        return HttpResponse.json({ count: 0, results: [], next: null, previous: null });
+      })
+    );
+
+    const { result } = renderHook(() =>
+      useTemplateNotificationsAccess({ is_system_auditor: false }, 7)
+    );
+
+    expect(result.current.isLoading).toBe(true);
+    resolveAdminLookup?.();
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+
+    resolveAuditorLookup?.();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current).toMatchObject({ canView: true, readOnly: true });
   });
 
   it('skips auditor organizations lookup for notification template managers', async () => {

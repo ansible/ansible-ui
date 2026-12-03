@@ -61,9 +61,13 @@ export function getTemplateNotificationsAccess(
 
 export function shouldFetchAuditorOrganizations(
   activeAwxUser: { is_system_auditor?: boolean } | null | undefined,
+  templateOrganizationId: number | null | undefined,
   notificationAdminOrganizations?: AwxItemsResponse<Organization>,
   isLoadingNotificationAdminOrganizations?: boolean
 ) {
+  if (typeof templateOrganizationId !== 'number') {
+    return false;
+  }
   if (activeAwxUser?.is_system_auditor) {
     return false;
   }
@@ -81,6 +85,7 @@ export function useTemplateNotificationsAccess(
     useNotificationAdminOrganizations();
   const fetchAuditorOrganizations = shouldFetchAuditorOrganizations(
     activeAwxUser,
+    templateOrganizationId,
     notificationAdminOrganizations,
     isLoadingNotificationAdminOrganizations
   );
@@ -90,7 +95,8 @@ export function useTemplateNotificationsAccess(
     fetchAuditorOrganizations ? awxAPI`/organizations/` : undefined,
     {
       role_level: 'auditor_role',
-      ...organizationRoleLookupQuery,
+      count_disabled: 1,
+      id: templateOrganizationId,
     },
     { shouldRetryOnError: false }
   );
