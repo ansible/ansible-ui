@@ -154,9 +154,7 @@ export function AutomationDashboard() {
           <DashboardChartCard
             id="host-chart-card"
             title={t('Number of hosts jobs are running on')}
-            help={t(
-              'Number of hosts that ran at least one job in the selected period. Complements run count by showing how broadly automation is applied across your inventory.'
-            )}
+            help={t('Sum of all host-touches in the selected period.')}
             summaryValue={details?.total_number_of_host_job_runs ?? 0}
             data={details?.host_chart ?? { kind: 'day', items: [] }}
             variant={'lineChart'}
