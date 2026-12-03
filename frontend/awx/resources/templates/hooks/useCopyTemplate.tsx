@@ -41,8 +41,9 @@ export function useCopyTemplate(onComplete: () => void) {
         // Use addAlert (not replaceAlert): the success toast was never shown, so
         // replaceAlert would silently no-op and leave the user with no feedback
         // (e.g. on 403 from /copy/ when RBAC is stricter than user_capabilities.copy).
+        const err = error instanceof Error ? error : new Error(String(error));
         const { message } = parseErrorMessage(
-          error as Error,
+          err,
           t('Unable to duplicate this template. Please try again or contact your administrator.')
         );
         alertToaster.addAlert({
