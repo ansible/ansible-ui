@@ -220,6 +220,195 @@ describe('useDynamicFilters', () => {
         expect(requestedUrls.some((url) => url.includes('id__gt=5'))).toBe(true);
       }
     });
+
+    it('percent-encodes a literal "+" in the search term', async () => {
+      const requestedUrls: string[] = [];
+      server.use(
+        http.get(awxAPI`/organizations/`, ({ request }) => {
+          requestedUrls.push(request.url);
+          return HttpResponse.json({ count: 0, results: [] });
+        })
+      );
+
+      const { result } = renderHook(() => useDynamicToolbarFilters({ optionsPath: 'jobs' }), {
+        wrapper,
+      });
+
+      await waitFor(() => {
+        expect(result.current.some((filter) => filter.key === 'organization')).toBe(true);
+      });
+
+      const organizationFilter = result.current.find((filter) => filter.key === 'organization');
+      expect(organizationFilter?.type).toBe(ToolbarFilterType.AsyncMultiSelect);
+      if (organizationFilter?.type !== ToolbarFilterType.AsyncMultiSelect) {
+        throw new Error('organization filter is not an AsyncMultiSelect filter');
+      }
+      await organizationFilter.queryOptions({
+        search: 'Foo+Bar',
+        next: '',
+        signal: new AbortController().signal,
+      });
+      const params = new URL(requestedUrls[0]).searchParams;
+      expect(params.get('name__icontains')).toBe('Foo+Bar');
+    });
+
+    it('percent-encodes an "&" in the search term without splitting the query string', async () => {
+      const requestedUrls: string[] = [];
+      server.use(
+        http.get(awxAPI`/organizations/`, ({ request }) => {
+          requestedUrls.push(request.url);
+          return HttpResponse.json({ count: 0, results: [] });
+        })
+      );
+
+      const { result } = renderHook(() => useDynamicToolbarFilters({ optionsPath: 'jobs' }), {
+        wrapper,
+      });
+
+      await waitFor(() => {
+        expect(result.current.some((filter) => filter.key === 'organization')).toBe(true);
+      });
+
+      const organizationFilter = result.current.find((filter) => filter.key === 'organization');
+      expect(organizationFilter?.type).toBe(ToolbarFilterType.AsyncMultiSelect);
+      if (organizationFilter?.type !== ToolbarFilterType.AsyncMultiSelect) {
+        throw new Error('organization filter is not an AsyncMultiSelect filter');
+      }
+      await organizationFilter.queryOptions({
+        search: 'Foo&Bar',
+        next: '',
+        signal: new AbortController().signal,
+      });
+      const params = new URL(requestedUrls[0]).searchParams;
+      expect(params.get('name__icontains')).toBe('Foo&Bar');
+      expect(params.has('Bar')).toBe(false);
+    });
+
+    it('percent-encodes a "%" in the search term without throwing', async () => {
+      const requestedUrls: string[] = [];
+      server.use(
+        http.get(awxAPI`/organizations/`, ({ request }) => {
+          requestedUrls.push(request.url);
+          return HttpResponse.json({ count: 0, results: [] });
+        })
+      );
+
+      const { result } = renderHook(() => useDynamicToolbarFilters({ optionsPath: 'jobs' }), {
+        wrapper,
+      });
+
+      await waitFor(() => {
+        expect(result.current.some((filter) => filter.key === 'organization')).toBe(true);
+      });
+
+      const organizationFilter = result.current.find((filter) => filter.key === 'organization');
+      expect(organizationFilter?.type).toBe(ToolbarFilterType.AsyncMultiSelect);
+      if (organizationFilter?.type !== ToolbarFilterType.AsyncMultiSelect) {
+        throw new Error('organization filter is not an AsyncMultiSelect filter');
+      }
+      await expect(
+        organizationFilter.queryOptions({
+          search: '50% off',
+          next: '',
+          signal: new AbortController().signal,
+        })
+      ).resolves.toBeDefined();
+      const params = new URL(requestedUrls[0]).searchParams;
+      expect(params.get('name__icontains')).toBe('50% off');
+    });
+
+    it('percent-encodes a "#" in the search term without truncating it', async () => {
+      const requestedUrls: string[] = [];
+      server.use(
+        http.get(awxAPI`/organizations/`, ({ request }) => {
+          requestedUrls.push(request.url);
+          return HttpResponse.json({ count: 0, results: [] });
+        })
+      );
+
+      const { result } = renderHook(() => useDynamicToolbarFilters({ optionsPath: 'jobs' }), {
+        wrapper,
+      });
+
+      await waitFor(() => {
+        expect(result.current.some((filter) => filter.key === 'organization')).toBe(true);
+      });
+
+      const organizationFilter = result.current.find((filter) => filter.key === 'organization');
+      expect(organizationFilter?.type).toBe(ToolbarFilterType.AsyncMultiSelect);
+      if (organizationFilter?.type !== ToolbarFilterType.AsyncMultiSelect) {
+        throw new Error('organization filter is not an AsyncMultiSelect filter');
+      }
+      await organizationFilter.queryOptions({
+        search: 'Env #1',
+        next: '',
+        signal: new AbortController().signal,
+      });
+      const params = new URL(requestedUrls[0]).searchParams;
+      expect(params.get('name__icontains')).toBe('Env #1');
+    });
+
+    it('percent-encodes unicode characters in the search term', async () => {
+      const requestedUrls: string[] = [];
+      server.use(
+        http.get(awxAPI`/organizations/`, ({ request }) => {
+          requestedUrls.push(request.url);
+          return HttpResponse.json({ count: 0, results: [] });
+        })
+      );
+
+      const { result } = renderHook(() => useDynamicToolbarFilters({ optionsPath: 'jobs' }), {
+        wrapper,
+      });
+
+      await waitFor(() => {
+        expect(result.current.some((filter) => filter.key === 'organization')).toBe(true);
+      });
+
+      const organizationFilter = result.current.find((filter) => filter.key === 'organization');
+      expect(organizationFilter?.type).toBe(ToolbarFilterType.AsyncMultiSelect);
+      if (organizationFilter?.type !== ToolbarFilterType.AsyncMultiSelect) {
+        throw new Error('organization filter is not an AsyncMultiSelect filter');
+      }
+      await organizationFilter.queryOptions({
+        search: 'héllo日本語',
+        next: '',
+        signal: new AbortController().signal,
+      });
+      const params = new URL(requestedUrls[0]).searchParams;
+      expect(params.get('name__icontains')).toBe('héllo日本語');
+    });
+
+    it('percent-encodes special characters in the pagination cursor value', async () => {
+      const requestedUrls: string[] = [];
+      server.use(
+        http.get(awxAPI`/organizations/`, ({ request }) => {
+          requestedUrls.push(request.url);
+          return HttpResponse.json({ count: 0, results: [] });
+        })
+      );
+
+      const { result } = renderHook(() => useDynamicToolbarFilters({ optionsPath: 'jobs' }), {
+        wrapper,
+      });
+
+      await waitFor(() => {
+        expect(result.current.some((filter) => filter.key === 'organization')).toBe(true);
+      });
+
+      const organizationFilter = result.current.find((filter) => filter.key === 'organization');
+      expect(organizationFilter?.type).toBe(ToolbarFilterType.AsyncMultiSelect);
+      if (organizationFilter?.type !== ToolbarFilterType.AsyncMultiSelect) {
+        throw new Error('organization filter is not an AsyncMultiSelect filter');
+      }
+      await organizationFilter.queryOptions({
+        search: '',
+        next: 'cursor+5#a&b',
+        signal: new AbortController().signal,
+      });
+      const params = new URL(requestedUrls[0]).searchParams;
+      expect(params.get('id__gt')).toBe('cursor+5#a&b');
+    });
   });
 
   describe('knownAwxFilterKeys', () => {
