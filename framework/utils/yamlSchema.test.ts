@@ -94,6 +94,27 @@ large: 12341234123412341234123412341235`;
       const yaml = safeDump(obj);
       expect(yaml).toContain('some string');
     });
+
+    it('should not fold long single-line strings into block scalars', () => {
+      // AAPRFE-3237: js-yaml wraps at 80 columns by default. A long value that was
+      // configured on one line came back from the editor as a `>-` folded scalar
+      // with line breaks the user never typed, and that text was saved back.
+      const value =
+        'wppsswvo03@@JPSSIC3293@@powershell.exe C:\\Unyo\\OS\\bin\\chk_winsrv_base.ps1;exit $LASTEXITCODE@@0001@@5';
+      const yaml = safeDump({ JOBS: [value] });
+
+      expect(yaml).not.toContain('>-');
+      expect(yaml).toContain(value);
+      expect(safeLoad(yaml)).toEqual({ JOBS: [value] });
+    });
+
+    it('should keep genuinely multi-line strings as block scalars', () => {
+      const value = 'first line\nsecond line\nthird line';
+      const yaml = safeDump({ value });
+
+      expect(yaml).toContain('|-');
+      expect(safeLoad(yaml)).toEqual({ value });
+    });
   });
 
   describe('round-trip preservation', () => {
