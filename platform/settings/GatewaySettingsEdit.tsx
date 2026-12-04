@@ -29,6 +29,55 @@ import { GatewaySettingsOption, UrlOption } from './GatewaySettingOptions';
 import { useGatewaySettingsCategories } from './GatewaySettingsCategories';
 import { useRevertAllGatewaySettingsModal } from './useRevertAllGatewaySettingsModal';
 
+function customLogoFilename(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.startsWith('data:image/')) {
+    return undefined;
+  }
+  const mime = value.slice('data:'.length).split(';')[0]?.toLowerCase();
+  if (mime === 'image/png') return 'custom-logo.png';
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'custom-logo.jpg';
+  if (mime === 'image/gif') return 'custom-logo.gif';
+  return 'custom-logo';
+}
+
+function CustomLogoFileUpload(props: {
+  name: string;
+  label: string;
+  labelHelp?: string;
+  isRequired?: boolean;
+  isReadOnly?: boolean;
+  accept?: string;
+  validate?: (value: File) => string | undefined;
+}) {
+  const { t } = useTranslation();
+  const { setValue, clearErrors } = useFormContext();
+  const currentValue = useWatch({ name: props.name }) as string | File | undefined | null;
+  const fallbackFilename = customLogoFilename(currentValue);
+  const hasSavedLogo = Boolean(fallbackFilename);
+
+  return (
+    <PageFormFileUpload
+      name={props.name}
+      label={props.label}
+      labelHelp={props.labelHelp}
+      isRequired={props.isRequired}
+      isReadOnly={props.isReadOnly}
+      accept={props.accept}
+      validate={props.validate}
+      fallbackFilename={fallbackFilename}
+      helperText={
+        hasSavedLogo
+          ? t('A custom logo is currently set. Browse to replace, or Clear to remove.')
+          : undefined
+      }
+      onClearClick={() => {
+        setValue(props.name, '', { shouldDirty: true });
+        clearErrors(props.name);
+      }}
+    />
+  );
+}
+
 export function GatewaySettingsEdit(props: Readonly<{ categoryId?: string }>) {
   const { t } = useTranslation();
   const pageNavigate = usePageNavigate();
@@ -70,6 +119,11 @@ export function GatewaySettingsEdit(props: Readonly<{ categoryId?: string }>) {
         reader.onerror = () => reject(new Error(t('Failed to read custom logo file.')));
         reader.readAsDataURL(file);
       });
+    }
+
+    // Clear path: PageFormFileUpload clear uses undefined; gateway expects "".
+    if ('custom_logo' in submitValues && !(submitValues.custom_logo instanceof File)) {
+      submitValues.custom_logo ??= '';
     }
 
     await requestPut(gatewayAPI`/settings/all/`, {
@@ -121,37 +175,41 @@ export function GatewaySettingsEdit(props: Readonly<{ categoryId?: string }>) {
 
               // Gateway OPTIONS exposes custom_logo as CharField (type: string), but the
               // value must be a data URL from an uploaded image — use the file upload control.
-              if (key === 'custom_logo' || option.type === 'field') {
-                const isCustomLogo = key === 'custom_logo';
+              if (key === 'custom_logo') {
+                return (
+                  <CustomLogoFileUpload
+                    key={key}
+                    name={key}
+                    label={option.label || t('Custom logo')}
+                    labelHelp={option.help_text}
+                    isRequired={option.required}
+                    isReadOnly={option.read_only}
+                    accept=".gif,.jpg,.jpeg,.png,image/gif,image/jpeg,image/png"
+                    validate={(value: File) => {
+                      if (!(value instanceof File)) {
+                        return undefined;
+                      }
+                      const ext = value.name.split('.').pop()?.toLowerCase();
+                      if (!['gif', 'jpg', 'jpeg', 'png'].includes(ext || '')) {
+                        return t(
+                          'Invalid format for custom logo. Must be a GIF, PNG, or JPEG image.'
+                        );
+                      }
+                      return undefined;
+                    }}
+                  />
+                );
+              }
+
+              if (option.type === 'field') {
                 return (
                   <PageFormFileUpload
                     key={key}
                     name={key}
-                    label={option.label || (isCustomLogo ? t('Custom logo') : option.label)}
+                    label={option.label}
                     labelHelp={option.help_text}
                     isRequired={option.required}
                     isReadOnly={option.read_only}
-                    accept={
-                      isCustomLogo
-                        ? '.gif,.jpg,.jpeg,.png,image/gif,image/jpeg,image/png'
-                        : undefined
-                    }
-                    validate={
-                      isCustomLogo
-                        ? (value: File) => {
-                            if (!(value instanceof File)) {
-                              return undefined;
-                            }
-                            const ext = value.name.split('.').pop()?.toLowerCase();
-                            if (!['gif', 'jpg', 'jpeg', 'png'].includes(ext || '')) {
-                              return t(
-                                'Invalid format for custom logo. Must be a GIF, PNG, or JPEG image.'
-                              );
-                            }
-                            return undefined;
-                          }
-                        : undefined
-                    }
                   />
                 );
               }
