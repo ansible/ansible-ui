@@ -29,7 +29,7 @@ function useParameters(queryParams: QueryParams): AsyncSelectFilterBuilderProps<
       url: awxAPI`/inventories/`,
       toolbarFilters,
       tableColumns,
-      keyFn: (item) => item?.name,
+      keyFn: (item) => item.id,
       queryParams,
     },
   };

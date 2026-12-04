@@ -85,11 +85,16 @@ export function PageFormSingleSelectAwxResource<
         return {
           remaining: response.count - response.results.length,
           options:
-            response.results?.map((resource) => ({
-              label: resource.name,
-              value: resource.id as PathValue<FormData, Name>,
-              description: resource.description,
-            })) ?? [],
+            response.results?.map((resource) => {
+              const orgName = (
+                resource as { summary_fields?: { organization?: { name?: string } } }
+              ).summary_fields?.organization?.name;
+              return {
+                label: orgName ? `${resource.name} (${orgName})` : resource.name,
+                value: resource.id as PathValue<FormData, Name>,
+                description: resource.description,
+              };
+            }) ?? [],
           next: response.results[response.results.length - 1]?.name,
         };
       } catch (error) {

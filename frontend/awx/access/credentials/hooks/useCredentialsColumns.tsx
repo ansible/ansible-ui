@@ -5,6 +5,7 @@ import {
   useIdColumn,
   useModifiedColumn,
   useNameColumn,
+  useOrganizationNameColumn,
 } from '@ansible/common-ui/columns';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +31,7 @@ export function useCredentialsColumns(options?: { disableSort?: boolean; disable
   const descriptionColumn = useDescriptionColumn();
   const createdColumn = useCreatedColumn(options);
   const modifiedColumn = useModifiedColumn(options);
+  const organizationColumn = useOrganizationNameColumn(AwxRoute.OrganizationDetails, options);
 
   const { results: allCredTypes } = useAwxGetAllPages<CredentialType>(awxAPI`/credential_types/`);
 
@@ -51,6 +53,7 @@ export function useCredentialsColumns(options?: { disableSort?: boolean; disable
     () => [
       idColumn,
       nameColumn,
+      organizationColumn,
       descriptionColumn,
       {
         id: 'credential_type',
@@ -66,7 +69,16 @@ export function useCredentialsColumns(options?: { disableSort?: boolean; disable
       createdColumn,
       modifiedColumn,
     ],
-    [idColumn, nameColumn, descriptionColumn, t, createdColumn, modifiedColumn, credentialTypesMap]
+    [
+      idColumn,
+      nameColumn,
+      organizationColumn,
+      descriptionColumn,
+      t,
+      createdColumn,
+      modifiedColumn,
+      credentialTypesMap,
+    ]
   );
   return tableColumns;
 }

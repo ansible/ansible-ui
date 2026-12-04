@@ -57,7 +57,11 @@ export function PageFormCredentialSelect<
       }
       validate={validateCredentials}
       formatLabel={(credential: Credential) => {
-        return `${credential.name} | ${credential.summary_fields.credential_type.name}`;
+        const orgName = credential.summary_fields.organization?.name;
+        const typeName = credential.summary_fields.credential_type.name;
+        return orgName
+          ? `${credential.name} | ${typeName} | ${orgName}`
+          : `${credential.name} | ${typeName}`;
       }}
       disableClearChips={false}
       disableClearSelection={false}
