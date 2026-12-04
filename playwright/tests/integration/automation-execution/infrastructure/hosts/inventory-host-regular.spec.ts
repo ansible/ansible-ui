@@ -21,8 +21,7 @@ import {
 test.describe('Inventory Host - Regular Inventory Tests', () => {
   test.describe.configure({ timeout: 5 * 60 * 1000 });
 
-  let organizationName: string;
-  let organizationId: number;
+  let organization: { name: string; id: number };
   let inventoryName: string;
 
   test.beforeEach(async ({ page }, testInfo) => {
@@ -31,14 +30,13 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
     // Create shared resources on first test (resource optimization). API create
     // keeps isolated Currents retries inside the hook budget; UI create of org +
     // inventory plus login does not fit the default 60s beforeEach timeout.
-    if (!organizationName) {
-      const organization = await Organization.api.create(page);
-      organizationName = organization.name;
-      organizationId = organization.id;
+    if (!organization) {
+      const createdOrganization = await Organization.api.create(page);
       const inventory = await Inventory.api.create(page, {
         name: createE2EName('inventory'),
-        organization: organization.id,
+        organization: createdOrganization.id,
       });
+      organization = createdOrganization;
       inventoryName = inventory.name;
     }
   });
@@ -232,7 +230,7 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
 
       const hostName = await InventoryHost.ui.create(page, inventoryName);
 
-      const projectName = await Project.ui.create(page, { organizationName });
+      const projectName = await Project.ui.create(page, { organizationName: organization.name });
       const jobTemplateName = await JobTemplate.ui.create(page, { inventoryName, projectName });
 
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
@@ -259,7 +257,7 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
     'can run ad-hoc command from inventory hosts tab and from groups tab',
     { tag: ['@not_mock'] },
     async ({ page }) => {
-      const inventory = await Inventory.api.create(page, { organization: organizationId });
+      const inventory = await Inventory.api.create(page, { organization: organization.id });
       const executionEnvironmentName = createE2EName('ad-hoc execution environment');
       const credentialName = createE2EName('ad-hoc credential');
 
@@ -269,7 +267,7 @@ test.describe('Inventory Host - Regular Inventory Tests', () => {
         await InventoryGroup.api.addHost(page, group.id, host.id);
         await ExecutionEnvironment.ui.create(page, {
           executionEnvName: executionEnvironmentName,
-          organizationName,
+          organizationName: organization.name,
         });
         await Credential.ui.create(page, { credentialType: 'Machine', credentialName });
 
