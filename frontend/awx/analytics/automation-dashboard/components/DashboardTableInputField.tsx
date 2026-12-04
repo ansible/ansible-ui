@@ -23,6 +23,7 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
     fullWidth,
     type,
     readOnly,
+    disabledReason,
     error: errorMsg,
     onChange,
     registerPendingEdit,
@@ -30,6 +31,9 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState<string | number | undefined>('');
   const [error, setError] = useState<string | null>(null);
+  // The reason only applies to a read-only field; it never disables an editable field.
+  const showDisabledReason = readOnly === true && !!disabledReason;
+  const disabledReasonId = id ? `${id}-disabled-reason` : undefined;
 
   // Valid value typed by the user but not yet handed to onChange (debounce pending).
   const pendingValueRef = useRef<number | undefined>(undefined);
@@ -127,7 +131,11 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
           name={id}
           onChange={(_event, value: string) => onChangeHandler(value)}
           value={value ?? ''}
-          aria-describedby={id ? `${id}-form-group` : undefined}
+          aria-describedby={
+            [id && `${id}-form-group`, showDisabledReason && disabledReasonId]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
           type={'number'}
           min={min}
           max={max}
@@ -135,6 +143,13 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
           data-testid={id}
           isDisabled={readOnly === true}
         />
+        {showDisabledReason && (
+          <FormHelperText>
+            <HelperText id={disabledReasonId}>
+              <HelperTextItem>{disabledReason}</HelperTextItem>
+            </HelperText>
+          </FormHelperText>
+        )}
         {(error || errorMsg) && (
           <FormHelperText>
             <HelperText>

@@ -225,6 +225,38 @@ describe('DashboardTableInputField', () => {
     });
   });
 
+  describe('disabledReason', () => {
+    const REASON = 'Not allowed';
+
+    test('should be disabled without a reason when readOnly', () => {
+      renderInputField({ readOnly: true });
+      const input = screen.getByRole('spinbutton');
+      expect(input).toBeDisabled();
+      expect(input).not.toHaveAttribute('readonly');
+      expect(input).not.toHaveAccessibleDescription(REASON);
+    });
+
+    test('should stay disabled and show the reason below the field', () => {
+      renderInputField({ readOnly: true, disabledReason: REASON });
+      const input = screen.getByRole('spinbutton');
+      expect(input).toBeDisabled();
+      expect(input).not.toHaveAttribute('readonly');
+      expect(screen.getByText(REASON)).toBeVisible();
+      expect(input).toHaveAccessibleDescription(REASON);
+    });
+
+    test('should stay editable and show no reason when not readOnly', async () => {
+      const user = userEvent.setup();
+      renderInputField({ readOnly: false, disabledReason: REASON });
+      const input = screen.getByRole('spinbutton');
+      expect(input).not.toBeDisabled();
+      expect(screen.queryByText(REASON)).toBeNull();
+      await user.tab();
+      expect(input).toHaveFocus();
+      expect(input).not.toHaveAccessibleDescription(REASON);
+    });
+  });
+
   describe('pending edits (AAP-87021)', () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
