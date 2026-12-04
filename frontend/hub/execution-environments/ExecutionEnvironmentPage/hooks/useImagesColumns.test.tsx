@@ -55,6 +55,33 @@ describe('useImagesColumns', () => {
     expect(document.querySelector('a')).toHaveAttribute('href', '/ee/test-ee/images/latest');
   });
 
+  it('renders CopyCell with per-image podman pull command including tag', () => {
+    const image1: ExecutionEnvironmentImage = {
+      ...mockExecutionEnvironmentImage,
+      tags: ['v1.0'],
+    };
+    const image2: ExecutionEnvironmentImage = {
+      ...mockExecutionEnvironmentImage,
+      tags: ['v2.0'],
+    };
+
+    const { result } = renderHook(() => useImagesColumns({ id: 'my-ee' }), {
+      wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter>,
+    });
+
+    const digestColumn = result.current[4];
+
+    const { container: container1 } = render(
+      <MemoryRouter>{'cell' in digestColumn ? digestColumn.cell(image1) : null}</MemoryRouter>
+    );
+    expect(container1).toHaveTextContent('podman pull localhost:3000/my-ee:v1.0');
+
+    const { container: container2 } = render(
+      <MemoryRouter>{'cell' in digestColumn ? digestColumn.cell(image2) : null}</MemoryRouter>
+    );
+    expect(container2).toHaveTextContent('podman pull localhost:3000/my-ee:v2.0');
+  });
+
   it('renders plain labels for manifest lists', () => {
     const { result } = renderHook(() => useImagesColumns({ id: 'test-ee' }), {
       wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter>,
