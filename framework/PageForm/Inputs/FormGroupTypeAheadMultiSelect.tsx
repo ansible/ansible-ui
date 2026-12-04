@@ -163,6 +163,12 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
     []
   );
 
+  const isOptionDisabled = useCallback(
+    (option: SelectOptionProps) =>
+      value.some((selection) => selection.name === String(option.children) && selection.isReadOnly),
+    [value]
+  );
+
   const onInputKeyDownHandler = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
       const key = event.key;
@@ -171,7 +177,8 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
         const focusedOption = selectOptions[focusedItemIndex ?? 0];
         if (
           /* v8 ignore next */
-          focusedOption
+          focusedOption &&
+          !isOptionDisabled(focusedOption)
         ) {
           const optionValue = focusedOption.value as string | number;
           if (optionValue !== undefined) {
@@ -194,7 +201,7 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
         setActiveItemId(null);
       }
     },
-    [focusedItemIndex, onSelectHandler, selectOptions]
+    [focusedItemIndex, isOptionDisabled, onSelectHandler, selectOptions]
   );
 
   const onClearButtonClick = useCallback(() => {
@@ -326,7 +333,7 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
         <SelectList id={`${id}-listbox`} data-cy="select-list">
           {selectOptions.map((option, index) => (
             <SelectOption
-              isDisabled={Boolean(value.find((val) => val.name === option.value && val.isReadOnly))}
+              isDisabled={isOptionDisabled(option)}
               key={String(option.value) || String(option.children)}
               isFocused={focusedItemIndex === index}
               id={`option-${index}`}
