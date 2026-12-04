@@ -552,6 +552,47 @@ describe('GatewaySettingsEdit Component', () => {
       expect(typeof submittedData.custom_logo).toBe('string');
       expect(submittedData.custom_logo as string).toMatch(/^data:image\/png;base64,/);
     });
+
+    it('should show filename and helper text for the currently saved logo', () => {
+      const existingLogo =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+      renderWithContext({
+        ...customLogoContext,
+        settings: { custom_logo: existingLogo },
+      });
+
+      expect(screen.getByDisplayValue('custom-logo.png')).toBeInTheDocument();
+      expect(
+        screen.getByText('A custom logo is currently set. Browse to replace, or Clear to remove.')
+      ).toBeInTheDocument();
+      expect(screen.queryByAltText('Current custom logo')).not.toBeInTheDocument();
+    });
+
+    it('should PUT empty string when clearing an existing saved logo', async () => {
+      const user = userEvent.setup();
+      const mockRequestPut = vi.mocked(await import('@ansible/common-ui/crud/Data')).requestPut;
+      mockRequestPut.mockResolvedValue({});
+
+      const existingLogo =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+      renderWithContext({
+        ...customLogoContext,
+        settings: { custom_logo: existingLogo },
+      });
+
+      const logoGroup = screen.getByTestId('custom-logo-form-group');
+      await user.click(within(logoGroup).getByRole('button', { name: /Clear/i }));
+      await user.click(screen.getByRole('button', { name: 'Save platform gateway settings' }));
+
+      await waitFor(() => {
+        expect(mockRequestPut).toHaveBeenCalled();
+      });
+
+      const submittedData = mockRequestPut.mock.calls[0][1] as Record<string, unknown>;
+      expect(submittedData.custom_logo).toBe('');
+    });
   });
 
   describe('Edge Cases', () => {
