@@ -174,11 +174,16 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
             data-testid={id}
             size={TableVariant === 'compact' ? 'sm' : 'default'}
             id={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
-            className={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
-            isDisabled={Boolean(isDisabled)}
+            // Keep focusable for tooltip a11y: aria-disabled + pf-m-disabled, not native disabled.
+            className={[
+              isKebab ? 'toggle-kebab' : 'toggle-dropdown',
+              isDisabled ? 'pf-m-disabled' : undefined,
+            ]
+              .filter(Boolean)
+              .join(' ')}
             aria-disabled={Boolean(isDisabled)}
             style={{
-              // Match PageSingleSelect: allow hover tooltips on a disabled toggle
+              // Allow hover/focus tooltips while the toggle looks and acts disabled
               pointerEvents: isDisabled ? 'unset' : undefined,
               cursor: isDisabled ? 'not-allowed' : undefined,
             }}
