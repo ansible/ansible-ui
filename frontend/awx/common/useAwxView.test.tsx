@@ -93,6 +93,17 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+describe('AWX Vitest browser storage', () => {
+  test('provides the Storage API required by shared view hooks', () => {
+    expect(Reflect.get(window.localStorage, 'getItem')).toBeTypeOf('function');
+    expect(Reflect.get(window.localStorage, 'setItem')).toBeTypeOf('function');
+    expect(Reflect.get(window.localStorage, 'removeItem')).toBeTypeOf('function');
+    expect(Reflect.get(window.localStorage, 'clear')).toBeTypeOf('function');
+    expect(Reflect.get(window.localStorage, 'key')).toBeTypeOf('function');
+    expect(window.localStorage.length).toBeTypeOf('number');
+  });
+});
+
 describe('useAwxView', () => {
   describe('Next-page prefetch removed (AAP-78172)', () => {
     test('should not prefetch the next page URL from the API response', async () => {
