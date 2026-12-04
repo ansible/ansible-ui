@@ -234,6 +234,89 @@ describe('useGetLaunchedByDetails', () => {
     expect(details.link).toContain('id=10');
   });
 
+  // AAP-64889: awx populates launched_by for system-initiated jobs (launched_by
+  // maps "sync" -> project, "scm" -> inventory, "workflow" -> workflow), but the
+  // hook only had cases for webhook/scheduled/manual/dependency. Everything else
+  // fell through to a default that reads summary_fields.created_by, which a job
+  // nobody launched does not have - so the field rendered blank.
+  it('should return the project for an automatically triggered project sync', () => {
+    const { result } = renderHook(() => useGetLaunchedByDetails());
+    const job = {
+      type: 'project_update',
+      launch_type: 'sync',
+      summary_fields: {},
+      launched_by: { id: 7, name: 'Demo Project', type: 'project', url: '/api/v2/projects/7/' },
+    } as unknown as UnifiedJob;
+
+    const { value, link } = result.current(job);
+    expect(value).toBe('Demo Project');
+    expect(link).toContain('id=7');
+  });
+
+  it('should return the inventory for an inventory source update', () => {
+    const { result } = renderHook(() => useGetLaunchedByDetails());
+    const job = {
+      type: 'inventory_update',
+      launch_type: 'scm',
+      summary_fields: {},
+      launched_by: {
+        id: 3,
+        name: 'Demo Inventory',
+        type: 'inventory',
+        url: '/api/v2/inventories/3/',
+      },
+    } as unknown as UnifiedJob;
+
+    const { value, link } = result.current(job);
+    expect(value).toBe('Demo Inventory');
+    expect(link).toContain('id=3');
+  });
+
+  it('should return the workflow for a job launched by a workflow', () => {
+    const { result } = renderHook(() => useGetLaunchedByDetails());
+    const job = {
+      type: 'job',
+      launch_type: 'workflow',
+      summary_fields: {},
+      launched_by: {
+        id: 11,
+        name: 'Nightly Workflow',
+        type: 'workflow_job',
+        url: '/api/v2/workflow_jobs/11/',
+      },
+    } as unknown as UnifiedJob;
+
+    expect(result.current(job).value).toBe('Nightly Workflow');
+  });
+
+  it('should not render a link when awx reports an empty launched_by', () => {
+    // UnifiedJob.launched_by returns {} when the resource behind the launch is
+    // gone, so the object is present but has nothing to show or link to.
+    const { result } = renderHook(() => useGetLaunchedByDetails());
+    const job = {
+      type: 'project_update',
+      launch_type: 'sync',
+      summary_fields: {},
+      launched_by: {},
+    } as unknown as UnifiedJob;
+
+    expect(result.current(job)).toEqual({ value: '', link: '' });
+  });
+
+  it('should still prefer created_by for a relaunched job', () => {
+    const { result } = renderHook(() => useGetLaunchedByDetails());
+    const job = {
+      type: 'job',
+      launch_type: 'relaunch',
+      summary_fields: { created_by: { id: 4, username: 'operator' } },
+      launched_by: { id: 4, name: 'operator', type: 'user', url: '/api/v2/users/4/' },
+    } as unknown as UnifiedJob;
+
+    const { value, link } = result.current(job);
+    expect(value).toBe('operator');
+    expect(link).toContain('id=4');
+  });
+
   it('should handle dependency with no launched_by name', () => {
     const { result } = renderHook(() => useGetLaunchedByDetails());
     const job = {
