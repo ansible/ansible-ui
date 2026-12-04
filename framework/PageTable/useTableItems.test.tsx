@@ -487,6 +487,31 @@ describe('useTableItems (integration)', () => {
     vi.useRealTimers();
   });
 
+  it('should recalculate a cached search score when an item reference changes', () => {
+    const initialItems = [{ id: 4, name: 'Alice' }];
+    const updatedItems = [{ id: 4, name: 'Bob' }];
+    const searchFn = (item: TestItem, search: string) =>
+      item.name.toLowerCase().includes(search.toLowerCase()) ? 0 : 1;
+    const { result, rerender } = renderHook(({ source }) => useTableItems(source, keyFn), {
+      initialProps: { source: initialItems },
+    });
+
+    act(() => result.current.setSearchFn(searchFn));
+
+    vi.useFakeTimers();
+    act(() => result.current.setSearch('alice'));
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+
+    expect(result.current.searched).toEqual(initialItems);
+
+    rerender({ source: updatedItems });
+
+    expect(result.current.searched).toEqual([]);
+    vi.useRealTimers();
+  });
+
   it('should show all items when search is empty', () => {
     const { result } = renderHook(() => useTableItems(items, keyFn));
 
