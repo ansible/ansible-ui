@@ -1,5 +1,10 @@
-import { ITableColumn, PageDashboardCard, PageTable } from '@ansible/ansible-ui-framework';
-import { useLayoutEffect, useRef, useState } from 'react';
+import {
+  ITableColumn,
+  PageDashboardCard,
+  PageDashboardContext,
+  PageTable,
+} from '@ansible/ansible-ui-framework';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TFunction } from 'i18next';
 import { IAutomationDashboardView, IJobTemplate } from '../types';
@@ -8,7 +13,6 @@ import { DashboardTableToolbarRow } from './DashboardTableToolbarRow';
 import { currencyFormatter } from '../../utilities/currencyFormatter';
 import { useAwxActiveUser } from '../../../common/useAwxActiveUser';
 import { AwxUser } from '../../../interfaces/User';
-import { useResizeObserver } from '@ansible/ansible-ui-framework/hooks/useResizeObserver';
 import { CardBody } from '@patternfly/react-core';
 import styled from 'styled-components';
 import { ExportIcon } from '@patternfly/react-icons';
@@ -23,18 +27,15 @@ import {
 } from '../views/useTemplateTimesSave';
 import { useSetTemplateValuesDialog } from '../common/useSetTemplateValuesDialog';
 
-// Uses 1610px instead of PageDashboard's 1662px to account for card padding
-const GRID_COLUMN_WIDTH = 1610 / 24; // ~67px per column
-
 /** Fixed width (px) for time-input columns to keep editable fields consistently sized. */
 const TIME_COLUMN_WIDTH = 212;
 
 /**
- * The main table card always spans the full dashboard grid.
- * 32 exceeds the maximum expected column count (~31) so `span 32`
- * reliably fills the entire row on every viewport size.
+ * The main table card spans at most 32 dashboard grid columns: the full row on most screens,
+ * and 32 of the columns on very wide ones (the page grid can have more than 32 columns).
+ * The value cards grid inside the card uses the same column count.
  */
-const MAIN_TABLE_FULL_SPAN = 32;
+const MAIN_TABLE_MAX_SPAN = 32;
 
 const TdWrapper = styled.div`
   padding-block-start: var(--pf-t--global--spacer--control--vertical--default);
@@ -85,21 +86,14 @@ export function DashboardMainTableCard(props: IAutomationDashboardView) {
   const { t } = useTranslation();
   const { activeAwxUser } = useAwxActiveUser();
 
-  const ref = useRef<HTMLDivElement>(null);
-  const [columns, setColumns] = useState(1);
+  // The card spans `columns` page columns and its inner grid has the same count, taken from the
+  // column count the page already measured before the first paint. Measuring the card separately
+  // rendered one column count first and corrected it a frame later (AAP-85026). Spanning more
+  // columns than the page has would add empty tracks whose gaps make the card overflow.
+  const { columns: pageColumns } = useContext(PageDashboardContext);
+  const columns = Math.min(pageColumns, MAIN_TABLE_MAX_SPAN);
   const filtersValid = hasValidRequiredFilters(toolbarFilters, mainTableView.filterState);
   const hasItems = (mainTableView.itemCount ?? 0) > 0;
-  const calculateGridColumns = (width: number) =>
-    Math.max(1, Math.floor(width / GRID_COLUMN_WIDTH));
-
-  useLayoutEffect(() => {
-    setColumns(calculateGridColumns(ref.current?.clientWidth ?? 0));
-  }, []);
-
-  useResizeObserver(ref, (entry) => {
-    setColumns(calculateGridColumns(entry.contentRect.width));
-  });
-
   const templateTimes = useTemplateTimesSave(mainTableView, refresh);
   const { errors, onTableInputChange, registerPendingEdit, editVersion } = templateTimes;
   const openSetTemplateValuesDialog = useSetTemplateValuesDialog(refresh, templateTimes);
@@ -248,7 +242,7 @@ export function DashboardMainTableCard(props: IAutomationDashboardView) {
       width="xxl"
       canCollapse={false}
       disableBodyPadding
-      style={{ gridColumn: `span ${MAIN_TABLE_FULL_SPAN}` }}
+      style={{ gridColumn: `span ${columns}` }}
       headerControls={tableActions}
     >
       <CardBody>
@@ -257,10 +251,7 @@ export function DashboardMainTableCard(props: IAutomationDashboardView) {
           setCostState={setCostState}
           refresh={refresh}
         ></DashboardTableToolbarRow>
-        <div
-          ref={ref}
-          style={{ display: 'grid', gap: 16, gridTemplateColumns: `repeat(${columns}, 1fr)` }}
-        >
+        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
           <DashboardDetailsCard
             id="cost-manual-automation-card"
             title={t('Cost of manual automation')}
