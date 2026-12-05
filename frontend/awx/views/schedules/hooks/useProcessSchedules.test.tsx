@@ -39,6 +39,12 @@ const mockScheduleResponse: Schedule = {
 } as Schedule;
 
 const postCalls: { url: string; body: unknown; method: string }[] = [];
+const labelPosts: {
+  id?: number;
+  name?: string;
+  organization?: number | null;
+  disassociate?: boolean;
+}[] = [];
 
 const server = setupServer(
   http.post(awxAPI`/job_templates/:id/schedules/`, async ({ request }) => {
@@ -77,13 +83,21 @@ const server = setupServer(
   ),
   http.post(awxAPI`/schedules/:id/credentials/`, () => HttpResponse.json({}, { status: 204 })),
   http.post(awxAPI`/schedules/:id/instance_groups/`, () => HttpResponse.json({}, { status: 204 })),
-  http.post(awxAPI`/schedules/:id/labels/`, () => HttpResponse.json({}, { status: 204 }))
+  http.get(awxAPI`/schedules/:id/labels/`, () =>
+    HttpResponse.json({ count: 1, results: [{ id: 7, name: 'existing', organization: 5 }] })
+  ),
+  http.post(awxAPI`/schedules/:id/labels/`, async ({ request }) => {
+    const body = (await request.json()) as (typeof labelPosts)[number];
+    labelPosts.push(body);
+    return HttpResponse.json({}, { status: 204 });
+  })
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
 afterEach(() => {
   server.resetHandlers();
   postCalls.length = 0;
+  labelPosts.length = 0;
 });
 afterAll(() => server.close());
 
@@ -192,6 +206,96 @@ describe('useProcessSchedule', () => {
 
     const response = await result.current(makePayload('job_template'));
     expect(response.schedule).toBeDefined();
+    expect(postCalls[0].method).toBe('PATCH');
+    expect(postCalls[0].url).toContain('/schedules/99/');
+  });
+
+  it('should reconcile schedule labels with the organization on create', async () => {
+    const { result } = renderHook(() => useProcessSchedule(), {
+      wrapper: wrapper('/templates/:id/schedules/create', '/templates/10/schedules/create'),
+    });
+
+    const payload = makePayload('job_template', {
+      resource: {
+        id: 10,
+        type: 'job_template',
+        name: 'Resource',
+        organization: 5,
+      } as unknown as ScheduleFormWizard['resource'],
+      launch_config: {} as LaunchConfiguration,
+      prompt: {
+        job_tags: [],
+        skip_tags: [],
+        labels: [{ id: 7, name: 'existing' }, { name: 'new-label' }],
+      } as unknown as PromptFormValues,
+    });
+
+    const response = await result.current(payload);
+    expect(response.schedule).toBeDefined();
+    // existing label 7 stays, new label is created in the resource organization
+    expect(labelPosts).toEqual([{ name: 'new-label', organization: 5 }]);
+  });
+
+  it('should reconcile labels for workflow_job_template schedules', async () => {
+    const { result } = renderHook(() => useProcessSchedule(), {
+      wrapper: wrapper('/templates/:id/schedules/create', '/templates/10/schedules/create'),
+    });
+
+    const payload = makePayload('workflow_job_template', {
+      resource: {
+        id: 10,
+        type: 'workflow_job_template',
+        name: 'Resource',
+        organization: 3,
+      } as unknown as ScheduleFormWizard['resource'],
+      prompt: {
+        labels: [{ name: 'wf-label' }],
+      } as unknown as PromptFormValues,
+      launch_config: {} as LaunchConfiguration,
+    });
+
+    const response = await result.current(payload);
+    expect(response.schedule).toBeDefined();
+    // the schedule's existing label 7 is removed, then the new label is added
+    expect(labelPosts).toEqual([
+      { id: 7, disassociate: true },
+      { name: 'wf-label', organization: 3 },
+    ]);
+  });
+
+  it('should PATCH the created schedule on retry instead of creating a duplicate', async () => {
+    server.use(
+      http.post(awxAPI`/schedules/:id/labels/`, async ({ request }) => {
+        await request.json();
+        return HttpResponse.json({ detail: 'label service unavailable' }, { status: 500 });
+      })
+    );
+    const { result } = renderHook(() => useProcessSchedule(), {
+      wrapper: wrapper('/templates/:id/schedules/create', '/templates/10/schedules/create'),
+    });
+
+    const payload = makePayload('job_template', {
+      resource: {
+        id: 10,
+        type: 'job_template',
+        name: 'Resource',
+        organization: 5,
+      } as unknown as ScheduleFormWizard['resource'],
+      launch_config: {} as LaunchConfiguration,
+      prompt: {
+        job_tags: [],
+        skip_tags: [],
+        labels: [{ name: 'failing-label' }],
+      } as unknown as PromptFormValues,
+    });
+
+    await expect(result.current(payload)).rejects.toThrow();
+    postCalls.length = 0;
+
+    server.resetHandlers();
+    const response = await result.current(payload);
+    expect(response.schedule).toBeDefined();
+    expect(postCalls).toHaveLength(1);
     expect(postCalls[0].method).toBe('PATCH');
     expect(postCalls[0].url).toContain('/schedules/99/');
   });
