@@ -20,12 +20,12 @@ export function useCopyTemplate(onComplete: () => void) {
       title: t(`${template.name} duplicated.`),
       timeout: 2000,
     };
-    const copyUrl =
-      template.type === 'job_template'
-        ? awxAPI`/job_templates/${template.id.toString()}/copy/`
-        : template.type === 'workflow_job_template'
-          ? awxAPI`/workflow_job_templates/${template.id.toString()}/copy/`
-          : undefined;
+    let copyUrl: string | undefined;
+    if (template.type === 'job_template') {
+      copyUrl = awxAPI`/job_templates/${template.id.toString()}/copy/`;
+    } else if (template.type === 'workflow_job_template') {
+      copyUrl = awxAPI`/workflow_job_templates/${template.id.toString()}/copy/`;
+    }
 
     if (!copyUrl) {
       return;
