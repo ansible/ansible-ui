@@ -1,6 +1,6 @@
 import { usePageWizard } from '@ansible/ansible-ui-framework/PageWizard/PageWizardProvider';
 import { requestGet } from '@ansible/common-ui/crud/Data';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useParams } from 'react-router-dom';
 import { awxAPI } from '../../../common/api/awx-utils';
@@ -11,8 +11,10 @@ import { LaunchConfiguration } from '../../../interfaces/LaunchConfiguration';
 import { Schedule } from '../../../interfaces/Schedule';
 
 import { ScheduleResourceInputs } from '../components/ScheduleResourceInputs';
+import { ScheduleLabelsInput } from '../components/ScheduleLabelsInput';
 import { ScheduleTypeInputs } from '../components/ScheduleTypeInputs';
 import { useGetSchedulePromptValues } from '../hooks/useGetSchedulePromptValues';
+import { getScheduleLabels } from '../hooks/useProcessLabels';
 import { ScheduleFormWizard, ScheduleResources } from '../types';
 import { awxErrorAdapter } from '../../../common/adapters/awxErrorAdapter';
 import { usePageAlertToaster } from '@ansible/ansible-ui-framework';
@@ -45,10 +47,28 @@ export function ScheduleSelectStep(props: {
     schedule_id?: string;
   }>();
   const { setValue } = useFormContext();
-  const { setStepData, setWizardData } = usePageWizard<ScheduleFormWizard>();
+  const { setStepData, setWizardData, wizardData } = usePageWizard<ScheduleFormWizard>();
   const getSchedulePromptValues = useGetSchedulePromptValues();
   const alertToaster = usePageAlertToaster();
   const { t } = useTranslation();
+
+  const showFetchError = useCallback(
+    (error: unknown) => {
+      const { genericErrors, fieldErrors } = awxErrorAdapter(error);
+      alertToaster.addAlert({
+        variant: 'danger',
+        title: t('Failed to fetch the template for this schedule'),
+        timeout: 5000,
+        children: (
+          <>
+            {genericErrors?.map((err) => <div key={String(err.message)}>{err.message}</div>)}
+            {fieldErrors?.map((err) => <div key={String(err.message)}>{err.message}</div>)}
+          </>
+        ),
+      });
+    },
+    [alertToaster, t]
+  );
 
   // When the resource changes,
   // we need to set the promptStep default values to the launch configuration defaults
@@ -86,7 +106,7 @@ export function ScheduleSelectStep(props: {
         setValue('resourceId', scheduleResource.id);
         setValue('schedule_type', scheduleResource.type);
       } catch (error) {
-        HandleErrors(error as Error);
+        showFetchError(error);
       }
     };
 
@@ -95,7 +115,7 @@ export function ScheduleSelectStep(props: {
     alertToaster,
     id,
     props.resourceEndPoint,
-    resourceId,
+    showFetchError,
     setStepData,
     setWizardData,
     setValue,
@@ -137,11 +157,8 @@ export function ScheduleSelectStep(props: {
             );
             instanceGroups = igs.results;
           }
-          if (launchConfig.ask_labels_on_launch) {
-            const labels = await requestGet<AwxItemsResponse<Label>>(
-              awxAPI`/schedules/${schedule_id}/labels/`
-            );
-            scheduleLabels = labels.results;
+          if (schedule_id) {
+            scheduleLabels = await getScheduleLabels(Number(schedule_id));
           }
           if (launchConfig.survey_enabled) {
             surveySpec = await requestGet<Survey>(`${endPoint}survey_spec/`);
@@ -188,11 +205,12 @@ export function ScheduleSelectStep(props: {
           launch_config: launchConfig,
           resource,
           resourceId: urlId,
+          prompt: promptValues,
         }));
         setValue('schedule_type', scheduleType);
         setValue('launch_config', launchConfig);
       } catch (error) {
-        HandleErrors(error as Error);
+        showFetchError(error);
       }
     }
     void updatePromptStep();
@@ -208,31 +226,31 @@ export function ScheduleSelectStep(props: {
     setValue,
     t,
     setWizardData,
+    showFetchError,
   ]);
+  const labelsInput =
+    wizardData?.launch_config && !wizardData.launch_config.ask_labels_on_launch ? (
+      <ScheduleLabelsInput />
+    ) : null;
   if (isTopLevelScheduleForm) {
     return (
       <>
         <ScheduleTypeInputs />
-        {resourceId || resource?.id ? <ScheduleResourceInputs /> : null}
+        {resourceId || resource?.id ? (
+          <>
+            <ScheduleResourceInputs />
+            {labelsInput}
+          </>
+        ) : null}
       </>
     );
   }
-  return resourceId || resource?.id ? <ScheduleResourceInputs /> : <LoadingState />;
-}
-
-export function HandleErrors(error: Error) {
-  const alertToaster = usePageAlertToaster();
-  const { t } = useTranslation();
-  const { genericErrors, fieldErrors } = awxErrorAdapter(error);
-  alertToaster.addAlert({
-    variant: 'danger',
-    title: t('Failed to fetch the template for this schedule'),
-    timeout: 5000,
-    children: (
-      <>
-        {genericErrors?.map((err) => <div key={err.message as string}>{err.message}</div>)}
-        {fieldErrors?.map((err) => <div key={err.message as string}>{err.message}</div>)}
-      </>
-    ),
-  });
+  return resourceId || resource?.id ? (
+    <>
+      <ScheduleResourceInputs />
+      {labelsInput}
+    </>
+  ) : (
+    <LoadingState />
+  );
 }

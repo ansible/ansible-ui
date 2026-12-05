@@ -64,6 +64,20 @@ describe('useScheduleSteps', () => {
       'review',
     ]);
   });
+
+  it('should merge wizard label selections into the prompt values on prompt step validation', () => {
+    const { result } = renderHook(() => useScheduleSteps());
+    const promptStep = result.current().find((step) => step.id === 'promptStep');
+    expect(promptStep?.validate).toBeDefined();
+
+    const labels = [{ id: 1, name: 'prod' }];
+    const values = promptStep!.validate!(
+      { prompt: { job_type: 'run' } as never },
+      { prompt: { labels } as never }
+    );
+
+    expect(values).toEqual({ prompt: { job_type: 'run', labels } });
+  });
 });
 
 describe('promptStep hidden', () => {
