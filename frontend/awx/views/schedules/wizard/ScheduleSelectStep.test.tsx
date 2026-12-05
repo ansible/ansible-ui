@@ -8,9 +8,10 @@ import { awxAPI } from '../../../common/api/awx-utils';
 import { ScheduleFormWizard } from '../types';
 import { ScheduleSelectStep } from './ScheduleSelectStep';
 
-const { mockSetStepData, mockSetWizardData } = vi.hoisted(() => ({
+const { mockSetStepData, mockSetWizardData, mockWizardData } = vi.hoisted(() => ({
   mockSetStepData: vi.fn(),
   mockSetWizardData: vi.fn(),
+  mockWizardData: { current: undefined as unknown },
 }));
 
 const { mockGetSchedulePromptValues } = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ vi.mock('@ansible/ansible-ui-framework/PageWizard/PageWizardProvider', () => ({
   usePageWizard: () => ({
     setStepData: mockSetStepData,
     setWizardData: mockSetWizardData,
+    wizardData: mockWizardData.current,
   }),
 }));
 
@@ -84,6 +86,10 @@ function TestWrapper({
 
 describe('ScheduleSelectStep', () => {
   const server = setupServer(
+    // Default handler for schedule labels that may be called by useEffect when editing
+    http.get(awxAPI`/schedules/:id/labels/`, () => {
+      return HttpResponse.json({ results: [], next: null });
+    }),
     // Default handler for launch endpoints that may be called by useEffect
     http.get(awxAPI`/job_templates/:id/launch/`, () => {
       return HttpResponse.json({
@@ -120,6 +126,7 @@ describe('ScheduleSelectStep', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockWizardData.current = undefined;
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call
     mockSetStepData.mockImplementation((fn) => (typeof fn === 'function' ? fn({}) : fn));
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call
@@ -509,6 +516,71 @@ describe('ScheduleSelectStep', () => {
       await waitFor(() => {
         expect(mockGetSchedulePromptValues).toHaveBeenCalled();
       });
+    });
+
+    it('should fetch schedule labels when editing even when ask_labels_on_launch is false', async () => {
+      let labelReads = 0;
+      server.use(
+        http.get(awxAPI`/job_templates/123/`, () => {
+          return HttpResponse.json({
+            id: 123,
+            type: 'job_template',
+            name: 'Test Template',
+            organization: 1,
+          });
+        }),
+        http.get(awxAPI`/job_templates/123/launch/`, () => {
+          return HttpResponse.json({
+            ask_credential_on_launch: false,
+            ask_instance_groups_on_launch: false,
+            ask_labels_on_launch: false,
+            survey_enabled: false,
+            defaults: {},
+          });
+        }),
+        http.get(awxAPI`/schedules/789/labels/`, ({ request }) => {
+          labelReads++;
+          expect(new URL(request.url).searchParams.get('page_size')).toBe('200');
+          return HttpResponse.json({ results: [{ id: 1, name: 'Existing Label' }], next: null });
+        }),
+        http.get(awxAPI`/labels/`, () => {
+          return HttpResponse.json({
+            results: [{ id: 1, name: 'Existing Label', organization: 1 }],
+            next: null,
+          });
+        })
+      );
+
+      mockGetSchedulePromptValues.mockResolvedValue({
+        labels: [{ id: 1, name: 'Existing Label' }],
+      });
+      mockWizardData.current = {
+        launch_config: {
+          ask_labels_on_launch: false,
+          defaults: {},
+        },
+        resource: { id: 123, type: 'job_template', organization: 1 },
+        resourceId: 123,
+        prompt: { labels: [{ id: 1, name: 'Existing Label' }] },
+      };
+
+      render(
+        <TestWrapper
+          route="/job-templates/123/schedules/789/edit"
+          path="/job-templates/:id/schedules/:schedule_id/edit"
+          defaultValues={{
+            resourceId: 123,
+            schedule_type: 'job_template',
+          }}
+        >
+          <ScheduleSelectStep resourceEndPoint="/api/v2/job_templates/" />
+        </TestWrapper>
+      );
+
+      await waitFor(() => {
+        expect(labelReads).toBeGreaterThan(0);
+      });
+      expect(await screen.findByLabelText('Labels')).toBeVisible();
     });
 
     it('should fetch survey spec and schedule data when schedule_id is provided and survey_enabled is true', async () => {
