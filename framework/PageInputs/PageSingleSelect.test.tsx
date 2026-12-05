@@ -372,6 +372,27 @@ describe('PageSingleSelect', () => {
     expect(focusSpy).toHaveBeenCalled();
   });
 
+  it('renders a divider after options marked with dividerAfter', async () => {
+    const user = userEvent.setup();
+    const searchRef = { current: document.createElement('input') };
+    document.body.appendChild(searchRef.current);
+
+    render(
+      <PageSingleSelectList
+        searchRef={searchRef as RefObject<HTMLInputElement>}
+        options={[
+          { label: 'Alpha', value: 'a', dividerAfter: true },
+          { label: 'Beta', value: 'b' },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole('separator')).toBeInTheDocument();
+    const list = screen.getByRole('menu');
+    list.focus();
+    await user.keyboard('{Tab}');
+  });
+
   it('disables the toggle when isDisabled is provided', () => {
     render(
       <PageSection hasBodyWrapper={false}>
