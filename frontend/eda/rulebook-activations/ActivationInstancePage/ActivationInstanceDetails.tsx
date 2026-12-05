@@ -6,9 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { StatusCell } from '../../../common/Status';
 import { edaAPI } from '../../common/eda-utils';
+import { useEdaActiveUser } from '../../common/useEdaActiveUser';
 import { EdaActivationInstance } from '../../interfaces/EdaActivationInstance';
 import { StatusEnum } from '../../interfaces/generated/eda-api';
 import { useActivationHistoryLogsFilters } from '../hooks/useActivationHistoryLogsFilters';
+import { useDeleteLogs } from '../hooks/useDeleteLogs';
 import { ActivationInstanceEvents } from './ActivationInstanceEvents';
 import { RulebookActivationToolbar } from './ActivationsToolbar';
 
@@ -30,6 +32,9 @@ function ActivationInstanceDetailsInner(props: { activationInstance: EdaActivati
   const toolbarFilters = useActivationHistoryLogsFilters();
   const [filterState, setFilterState] = useState<IFilterState>({});
   const activationInstance = props.activationInstance;
+  const deleteLogs = useDeleteLogs();
+  const { activeEdaUser } = useEdaActiveUser();
+  const isSuperuser = activeEdaUser?.is_superuser === true;
   const isRunning = useMemo(
     () =>
       activationInstance?.status
@@ -68,6 +73,18 @@ function ActivationInstanceDetailsInner(props: { activationInstance: EdaActivati
         isFollowModeEnabled={isFollowModeEnabled}
         setIsFollowModeEnabled={setIsFollowModeEnabled}
         isRunning={isRunning}
+        onDeleteLogs={
+          isSuperuser
+            ? () =>
+                deleteLogs([
+                  {
+                    id: activationInstance.id,
+                    name: activationInstance.name ?? `${activationInstance.id}`,
+                    scope: 'instance',
+                  },
+                ])
+            : undefined
+        }
       ></RulebookActivationToolbar>
       <ActivationInstanceEvents
         toolbarFilters={toolbarFilters}

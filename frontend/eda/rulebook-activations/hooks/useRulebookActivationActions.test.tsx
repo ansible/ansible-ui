@@ -4,10 +4,11 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 import { renderHook, screen, act } from '@testing-library/react';
-import { describe, expect, it, vi, Mock } from 'vitest';
+import { afterEach, describe, expect, it, vi, Mock } from 'vitest';
 import { useRulebookActivationActions } from './useRulebookActivationActions';
 import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
 import { IEdaView } from '../../common/useEventDrivenView';
+import { StatusEnum } from '../../interfaces/generated/eda-api';
 import {
   IPageActionButtonSingle,
   IPageActionSwitchSingle,
@@ -60,6 +61,12 @@ vi.mock('@patternfly/react-core', async (importOriginal) => {
 vi.mock('./useCopyRulebookactivation', () => ({
   useCopyRulebookActivation: () => mockCopyRulebookActivation,
 }));
+
+const mockDeleteLogs = vi.hoisted(() => vi.fn());
+vi.mock('./useDeleteLogs', () => ({ useDeleteLogs: () => mockDeleteLogs }));
+
+const mockActiveUser = vi.hoisted(() => ({ activeEdaUser: { is_superuser: true } }));
+vi.mock('../../common/useEdaActiveUser', () => ({ useEdaActiveUser: () => mockActiveUser }));
 
 describe('useRulebookActivationActions', () => {
   const mockView: IEdaView<EdaRulebookActivation> = {
@@ -154,7 +161,11 @@ describe('useRulebookActivationActions', () => {
         : editAction.isDisabled
     ).toBe('');
 
-    const deletingActivation = { id: 1, name: 'Test', status: 'deleting' } as EdaRulebookActivation;
+    const deletingActivation = {
+      id: 1,
+      name: 'Test',
+      status: StatusEnum.Deleting,
+    } as EdaRulebookActivation;
     const restartAction = result.current.find(
       (action) => 'label' in action && action.label === 'Restart rulebook activation'
     ) as IPageActionButtonSingle<EdaRulebookActivation>;
@@ -239,6 +250,45 @@ describe('useRulebookActivationActions', () => {
     });
     expect(screen.getByText('Permanently delete rulebook activations')).toBeVisible();
     expect(screen.getByText('Delete rulebook activations')).toBeVisible();
+  });
+
+  describe('Delete logs', () => {
+    const findDeleteLogs = (actions: unknown[]) =>
+      actions.find(
+        (action) =>
+          typeof action === 'object' &&
+          action !== null &&
+          'label' in action &&
+          action.label === 'Delete logs'
+      ) as IPageActionButtonSingle<EdaRulebookActivation>;
+
+    afterEach(() => {
+      mockActiveUser.activeEdaUser.is_superuser = true;
+    });
+
+    it('deletes the logs of the row activation for a superuser', () => {
+      const { result } = renderHook(() => useRulebookActivationActions(mockView), { wrapper });
+      const action = findDeleteLogs(result.current);
+      const activation = { id: 1, name: 'A' } as EdaRulebookActivation;
+      expect(action.isHidden?.(activation)).toBe(false);
+      action.onClick(activation);
+      expect(mockDeleteLogs).toHaveBeenCalledWith([{ id: 1, name: 'A', scope: 'activation' }]);
+    });
+
+    it('is hidden for non-superusers', () => {
+      mockActiveUser.activeEdaUser.is_superuser = false;
+      const { result } = renderHook(() => useRulebookActivationActions(mockView), { wrapper });
+      const action = findDeleteLogs(result.current);
+      expect(action.isHidden?.({ id: 1, name: 'A' } as EdaRulebookActivation)).toBe(true);
+    });
+
+    it('is hidden while the activation is being deleted', () => {
+      const { result } = renderHook(() => useRulebookActivationActions(mockView), { wrapper });
+      const action = findDeleteLogs(result.current);
+      expect(
+        action.isHidden?.({ id: 1, name: 'A', status: 'deleting' } as EdaRulebookActivation)
+      ).toBe(true);
+    });
   });
 
   it('should handle enable activation failure', () => {

@@ -12,6 +12,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { edaAPI, hasCopyNamePattern } from '../../common/eda-utils';
 import { useEdaErrorMessageParser } from '../../common/edaErrorAdapter';
+import { useEdaActiveUser } from '../../common/useEdaActiveUser';
 import { IEdaView } from '../../common/useEventDrivenView';
 import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
 import { StatusEnum } from '../../interfaces/generated/eda-api';
@@ -24,6 +25,7 @@ import {
   useRestartRulebookActivationsWithWarning,
 } from './useControlRulebookActivations';
 import { useCopyRulebookActivation } from './useCopyRulebookactivation';
+import { useDeleteLogs } from './useDeleteLogs';
 import {
   useDeleteRulebookActivations,
   useDeleteRulebookActivationsWithWarning,
@@ -42,6 +44,9 @@ export function useRulebookActivationActions(view: IEdaView<EdaRulebookActivatio
     view.unselectItemsAndRefresh
   );
   const copyRulebookActivation = useCopyRulebookActivation(view.refresh as () => void);
+  const deleteLogs = useDeleteLogs();
+  const { activeEdaUser } = useEdaActiveUser();
+  const isSuperuser = activeEdaUser?.is_superuser === true;
   const alertToaster = usePageAlertToaster();
   const parseError = useEdaErrorMessageParser();
   const enableActivationsWithWarning = useEnableRulebookActivationsWithWarning(
@@ -179,6 +184,17 @@ export function useRulebookActivationActions(view: IEdaView<EdaRulebookActivatio
         type: PageActionType.Button,
         selection: PageActionSelection.Single,
         icon: TrashIcon,
+        label: t('Delete logs'),
+        isHidden: (activation: EdaRulebookActivation) =>
+          !isSuperuser || activation?.status === StatusEnum.Deleting,
+        onClick: (activation: EdaRulebookActivation) =>
+          deleteLogs([{ id: activation.id, name: activation.name, scope: 'activation' }]),
+        isDanger: true,
+      },
+      {
+        type: PageActionType.Button,
+        selection: PageActionSelection.Single,
+        icon: TrashIcon,
         label: t('Delete rulebook activation'),
         isHidden: (activation: EdaRulebookActivation) => activation?.status === StatusEnum.Deleting,
         onClick: (rulebookActivation: EdaRulebookActivation) =>
@@ -194,5 +210,7 @@ export function useRulebookActivationActions(view: IEdaView<EdaRulebookActivatio
     pageNavigate,
     copyRulebookActivation,
     deleteRulebookActivations,
+    deleteLogs,
+    isSuperuser,
   ]);
 }

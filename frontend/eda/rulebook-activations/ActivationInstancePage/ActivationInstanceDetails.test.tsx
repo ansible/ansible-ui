@@ -7,11 +7,17 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { edaAPI } from '../../common/eda-utils';
 import { ActivationInstanceDetails } from './ActivationInstanceDetails';
 import activationInstanceResp from './mocks/ActivationInstance.json';
 import activationInstanceLogs from './mocks/ActivationInstanceLogs.json';
+
+const mockDeleteLogs = vi.hoisted(() => vi.fn());
+vi.mock('../hooks/useDeleteLogs', () => ({ useDeleteLogs: () => mockDeleteLogs }));
+
+const mockActiveUser = vi.hoisted(() => ({ activeEdaUser: { is_superuser: true } }));
+vi.mock('../../common/useEdaActiveUser', () => ({ useEdaActiveUser: () => mockActiveUser }));
 
 function timeout(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -110,6 +116,45 @@ describe('ActivationInstanceDetails', () => {
           )
         ).toBeInTheDocument();
       }
+    });
+  });
+
+  describe('Delete logs', () => {
+    afterEach(() => {
+      mockActiveUser.activeEdaUser.is_superuser = true;
+    });
+
+    function renderDetails() {
+      return render(
+        <MemoryRouter initialEntries={['/rulebook-activations/1/history/1/details']}>
+          <Routes>
+            <Route
+              path={`/rulebook-activations/:id/history/:instanceId/details`}
+              element={<ActivationInstanceDetails />}
+            />
+          </Routes>
+        </MemoryRouter>
+      );
+    }
+
+    test('deletes the logs of this instance for a superuser', async () => {
+      const user = userEvent.setup();
+      const { findByRole } = renderDetails();
+      await user.click(await findByRole('button', { name: 'Delete logs' }));
+      expect(mockDeleteLogs).toHaveBeenCalledWith([
+        {
+          id: activationInstanceResp.id,
+          name: activationInstanceResp.name,
+          scope: 'instance',
+        },
+      ]);
+    });
+
+    test('is absent for non-superusers', async () => {
+      mockActiveUser.activeEdaUser.is_superuser = false;
+      const { findByRole, queryByRole } = renderDetails();
+      await findByRole('textbox');
+      expect(queryByRole('button', { name: 'Delete logs' })).not.toBeInTheDocument();
     });
   });
 });

@@ -69,6 +69,12 @@ vi.mock('./useDeleteRulebookActivations', () => ({
   useDeleteRulebookActivationsWithWarning: () => mockDeleteActivationsWithWarning,
 }));
 
+const mockDeleteLogs = vi.hoisted(() => vi.fn());
+vi.mock('./useDeleteLogs', () => ({ useDeleteLogs: () => mockDeleteLogs }));
+
+const mockActiveUser = vi.hoisted(() => ({ activeEdaUser: { is_superuser: true } }));
+vi.mock('../../common/useEdaActiveUser', () => ({ useEdaActiveUser: () => mockActiveUser }));
+
 const server = setupServer();
 
 describe('useRulebookActivationsActions', () => {
@@ -242,5 +248,38 @@ describe('useRulebookActivationsActions', () => {
     expect(createAction.isDisabled).toBe(
       'You do not have permission to create a rulebook activation. Please contact your organization administrator if there is an issue with your access.'
     );
+  });
+  describe('Delete logs', () => {
+    const findDeleteLogs = (actions: unknown[]) =>
+      actions.find(
+        (action) =>
+          typeof action === 'object' &&
+          action !== null &&
+          'label' in action &&
+          action.label === 'Delete logs'
+      ) as IPageActionButtonMultiple<EdaRulebookActivation> | undefined;
+
+    afterEach(() => {
+      mockActiveUser.activeEdaUser.is_superuser = true;
+    });
+
+    it('deletes the logs of every selected activation for a superuser', () => {
+      const { result } = renderHook(() => useRulebookActivationsActions(mockView), { wrapper });
+      const action = findDeleteLogs(result.current);
+      action?.onClick([
+        { id: 1, name: 'A' },
+        { id: 2, name: 'B' },
+      ] as EdaRulebookActivation[]);
+      expect(mockDeleteLogs).toHaveBeenCalledWith([
+        { id: 1, name: 'A', scope: 'activation' },
+        { id: 2, name: 'B', scope: 'activation' },
+      ]);
+    });
+
+    it('is absent for non-superusers', () => {
+      mockActiveUser.activeEdaUser.is_superuser = false;
+      const { result } = renderHook(() => useRulebookActivationsActions(mockView), { wrapper });
+      expect(findDeleteLogs(result.current)).toBeUndefined();
+    });
   });
 });

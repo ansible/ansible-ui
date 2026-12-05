@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { edaAPI, hasCopyNamePattern } from '../../common/eda-utils';
 import { useEdaErrorMessageParser } from '../../common/edaErrorAdapter';
+import { useEdaActiveUser } from '../../common/useEdaActiveUser';
 import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
 import { ActionsResponse, OptionsResponse } from '../../interfaces/OptionsResponse';
 import { StatusEnum } from '../../interfaces/generated/eda-api';
@@ -33,6 +34,7 @@ import {
   useRestartRulebookActivationsWithWarning,
 } from '../hooks/useControlRulebookActivations';
 import { useCopyRulebookActivation } from '../hooks/useCopyRulebookactivation';
+import { useDeleteLogs } from '../hooks/useDeleteLogs';
 import {
   useDeleteRulebookActivations,
   useDeleteRulebookActivationsWithWarning,
@@ -45,6 +47,9 @@ export function RulebookActivationPage() {
   const getPageUrl = useGetPageUrl();
   const alertToaster = usePageAlertToaster();
   const parseError = useEdaErrorMessageParser();
+  const deleteLogs = useDeleteLogs();
+  const { activeEdaUser } = useEdaActiveUser();
+  const isSuperuser = activeEdaUser?.is_superuser === true;
 
   const { data } = useOptions<OptionsResponse<ActionsResponse>>(
     edaAPI`/activations/${params.id ?? ''}/`
@@ -232,6 +237,17 @@ export function RulebookActivationPage() {
             type: PageActionType.Button,
             selection: PageActionSelection.Single,
             icon: TrashIcon,
+            label: t('Delete logs'),
+            isHidden: (activation: EdaRulebookActivation) =>
+              !isSuperuser || activation?.status === StatusEnum.Deleting,
+            onClick: (activation: EdaRulebookActivation) =>
+              deleteLogs([{ id: activation.id, name: activation.name, scope: 'activation' }]),
+            isDanger: true,
+          },
+          {
+            type: PageActionType.Button,
+            selection: PageActionSelection.Single,
+            icon: TrashIcon,
             label: t('Delete rulebook activation'),
             onClick: (rulebookActivation: EdaRulebookActivation) =>
               deleteRulebookActivations(rulebookActivation),
@@ -255,6 +271,8 @@ export function RulebookActivationPage() {
     copyRulebookActivation,
     canPatchActivation,
     deleteRulebookActivations,
+    deleteLogs,
+    isSuperuser,
   ]);
 
   return (
