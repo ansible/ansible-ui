@@ -279,15 +279,17 @@ describe('useCopyTemplate', () => {
 
   test('should surface API detail from 403 RequestError', async () => {
     const { RequestError } = await import('@ansible/common-ui/crud/RequestError');
-    const mockPostRequest = vi.fn().mockRejectedValue(
-      new RequestError(
-        'Forbidden',
-        undefined,
-        403,
-        { detail: 'Insufficient access to Job Template credentials.' },
-        { detail: 'Insufficient access to Job Template credentials.' }
-      )
-    );
+    const mockPostRequest = vi
+      .fn()
+      .mockRejectedValue(
+        new RequestError(
+          'Forbidden',
+          undefined,
+          403,
+          { detail: 'Insufficient access to Job Template credentials.' },
+          { detail: 'Insufficient access to Job Template credentials.' }
+        )
+      );
     const { usePostRequest } = await import('@ansible/common-ui/crud/usePostRequest');
     vi.mocked(usePostRequest).mockReturnValue(
       mockPostRequest as unknown as ReturnType<typeof usePostRequest>
