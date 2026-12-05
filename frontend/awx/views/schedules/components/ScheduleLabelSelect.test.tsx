@@ -172,6 +172,27 @@ describe('ScheduleLabelSelect', () => {
     expect(onChange.mock.lastCall?.[0]?.[1]).toEqual(literal);
   });
 
+  it('disambiguates duplicate selected names and avoids literal display collisions', async () => {
+    const literal = { id: 8, name: 'dev (Engineering)', organization: 7 };
+    server.use(
+      http.get(awxAPI`/labels/`, () =>
+        HttpResponse.json({ results: [orgLabel, literal], next: null })
+      )
+    );
+    const selected = [{ id: 2, name: 'dev', organization: null }];
+    const { user, onChange } = renderSelector(selected);
+    const input = await readyInput();
+
+    // the selected global label and the organization label share the name 'dev'
+    expect(await screen.findByRole('button', { name: 'Close dev (Global)' })).toBeVisible();
+    await user.click(input);
+    expect(await screen.findByRole('option', { name: 'dev (Engineering) (1)' })).toBeVisible();
+    expect(screen.getByRole('option', { name: 'dev (Engineering)' })).toBeVisible();
+
+    await user.click(screen.getByRole('option', { name: 'dev (Engineering) (1)' }));
+    expect(onChange).toHaveBeenLastCalledWith([...selected, orgLabel]);
+  });
+
   it('waits for all pages before enabling creation', async () => {
     server.use(
       http.get(awxAPI`/labels/`, async ({ request }) => {

@@ -11,6 +11,10 @@ vi.mock('@ansible/ansible-ui-framework/PageWizard/PageWizardProvider', () => ({
         inventory: { id: 1, name: 'Demo inventory' },
         credentials: [],
         extra_vars: '{}',
+        labels: [
+          { id: 1, name: 'prod' },
+          { id: 2, name: 'dev' },
+        ],
       },
       resource: {
         id: 1,
@@ -52,5 +56,17 @@ describe('PromptReviewDetails', () => {
     expect(screen.getByText('run')).toBeInTheDocument();
     expect(screen.getByText('Organization')).toBeInTheDocument();
     expect(screen.getByText('Default')).toBeInTheDocument();
+  });
+
+  it('renders selected labels', () => {
+    render(
+      <MemoryRouter>
+        <PromptReviewDetails />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Labels')).toBeInTheDocument();
+    expect(screen.getByText('prod')).toBeInTheDocument();
+    expect(screen.getByText('dev')).toBeInTheDocument();
   });
 });

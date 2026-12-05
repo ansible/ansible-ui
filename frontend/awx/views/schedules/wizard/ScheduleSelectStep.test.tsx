@@ -583,6 +583,39 @@ describe('ScheduleSelectStep', () => {
       expect(await screen.findByLabelText('Labels')).toBeVisible();
     });
 
+    it('renders the labels input on the top-level schedule form when labels are not prompted at launch', async () => {
+      server.use(
+        http.get(awxAPI`/labels/`, () =>
+          HttpResponse.json({
+            results: [{ id: 1, name: 'Existing Label', organization: 1 }],
+            next: null,
+          })
+        )
+      );
+      mockWizardData.current = {
+        launch_config: {
+          ask_labels_on_launch: false,
+          defaults: {},
+        },
+        resource: { id: 123, type: 'job_template', organization: 1 },
+        resourceId: 123,
+        prompt: { labels: [] },
+      };
+
+      render(
+        <TestWrapper
+          defaultValues={{
+            resourceId: 123,
+            schedule_type: 'job_template',
+          }}
+        >
+          <ScheduleSelectStep isTopLevelSchedule={true} />
+        </TestWrapper>
+      );
+
+      expect(await screen.findByLabelText('Labels')).toBeVisible();
+    });
+
     it('should fetch survey spec and schedule data when schedule_id is provided and survey_enabled is true', async () => {
       server.use(
         http.get(awxAPI`/job_templates/123/`, () => {
