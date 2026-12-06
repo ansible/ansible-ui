@@ -101,6 +101,12 @@ export function PageFormFileUpload<
             onChange(value);
           }
         };
+        let displayFilename = filename;
+        if (isLoading) {
+          displayFilename = t('loading...');
+        } else if (!displayFilename && value) {
+          displayFilename = props.fallbackFilename || '';
+        }
         return (
           <PageFormGroup
             fieldId={id}
@@ -121,11 +127,7 @@ export function PageFormFileUpload<
                 type={props.type || 'dataURL'}
                 value={value as string}
                 hideDefaultPreview={props.hideDefaultPreview}
-                filename={
-                  isLoading
-                    ? t('loading...')
-                    : filename || (value ? props.fallbackFilename || '' : '')
-                }
+                filename={displayFilename}
                 filenamePlaceholder={props.placeholder}
                 onFileInputChange={handleFileInputChange}
                 onDataChange={(_event, value: string) => handleTextOrDataChange(value)}
