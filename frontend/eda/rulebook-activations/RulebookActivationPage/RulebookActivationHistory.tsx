@@ -16,6 +16,7 @@ import { useEdaActiveUser } from '../../common/useEdaActiveUser';
 import { useEdaView } from '../../common/useEventDrivenView';
 import { EdaActivationInstance } from '../../interfaces/EdaActivationInstance';
 import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
+import { StatusEnum } from '../../interfaces/generated/eda-api';
 import { useActivationHistoryColumns } from '../hooks/useActivationHistoryColumns';
 import { useActivationHistoryFilters } from '../hooks/useActivationHistoryFilters';
 import { useDeleteLogs } from '../hooks/useDeleteLogs';
@@ -40,7 +41,7 @@ export function RulebookActivationHistory() {
   });
   const toolbarActions = useMemo<IPageAction<EdaActivationInstance>[]>(
     () =>
-      activation && isSuperuser
+      activation && isSuperuser && activation.status !== StatusEnum.Deleting
         ? [
             {
               type: PageActionType.Button,

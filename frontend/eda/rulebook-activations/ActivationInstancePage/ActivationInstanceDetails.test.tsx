@@ -24,6 +24,9 @@ function timeout(ms: number) {
 }
 
 export const restHandlers = [
+  http.get(edaAPI`/activations/1/`, () => {
+    return HttpResponse.json({ id: 1, name: 'activation', status: 'completed' });
+  }),
   http.get(edaAPI`/activation-instances/1/`, () => {
     return HttpResponse.json(activationInstanceResp);
   }),
@@ -154,6 +157,19 @@ describe('ActivationInstanceDetails', () => {
       mockActiveUser.activeEdaUser.is_superuser = false;
       const { findByRole, queryByRole } = renderDetails();
       await findByRole('textbox');
+      expect(queryByRole('button', { name: 'Delete logs' })).not.toBeInTheDocument();
+    });
+
+    test('is absent while the activation is being deleted', async () => {
+      server.use(
+        http.get(edaAPI`/activations/1/`, () =>
+          HttpResponse.json({ id: 1, name: 'activation', status: 'deleting' })
+        )
+      );
+      const { findByRole, queryByRole } = renderDetails();
+      await findByRole('textbox');
+      // let the activation request settle before asserting absence
+      await timeout(100);
       expect(queryByRole('button', { name: 'Delete logs' })).not.toBeInTheDocument();
     });
   });

@@ -1,6 +1,6 @@
 import { IFilterState, LoadingPage, PageDetail, PageDetails } from '@ansible/ansible-ui-framework';
 import { formatDateString } from '@ansible/ansible-ui-framework/utils/formatDateString';
-import { useGetItem } from '@ansible/common-ui/crud/useGet';
+import { useGet, useGetItem } from '@ansible/common-ui/crud/useGet';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { StatusCell } from '../../../common/Status';
 import { edaAPI } from '../../common/eda-utils';
 import { useEdaActiveUser } from '../../common/useEdaActiveUser';
 import { EdaActivationInstance } from '../../interfaces/EdaActivationInstance';
+import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
 import { StatusEnum } from '../../interfaces/generated/eda-api';
 import { useActivationHistoryLogsFilters } from '../hooks/useActivationHistoryLogsFilters';
 import { useDeleteLogs } from '../hooks/useDeleteLogs';
@@ -35,6 +36,12 @@ function ActivationInstanceDetailsInner(props: { activationInstance: EdaActivati
   const deleteLogs = useDeleteLogs();
   const { activeEdaUser } = useEdaActiveUser();
   const isSuperuser = activeEdaUser?.is_superuser === true;
+  const params = useParams<{ id: string }>();
+  const { data: activation } = useGet<EdaRulebookActivation>(
+    params.id ? edaAPI`/activations/${params.id}/` : undefined
+  );
+  const canDeleteLogs =
+    isSuperuser && activation !== undefined && activation.status !== StatusEnum.Deleting;
   const isRunning = useMemo(
     () =>
       activationInstance?.status
@@ -74,7 +81,7 @@ function ActivationInstanceDetailsInner(props: { activationInstance: EdaActivati
         setIsFollowModeEnabled={setIsFollowModeEnabled}
         isRunning={isRunning}
         onDeleteLogs={
-          isSuperuser
+          canDeleteLogs
             ? () =>
                 deleteLogs([
                   {

@@ -140,5 +140,15 @@ describe('RulebookActivationHistory', () => {
       await renderHistory();
       expect(screen.queryByRole('button', { name: 'Delete logs' })).not.toBeInTheDocument();
     });
+
+    it('is absent while the activation is being deleted', async () => {
+      server.use(
+        http.get('*/activations/5/', () =>
+          HttpResponse.json({ id: 5, name: 'Watcher', status: 'deleting' })
+        )
+      );
+      await renderHistory();
+      expect(screen.queryByRole('button', { name: 'Delete logs' })).not.toBeInTheDocument();
+    });
   });
 });
