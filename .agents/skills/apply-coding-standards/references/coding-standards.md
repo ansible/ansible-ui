@@ -415,7 +415,7 @@ The framework exports 79+ components. Before creating anything new, check here:
 
 ### Page Structure
 
-`PageLayout`, `PageBody`, `PageHeader`, `PageMasthead`, `PageNavigation`,
+`PageLayout`, `PageHeader`, `PageMasthead`, `PageNavigation`,
 `PageApp`, `PageFramework`, `PageTabs`, `PageTitle`
 
 ### Data Display
