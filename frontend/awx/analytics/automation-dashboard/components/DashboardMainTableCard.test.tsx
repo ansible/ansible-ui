@@ -1,14 +1,17 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { PageDashboardContext } from '@ansible/ansible-ui-framework';
+import { DashboardMainTableCard } from './DashboardMainTableCard';
 import {
   buildMainTableView,
   buildProps,
   mockDetails,
   mockRefresh,
   renderCard,
+  Wrapper,
 } from './DashboardMainTableCard.testUtils';
 
 // ─── Hoisted mocks ────────────────────────────────────────────────────────────
@@ -57,6 +60,50 @@ describe('DashboardMainTableCard', () => {
     vi.clearAllMocks();
     mockRefresh.mockResolvedValue(undefined);
     mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: true } });
+  });
+
+  // --- Value cards grid (AAP-85026) ---
+
+  describe('value cards grid', () => {
+    function renderWithPageColumns(columns: number) {
+      const card = (pageColumns: number) => (
+        <PageDashboardContext.Provider value={{ columns: pageColumns }}>
+          <DashboardMainTableCard {...buildProps()} />
+        </PageDashboardContext.Provider>
+      );
+      const result = render(card(columns), { wrapper: Wrapper });
+      const getGridColumns = () =>
+        (screen.getByTestId('cost-manual-automation-card').parentElement as HTMLElement).style
+          .gridTemplateColumns;
+      const getCardSpan = () => screen.getByTestId('ad-main-table-card').style.gridColumn;
+      return { ...result, card, getGridColumns, getCardSpan };
+    }
+
+    test('should take the column count from the page context, not from a measurement', () => {
+      // The test DOM reports no element widths, so the count can only come from the context.
+      const { getGridColumns } = renderWithPageColumns(10);
+      expect(getGridColumns()).toBe('repeat(10, 1fr)');
+    });
+
+    test('should span exactly the page columns, so the card cannot overflow a narrow page', () => {
+      // Spanning more columns than the page has adds empty tracks whose gaps widen the card.
+      const { getCardSpan } = renderWithPageColumns(4);
+      expect(getCardSpan()).toBe('span 4');
+    });
+
+    test('should cap the column count at the columns the card spans', () => {
+      const { getGridColumns, getCardSpan } = renderWithPageColumns(49);
+      expect(getGridColumns()).toBe('repeat(32, 1fr)');
+      expect(getCardSpan()).toBe('span 32');
+    });
+
+    test('should follow the page column count when it changes', () => {
+      const { getGridColumns, getCardSpan, rerender, card } = renderWithPageColumns(10);
+      // Above the card's own 24-column limit, so only the explicit span can give 28.
+      rerender(card(28));
+      expect(getGridColumns()).toBe('repeat(28, 1fr)');
+      expect(getCardSpan()).toBe('span 28');
+    });
   });
 
   // --- Value cards ---
