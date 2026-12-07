@@ -45,8 +45,9 @@ describe('filterActionSeperators', () => {
 describe('PageActionDropdown component', () => {
   const item: Item = { id: 2, enabled: true };
 
-  it('shows disabled toggle when dropdown is disabled', () => {
-    render(
+  it('shows disabled toggle when dropdown is disabled', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
       <MemoryRouter>
         <PageActionDropdown
           label="Actions"
@@ -62,10 +63,71 @@ describe('PageActionDropdown component', () => {
         />
       </MemoryRouter>
     );
-    expect(screen.getByRole('button', { name: 'Actions' })).toHaveAttribute(
-      'aria-disabled',
-      'true'
+    const disabledToggle = screen.getByRole('button', { name: 'Actions' });
+    expect(disabledToggle).toHaveAttribute('aria-disabled', 'true');
+    expect(disabledToggle).not.toBeDisabled();
+    expect(disabledToggle).toHaveClass('pf-m-disabled');
+
+    await user.hover(disabledToggle);
+    expect(await screen.findByText('Disabled reason')).toBeInTheDocument();
+
+    // Enabling must keep the same MenuToggle mounted (no Button ↔ MenuToggle swap).
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown
+          label="Actions"
+          actions={[
+            {
+              type: PageActionType.Button,
+              selection: PageActionSelection.None,
+              label: 'Hidden',
+              onClick: vi.fn(),
+            },
+          ]}
+        />
+      </MemoryRouter>
     );
+    const enabledToggle = screen.getByRole('button', { name: 'Actions' });
+    expect(enabledToggle).toBe(disabledToggle);
+    expect(enabledToggle).not.toBeDisabled();
+    expect(enabledToggle).not.toHaveAttribute('aria-disabled', 'true');
+    expect(enabledToggle).not.toHaveClass('pf-m-disabled');
+  });
+
+  it('clears open state when the dropdown becomes disabled', async () => {
+    const user = userEvent.setup();
+    const actions = [
+      {
+        type: PageActionType.Button,
+        selection: PageActionSelection.None,
+        label: 'Hidden',
+        onClick: vi.fn(),
+      },
+    ] satisfies IPageAction<object>[];
+    const { rerender } = render(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" actions={actions} />
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Hidden' })).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" isDisabled="Disabled reason" actions={actions} />
+      </MemoryRouter>
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument()
+    );
+
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" actions={actions} />
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument();
   });
 
   it('runs actions and closes after selection', async () => {
@@ -99,7 +161,7 @@ describe('PageActionDropdown component', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: 'dropdown toggle' }));
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
     expect(onOpen).toHaveBeenCalledWith('Actions', true);
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(onClick).toHaveBeenCalledWith(item);
@@ -133,7 +195,7 @@ describe('PageActionDropdown component', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: 'dropdown toggle' }));
+    await user.click(screen.getByRole('button', { name: 'Rich' }));
     expect(screen.getByRole('switch')).toBeInTheDocument();
   });
 
@@ -206,7 +268,7 @@ describe('PageActionDropdown component', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: 'dropdown toggle' }));
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
     expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('href', '/help');
     await user.click(await screen.findByRole('menuitem', { name: 'Bulk edit' }));
     expect(onBulk).toHaveBeenCalledWith([{ id: 1 }, { id: 2 }]);
@@ -232,7 +294,7 @@ describe('PageActionDropdown component', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: 'dropdown toggle' }));
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
     const bulk = await screen.findByRole('menuitem', { name: 'Bulk' });
     expect(bulk).toHaveAttribute('aria-disabled', 'true');
     await user.hover(bulk);
