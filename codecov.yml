@@ -9,7 +9,9 @@ coverage:
   ignore:
     - "**/*.test.ts"
     - "**/*.test.tsx"
+    - "**/*.test-d.ts"
     - "**/*.spec.ts"
+    - "**/utilityTypes.ts"
     - "**/*.spec.tsx"
     - "**/vitest.*.ts"
     - "**/webpack.config.cjs"
