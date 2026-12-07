@@ -52,6 +52,7 @@ export default defineConfig({
         '**/types.ts',
         '**/typesErrorAdapter.ts',
         'PageWizard/PageWizardState.ts',
+        'utils/compare.ts',
         'utils/random-string.ts',
       ],
     },
