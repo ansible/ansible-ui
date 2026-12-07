@@ -77,6 +77,16 @@ describe('useDeleteLogs', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('closes the dialog on Cancel without sending a request', async () => {
+    const user = userEvent.setup();
+    const { result } = renderHook(() => useDeleteLogs(), { wrapper });
+    act(() => result.current([{ id: 1, name: 'A', scope: 'activation' }]));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    // onUnhandledRequest: 'error' fails the test if a purge request is sent
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(mockAddAlert).not.toHaveBeenCalled();
+  });
+
   it('shows a danger alert when the API rejects the request', async () => {
     server.use(
       http.post('/logs/purge/', () => HttpResponse.json({ detail: 'nope' }, { status: 403 }))

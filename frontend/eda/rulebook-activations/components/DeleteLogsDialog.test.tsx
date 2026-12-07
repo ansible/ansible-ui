@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DeleteLogsDialog } from './DeleteLogsDialog';
@@ -22,6 +22,49 @@ describe('DeleteLogsDialog', () => {
     await user.click(screen.getByRole('checkbox'));
     await user.click(submit);
     expect(onConfirm).toHaveBeenCalledWith({ mode: 'all', date: '', days: 7 });
+  });
+
+  it('submits whole days set with the stepper or typed in', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(<DeleteLogsDialog targets={[target]} onClose={vi.fn()} onConfirm={onConfirm} />);
+    await user.click(screen.getByLabelText('Delete logs older than'));
+    await user.click(screen.getByRole('button', { name: 'Minus' }));
+    await user.click(screen.getByRole('button', { name: 'Plus' }));
+    await user.click(screen.getByRole('button', { name: 'Plus' }));
+    expect(screen.getByLabelText('Days to keep')).toHaveValue(8);
+    // one change event: clearing first would clamp to 1 before the typing
+    fireEvent.change(screen.getByLabelText('Days to keep'), { target: { value: '12.5' } });
+    expect(screen.getByLabelText('Days to keep')).toHaveValue(12);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Delete logs' }));
+    expect(onConfirm).toHaveBeenCalledWith({ mode: 'days', date: '', days: 12 });
+  });
+
+  it('switches back to deleting all logs', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(<DeleteLogsDialog targets={[target]} onClose={vi.fn()} onConfirm={onConfirm} />);
+    await user.click(screen.getByLabelText('Delete logs older than'));
+    await user.click(screen.getByLabelText('Delete all logs'));
+    expect(screen.getByLabelText('Days to keep')).toBeDisabled();
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Delete logs' }));
+    expect(onConfirm).toHaveBeenCalledWith({ mode: 'all', date: '', days: 7 });
+  });
+
+  it('opens the calendar outside the dialog so it is not clipped', async () => {
+    const user = userEvent.setup();
+    render(<DeleteLogsDialog targets={[target]} onClose={vi.fn()} onConfirm={vi.fn()} />);
+    await user.click(screen.getByLabelText('Delete logs older than (UTC date)'));
+    await user.click(screen.getByRole('button', { name: 'Toggle date picker' }));
+    await waitFor(() =>
+      expect(document.querySelector('.pf-v6-c-calendar-month')).toBeInTheDocument()
+    );
+    const calendar = document.querySelector<HTMLElement>('.pf-v6-c-calendar-month');
+    expect(screen.getByRole('dialog', { name: 'Permanently delete logs' })).not.toContainElement(
+      calendar
+    );
   });
 
   it('rejects a future date', async () => {
