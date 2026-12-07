@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { CollectionVersionSearch } from '../collections/Collection';
-import { useHubContext } from '../common/useHubContext';
+import { HubContext, useHubContext } from '../common/useHubContext';
+import { HubUser } from '../interfaces/expanded/HubUser';
 import { CollectionCategoryCarousel } from './CollectionCategories';
 
 const { mockSelectCollections, mockPostHubRequest, addAlertMock } = vi.hoisted(() => ({
@@ -26,11 +27,21 @@ vi.mock('../collections/hooks/useSelectCollections', () => ({
 }));
 
 vi.mock('../common/api/request', () => ({
-  postHubRequest: (...args: unknown[]) => mockPostHubRequest(...args),
+  postHubRequest: mockPostHubRequest,
 }));
 
+const hubUserSuperuser = { is_superuser: true } as HubUser;
+const hubUserRegular = { is_superuser: false } as HubUser;
+
+const hubContextWithUser = (user: HubUser): HubContext => ({
+  featureFlags: {},
+  settings: {},
+  user,
+  hasPermission: () => false,
+});
+
 vi.mock('../common/useHubContext', () => ({
-  useHubContext: vi.fn(() => ({ user: { is_superuser: false } })),
+  useHubContext: vi.fn(() => hubContextWithUser(hubUserRegular)),
 }));
 
 const repositoryPulpHref =
@@ -109,7 +120,7 @@ describe('CollectionCategoryCarousel', () => {
 
   it('shows manage content for superusers on the eda category carousel', async () => {
     const user = userEvent.setup();
-    vi.mocked(useHubContext).mockReturnValue({ user: { is_superuser: true } });
+    vi.mocked(useHubContext).mockReturnValue(hubContextWithUser(hubUserSuperuser));
 
     render(
       <MemoryRouter>
@@ -128,7 +139,7 @@ describe('CollectionCategoryCarousel', () => {
 
   it('marks and unmarks featured collections when manage content saves changes', async () => {
     const user = userEvent.setup();
-    vi.mocked(useHubContext).mockReturnValue({ user: { is_superuser: true } });
+    vi.mocked(useHubContext).mockReturnValue(hubContextWithUser(hubUserSuperuser));
     const addedCollection: CollectionVersionSearch = {
       ...mockCollection,
       collection_version: {
@@ -136,7 +147,7 @@ describe('CollectionCategoryCarousel', () => {
         namespace: 'new',
         name: 'added',
         pulp_href: '/pulp/cv/new/added/',
-      },
+      } as CollectionVersionSearch['collection_version'],
     };
 
     mockSelectCollections.mockImplementation(
@@ -167,7 +178,7 @@ describe('CollectionCategoryCarousel', () => {
 
   it('does not call the API when featured selection is unchanged', async () => {
     const user = userEvent.setup();
-    vi.mocked(useHubContext).mockReturnValue({ user: { is_superuser: true } });
+    vi.mocked(useHubContext).mockReturnValue(hubContextWithUser(hubUserSuperuser));
     mockPostHubRequest.mockClear();
     mockSelectCollections.mockImplementation(
       (
@@ -198,7 +209,7 @@ describe('CollectionCategoryCarousel', () => {
 
   it('surfaces errors when saving featured collections fails', async () => {
     const user = userEvent.setup();
-    vi.mocked(useHubContext).mockReturnValue({ user: { is_superuser: true } });
+    vi.mocked(useHubContext).mockReturnValue(hubContextWithUser(hubUserSuperuser));
     mockPostHubRequest.mockRejectedValueOnce(new Error('save failed'));
     const failingCollection: CollectionVersionSearch = {
       ...mockCollection,
@@ -206,7 +217,7 @@ describe('CollectionCategoryCarousel', () => {
         ...mockCollection.collection_version,
         name: 'other',
         pulp_href: '/pulp/cv/demo/other/',
-      },
+      } as CollectionVersionSearch['collection_version'],
     };
     mockSelectCollections.mockImplementation(
       (

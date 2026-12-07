@@ -16,7 +16,7 @@ vi.mock('@ansible/common-ui/crud/Data', async () => {
   );
   return {
     ...actual,
-    requestPatch: (...args: unknown[]) => mockRequestPatch(...args),
+    requestPatch: mockRequestPatch,
   };
 });
 

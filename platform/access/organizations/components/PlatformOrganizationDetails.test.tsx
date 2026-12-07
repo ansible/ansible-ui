@@ -38,8 +38,8 @@ vi.mock('../../../main/GatewayServices', () => ({
 }));
 
 const mockUseAwxConfig = vi.hoisted(() =>
-  vi.fn(() => ({
-    license_info: { license_type: 'open' as const },
+  vi.fn((): { license_info: { license_type: string } } => ({
+    license_info: { license_type: 'open' },
   }))
 );
 
