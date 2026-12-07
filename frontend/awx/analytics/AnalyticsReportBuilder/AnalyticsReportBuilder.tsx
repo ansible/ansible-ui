@@ -63,7 +63,7 @@ import { IToolbarMultiSelectFilter } from '@ansible/ansible-ui-framework/PageToo
 import { useURLSearchParams } from '@ansible/ansible-ui-framework/components/useURLSearchParams';
 import { useGetRequest } from '@ansible/common-ui/crud/useGet';
 import { usePostRequest } from '@ansible/common-ui/crud/usePostRequest';
-import { ChartFunctions, ChartSchemaElement } from '@ansible/react-json-chart-builder';
+import type { ChartFunctions, ChartSchemaElement } from '../chartBuilder';
 import { PerPageOptions, ToggleGroup, ToggleGroupItem } from '@patternfly/react-core';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';

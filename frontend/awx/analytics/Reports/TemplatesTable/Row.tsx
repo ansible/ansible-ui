@@ -1,4 +1,4 @@
-import { ChartLegendEntry } from '@ansible/react-json-chart-builder';
+import type { TemplateChartLegendEntry } from '../types';
 import {
   InputGroup,
   InputGroupItem,
@@ -18,7 +18,7 @@ import { numberFormatter } from '../../utilities/numberFormatter';
 import { ExpandedRowContents } from './ExpandedRowContents';
 
 interface Props {
-  template: ChartLegendEntry;
+  template: TemplateChartLegendEntry;
   readOnly: boolean;
   variableRow: { key: string; value: string };
 }
@@ -64,7 +64,9 @@ export const Row: FunctionComponent<Props> = ({ template, readOnly = true, varia
           }}
         />
         <Td>{template.name}</Td>
-        {variableRow && <Td>{setLabeledValue(variableRow.key, +template[variableRow.key])}</Td>}
+        {variableRow && (
+          <Td>{setLabeledValue(variableRow.key, Number(template[variableRow.key] ?? 0))}</Td>
+        )}
         <Td>
           <InputGroup>
             <InputGroupItem isFill>
