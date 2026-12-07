@@ -156,10 +156,9 @@ describe('PageNavigation', () => {
       clear: vi.fn(),
     });
 
-    renderNavigation(
-      [{ id: '', label: 'Empty id item', path: '/empty-id', element: routeStub }],
-      { initialPath: '/empty-id' }
-    );
+    renderNavigation([{ id: '', label: 'Empty id item', path: '/empty-id', element: routeStub }], {
+      initialPath: '/empty-id',
+    });
 
     expect(screen.getByTestId('empty-id-item')).toBeInTheDocument();
   });
