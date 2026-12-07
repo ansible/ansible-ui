@@ -85,8 +85,11 @@ describe('EdaAddRoles submit', () => {
     const dialogOptions = mockProgressDialog.mock.calls[0][0] as AssignRolesBulkOpts;
     expect(dialogOptions.items).toHaveLength(4);
     expect(dialogOptions.actionColumns).toHaveLength(2);
-    await dialogOptions.actionFn(dialogOptions.items[0], new AbortController().signal);
-    expect(mockPostRequest).toHaveBeenCalled();
+    expect(dialogOptions.keyFn(dialogOptions.items[0])).toBe('9_4');
+    for (const item of dialogOptions.items) {
+      await dialogOptions.actionFn(item, new AbortController().signal);
+    }
+    expect(mockPostRequest).toHaveBeenCalledTimes(4);
 
     dialogOptions.onComplete?.([]);
     dialogOptions.onClose?.('success', [], [], []);

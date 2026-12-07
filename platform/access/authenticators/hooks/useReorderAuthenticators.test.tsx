@@ -1,9 +1,24 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Authenticator, AuthenticatorTypeEnum } from '../../../interfaces/Authenticator';
-import { ReorderItemsModal } from './useReorderAuthenticators';
+import { gatewayAPI } from '../../../utils/gateway-api-utils';
+import { ReorderAuthenticatorsModal, ReorderItemsModal } from './useReorderAuthenticators';
+
+const mockRequestPatch = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
+
+vi.mock('@ansible/common-ui/crud/Data', async () => {
+  const actual = await vi.importActual<typeof import('@ansible/common-ui/crud/Data')>(
+    '@ansible/common-ui/crud/Data'
+  );
+  return {
+    ...actual,
+    requestPatch: (...args: unknown[]) => mockRequestPatch(...args),
+  };
+});
 
 const mockSetDialog = vi.fn();
 
@@ -98,5 +113,67 @@ describe('ReorderItemsModal', () => {
     );
 
     expect(screen.getByText('Beta')).toBeInTheDocument();
+  });
+});
+
+describe('ReorderAuthenticatorsModal', () => {
+  const modalServer = setupServer();
+
+  beforeAll(() => modalServer.listen({ onUnhandledRequest: 'error' }));
+  afterEach(() => {
+    modalServer.resetHandlers();
+    mockRequestPatch.mockClear();
+  });
+  afterAll(() => modalServer.close());
+
+  it('loads authenticators and patches order when Apply is clicked', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onComplete = vi.fn();
+
+    modalServer.use(
+      http.get(gatewayAPI`/authenticators/`, ({ request }) => {
+        const url = new URL(request.url);
+        const pageSize = url.searchParams.get('page_size');
+        if (pageSize === '1') {
+          return HttpResponse.json({ count: 2, results: [authA] });
+        }
+        return HttpResponse.json({ count: 2, results: [authA, authB] });
+      }),
+      http.patch(gatewayAPI`/authenticators/1/`, () => HttpResponse.json({})),
+      http.patch(gatewayAPI`/authenticators/2/`, () => HttpResponse.json({}))
+    );
+
+    render(<ReorderAuthenticatorsModal onComplete={onComplete} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Alpha')).toBeInTheDocument();
+      expect(screen.getByText('Beta')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => {
+      expect(mockRequestPatch).toHaveBeenCalled();
+    });
+  });
+
+  it('uses default page size when count is missing from the first request', async () => {
+    modalServer.use(
+      http.get(gatewayAPI`/authenticators/`, ({ request }) => {
+        const url = new URL(request.url);
+        const pageSize = url.searchParams.get('page_size');
+        if (pageSize === '1') {
+          return HttpResponse.json({ results: [] });
+        }
+        expect(pageSize).toBe('10');
+        return HttpResponse.json({ count: 0, results: [] });
+      })
+    );
+
+    render(<ReorderAuthenticatorsModal />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Manage authentication order')).toBeInTheDocument();
+    });
   });
 });
