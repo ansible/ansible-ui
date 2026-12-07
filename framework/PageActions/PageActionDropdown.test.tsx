@@ -65,7 +65,8 @@ describe('PageActionDropdown component', () => {
     );
     const disabledToggle = screen.getByRole('button', { name: 'dropdown toggle' });
     expect(disabledToggle).toHaveAttribute('aria-disabled', 'true');
-    expect(disabledToggle).toBeDisabled();
+    expect(disabledToggle).not.toBeDisabled();
+    expect(disabledToggle).toHaveClass('pf-m-disabled');
 
     await user.hover(disabledToggle);
     expect(await screen.findByText('Disabled reason')).toBeInTheDocument();
@@ -90,6 +91,7 @@ describe('PageActionDropdown component', () => {
     expect(enabledToggle).toBe(disabledToggle);
     expect(enabledToggle).not.toBeDisabled();
     expect(enabledToggle).not.toHaveAttribute('aria-disabled', 'true');
+    expect(enabledToggle).not.toHaveClass('pf-m-disabled');
   });
 
   it('clears open state when the dropdown becomes disabled', async () => {
