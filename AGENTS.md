@@ -8,18 +8,19 @@ This layout is the source of truth; integrations may also provide native skill
 discovery or thin command adapters. Keep skill names and descriptions accurate
 and entrypoints concise.
 
-| Trigger | Read |
-| --- | --- |
-| Before implementing, reviewing, or refactoring frontend code | .agents/skills/frontend-specialist/SKILL.md |
-| Before writing components, forms, pages, or hooks | .agents/skills/apply-coding-standards/SKILL.md |
-| Product wrappers, API helpers, paths | .agents/skills/apply-frontend-overlay/SKILL.md |
-| Before writing or reviewing a Vitest unit/component test | .agents/skills/testing-guidelines/SKILL.md |
-| Writing, running, or debugging Playwright E2E | .agents/skills/write-playwright-e2e/SKILL.md |
-| Before reviewing a pull request | .agents/skills/review-pr/SKILL.md |
-| Before coding with React, SWR, Vitest, Vite, or PatternFly 6 | .agents/skills/library-references/SKILL.md |
-| When analyzing SonarCloud issues | .agents/skills/sonarcloud-analyze/SKILL.md |
-| When fixing selected SonarCloud issues | .agents/skills/sonarcloud-fix/SKILL.md |
-| For shared SonarCloud remediation guidance | .agents/skills/sonarcloud-remediation/SKILL.md |
+| Trigger                                                                                    | Read                                           |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| Before implementing, reviewing, or refactoring frontend code                               | .agents/skills/frontend-specialist/SKILL.md    |
+| Before writing components, forms, pages, or hooks                                          | .agents/skills/apply-coding-standards/SKILL.md |
+| Product wrappers, API helpers, paths                                                       | .agents/skills/apply-frontend-overlay/SKILL.md |
+| Building or reviewing page layout, tables, forms, dialogs, empty states, or PF UX patterns | .agents/skills/patternfly-ux/SKILL.md          |
+| Before writing or reviewing a Vitest unit/component test                                   | .agents/skills/testing-guidelines/SKILL.md     |
+| Writing, running, or debugging Playwright E2E                                              | .agents/skills/write-playwright-e2e/SKILL.md   |
+| Before reviewing a pull request                                                            | .agents/skills/review-pr/SKILL.md              |
+| Before coding with React, SWR, Vitest, Vite, or PatternFly 6                               | .agents/skills/library-references/SKILL.md     |
+| When analyzing SonarCloud issues                                                           | .agents/skills/sonarcloud-analyze/SKILL.md     |
+| When fixing selected SonarCloud issues                                                     | .agents/skills/sonarcloud-fix/SKILL.md         |
+| For shared SonarCloud remediation guidance                                                 | .agents/skills/sonarcloud-remediation/SKILL.md |
 
 Skills are advisory documentation; do not load every skill at once. They must not
 wire executable agent hooks. See AI_AGENT_POLICY.md.
