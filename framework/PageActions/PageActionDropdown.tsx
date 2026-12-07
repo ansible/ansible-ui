@@ -150,7 +150,11 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
     <Tooltip content={tooltipContent} trigger={tooltipContent ? undefined : 'manual'}>
       <Dropdown
         isOpen={dropdownOpen && !isDisabled}
-        onSelect={() => setDropdownOpen(false)}
+        onSelect={() => {
+          if (!isDisabled) {
+            setDropdownOpen(false);
+          }
+        }}
         onOpenChange={(isOpen) => {
           if (!isDisabled) {
             setDropdownOpen(isOpen);
