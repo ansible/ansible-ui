@@ -21,7 +21,7 @@ describe('PageActionDropdown menu toggle', () => {
   it('uses the dropdown label when a visible label is provided', () => {
     render(<PageActionDropdown actions={[action]} label="Actions" />);
 
-    expect(screen.getByRole('button', { name: 'dropdown toggle' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actions' })).toBeInTheDocument();
   });
 
   it('lets an explicit aria label override the default', () => {
