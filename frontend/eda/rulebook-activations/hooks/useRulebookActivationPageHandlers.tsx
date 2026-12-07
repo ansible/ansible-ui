@@ -77,7 +77,6 @@ export function useRulebookActivationPageHandlers(refresh: () => void) {
         if (!activation.is_enabled && hasCopyNamePattern(activation?.name)) {
           // Dialog handles enable and refresh via onComplete callback
           enableActivationsWithWarning([activation]);
-          return;
         } else {
           await postRequest(edaAPI`/activations/${activation.id.toString()}/enable/`, undefined)
             .then(() => alertToaster.addAlert(alert))
