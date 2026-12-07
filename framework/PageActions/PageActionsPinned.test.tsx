@@ -82,7 +82,7 @@ describe('PageActionsPinned', () => {
     if (switchToggle) await user.click(switchToggle);
     expect(onToggle).toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'dropdown toggle' }));
+    await user.click(screen.getByRole('button', { name: 'More' }));
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith('More', true));
     await user.click(await screen.findByRole('menuitem', { name: 'Extra' }));
     expect(onDropdownClick).toHaveBeenCalled();

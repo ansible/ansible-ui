@@ -190,9 +190,11 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
             aria-label={
               props.ariaLabel
                 ? props.ariaLabel
-                : isKebab
-                  ? 'kebab dropdown toggle'
-                  : 'dropdown toggle'
+                : label
+                  ? label
+                  : isKebab
+                    ? 'kebab dropdown toggle'
+                    : 'dropdown toggle'
             }
             variant={isSecondary ? 'secondary' : isPrimary ? 'primary' : 'plain'}
             onClick={() => {
