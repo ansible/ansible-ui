@@ -1,17 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useDeprecationDashboardColumns, DeprecationRow } from './useDeprecationDashboardColumns';
-
-vi.mock('@patternfly/react-component-groups', () => ({
-  Severity: ({ label }: { label: string }) => <span data-testid="severity-label">{label}</span>,
-  SeverityType: {
-    critical: 'critical',
-    important: 'important',
-    moderate: 'moderate',
-    minor: 'minor',
-  },
-}));
 
 const mockRow: DeprecationRow = {
   type: 'with_items on module',
