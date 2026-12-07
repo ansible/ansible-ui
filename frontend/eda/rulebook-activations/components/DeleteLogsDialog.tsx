@@ -109,6 +109,8 @@ export function DeleteLogsDialog({ targets, onClose, onConfirm }: DeleteLogsDial
                   isDisabled={mode !== 'date'}
                   aria-label={t('Delete logs older than date')}
                   placeholder="YYYY-MM-DD"
+                  // inline popover is clipped by the ModalBody scroll container
+                  appendTo={() => document.body}
                 />
               </Flex>
               <Flex
