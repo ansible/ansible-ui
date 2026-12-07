@@ -77,4 +77,26 @@ describe('useHubResource', () => {
 
     expect(resource).toEqual({ id: 9, name: 'loaded' });
   });
+
+  test('getHubResource should query with an empty ansible id when platform resource is omitted', async () => {
+    server.use(
+      http.get(hubAPI`/teams/`, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('resource__ansible_id')).toBe('');
+        return HttpResponse.json({ count: 0, results: [] });
+      })
+    );
+
+    const resource = await getHubResource<{ id: number }>('teams');
+
+    expect(resource).toBeUndefined();
+  });
+
+  test('getHubResource should return undefined when hub returns no matches', async () => {
+    server.use(http.get(hubAPI`/teams/`, () => HttpResponse.json({ count: 0, results: [] })));
+
+    const resource = await getHubResource<{ id: number }>('teams', platformResource);
+
+    expect(resource).toBeUndefined();
+  });
 });
