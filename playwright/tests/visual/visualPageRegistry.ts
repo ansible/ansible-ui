@@ -23,7 +23,11 @@ export const visualPageRegistry: readonly VisualPageEntry[] = [
     routePath: '/execution/templates',
     routeSource: 'frontend/awx/main/routes/useAwxTemplateRoutes.tsx',
     routeToken: 'id: AwxRoute.Templates',
-    screenshots: ['templates-list-full-page', 'templates-list-toolbar'],
+    screenshots: [
+      'templates-list-full-page',
+      'templates-list-toolbar',
+      'templates-list-loading-table',
+    ],
   },
   {
     spec: 'inventory-details-visual.spec.ts',
