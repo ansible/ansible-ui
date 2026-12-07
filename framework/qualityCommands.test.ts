@@ -25,6 +25,8 @@ describe('repository quality commands', () => {
 
     expect(scripts.test).toBe('nx run-many --target=vitest');
     expect(scripts.check).toBe('nx run-many --target=vitest,prettier,tsc,eslint');
+    expect(scripts.upgrade).toContain('npm run check');
+    expect(scripts.upgrade).not.toContain('npm test');
   });
 
   it('checks clean and dev checkouts consistently while ignoring local settings', () => {

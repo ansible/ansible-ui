@@ -57,7 +57,7 @@
     "eslint:fix": "nx run-many --target=eslint:fix",
     "visual:check-baselines": "node --import tsx scripts/check-visual-baselines.ts",
     "fix": "nx run-many --target=eslint:fix,prettier:fix",
-    "upgrade": "npx npm-check-updates -u --workspaces && npm npm-check-updates -u && npm i && npm test",
+    "upgrade": "npx npm-check-updates -u --workspaces && npm npm-check-updates -u && npm i && npm run check",
     "prepare": "husky",
     "i18n": "npx i18next-parser --config i18next-parser.config.cjs && npm run prettier:fix",
     "insights:ci-build": "cd frontend/hub/insights && npm ci --legacy-peer-deps && npm run build && cd /opt/app-root/src && rm -f package-lock.json"
