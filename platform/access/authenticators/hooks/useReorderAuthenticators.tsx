@@ -29,7 +29,7 @@ export function ReorderAuthenticatorsModal(options: ReorderItemsProps) {
     gatewayAPI`/authenticators/?order_by=order&page=1&page_size=1`
   );
   const { data } = useGet<PlatformItemsResponse<Authenticator>>(
-    gatewayAPI`/authenticators/?order_by=order&page=1&page_size=${authInfo?.count?.toString() || '10'}`
+    gatewayAPI`/authenticators/?order_by=order&page=1&page_size=${authInfo?.count.toString() || '10'}`
   );
 
   const onApplyChanges = useCallback(
