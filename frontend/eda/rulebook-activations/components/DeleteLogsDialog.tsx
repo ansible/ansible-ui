@@ -21,6 +21,11 @@ import { DeleteLogsOptions, DeleteLogsTarget } from '../hooks/purgeRequest';
 const MANY_TARGETS = 5;
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
+// rejects impossible days such as 2026-02-31, which Date would roll over
+const isCalendarDate = (value: string) => {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 // DatePicker hands validators a local-midnight Date for the picked day
 const pickedDay = (value: Date) =>
   `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
@@ -38,7 +43,7 @@ export function DeleteLogsDialog({ targets, onClose, onConfirm }: DeleteLogsDial
   const [days, setDays] = useState(7);
   const [confirmed, setConfirmed] = useState(false);
 
-  const isDateValid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= todayUtc();
+  const isDateValid = isCalendarDate(date) && date <= todayUtc();
   const isValid = confirmed && (mode === 'all' || (mode === 'days' ? days > 0 : isDateValid));
   const hasManyTargets = targets.length >= MANY_TARGETS;
   const targetNames = new Intl.ListFormat(i18n.language, {
@@ -102,6 +107,10 @@ export function DeleteLogsDialog({ targets, onClose, onConfirm }: DeleteLogsDial
                 <DatePicker
                   value={date}
                   onChange={(_event, value) => setDate(value)}
+                  // an invalid Date makes the picker show its "Invalid date" error
+                  dateParse={(value) =>
+                    isCalendarDate(value) ? new Date(`${value}T00:00:00`) : new Date(Number.NaN)
+                  }
                   validators={[
                     (value: Date) =>
                       pickedDay(value) > todayUtc() ? t('Date cannot be in the future') : '',
@@ -129,7 +138,7 @@ export function DeleteLogsDialog({ targets, onClose, onConfirm }: DeleteLogsDial
                   min={1}
                   onMinus={() => setDays((value) => Math.max(1, value - 1))}
                   onPlus={() => setDays((value) => value + 1)}
-                  // whole days only: the API rejects fractional durations such as P7.5D
+                  // whole days only; the API would accept P7.5D, but the stepper counts days
                   onChange={(event) =>
                     setDays(Math.max(1, Math.trunc(Number(event.currentTarget.value)) || 1))
                   }

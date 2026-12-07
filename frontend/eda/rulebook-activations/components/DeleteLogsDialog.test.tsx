@@ -33,6 +33,18 @@ describe('DeleteLogsDialog', () => {
     expect(screen.getByRole('button', { name: 'Delete logs' })).toBeDisabled();
   });
 
+  it('rejects a day that does not exist', async () => {
+    const user = userEvent.setup();
+    render(<DeleteLogsDialog targets={[target]} onClose={vi.fn()} onConfirm={vi.fn()} />);
+    await user.click(screen.getByLabelText('Delete logs older than (UTC date)'));
+    const input = screen.getByLabelText('Delete logs older than date');
+    await user.type(input, '2025-02-31');
+    await user.tab();
+    await user.click(screen.getByRole('checkbox'));
+    expect(screen.getByText('Invalid date')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete logs' })).toBeDisabled();
+  });
+
   it('submits a past date', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
