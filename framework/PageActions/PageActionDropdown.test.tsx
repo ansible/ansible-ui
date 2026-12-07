@@ -92,6 +92,42 @@ describe('PageActionDropdown component', () => {
     expect(enabledToggle).not.toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('clears open state when the dropdown becomes disabled', async () => {
+    const user = userEvent.setup();
+    const actions = [
+      {
+        type: PageActionType.Button,
+        selection: PageActionSelection.None,
+        label: 'Hidden',
+        onClick: vi.fn(),
+      },
+    ] satisfies IPageAction<object>[];
+    const { rerender } = render(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" actions={actions} />
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'dropdown toggle' }));
+    expect(await screen.findByRole('menuitem', { name: 'Hidden' })).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" isDisabled="Disabled reason" actions={actions} />
+      </MemoryRouter>
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument()
+    );
+
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" actions={actions} />
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument();
+  });
+
   it('runs actions and closes after selection', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();

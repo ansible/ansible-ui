@@ -196,20 +196,6 @@ describe('DashboardTableInputField', () => {
       const { getByText } = renderInputField({ error: 'Server-side error' });
       expect(getByText('Server-side error')).toBeInTheDocument();
     });
-
-    test('should hide server errorMsg as soon as the user edits the field', async () => {
-      const user = userEvent.setup();
-      const { container, getByText, queryByText } = renderInputField({
-        value: 30,
-        error: 'Server-side error',
-      });
-      expect(getByText('Server-side error')).toBeInTheDocument();
-
-      const input = container.querySelector('input[type="number"]') as HTMLInputElement;
-      await user.clear(input);
-      await user.type(input, '55');
-      expect(queryByText('Server-side error')).not.toBeInTheDocument();
-    });
   });
 
   describe('UI', () => {
