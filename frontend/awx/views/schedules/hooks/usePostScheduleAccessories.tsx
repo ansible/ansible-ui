@@ -20,13 +20,15 @@ export function usePostAccessories() {
           >
         >
     ) => {
+      // Use !== undefined so an empty array still runs (clear/replace). A truthy
+      // check would skip [] and leave stale associations in place.
       if (payload.credentials !== undefined) {
         await processCredentials(schedule.id, payload.credentials, payload.launch_config);
       }
-      if (payload.instance_groups) {
+      if (payload.instance_groups !== undefined) {
         await processInstanceGroups(schedule.id, payload.instance_groups, payload.launch_config);
       }
-      if (payload.labels) {
+      if (payload.labels !== undefined) {
         await processLabels(
           schedule.id,
           payload.labels,

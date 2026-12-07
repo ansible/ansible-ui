@@ -208,4 +208,23 @@ describe('useProcessCredentials', () => {
 
     expect(postCalls).toHaveLength(0);
   });
+
+  it('should not change credentials when launch_config is null', async () => {
+    const { result } = renderHook(() => useProcessCredentials());
+
+    await result.current(42, [] as unknown as Credential[], null);
+
+    expect(postCalls).toHaveLength(0);
+  });
+
+  it('should not change credentials when ask_credential_on_launch is undefined', async () => {
+    const config = makeLaunchConfig();
+    delete (config as { ask_credential_on_launch?: boolean }).ask_credential_on_launch;
+
+    const { result } = renderHook(() => useProcessCredentials());
+
+    await result.current(42, [] as unknown as Credential[], config);
+
+    expect(postCalls).toHaveLength(0);
+  });
 });
