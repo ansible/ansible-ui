@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import { awxAPI } from './api/awx-utils';
 import { useAwxView, compareByField } from './useAwxView';
 import { AwxHost } from '../interfaces/AwxHost';
 import { ToolbarFilterType } from '@ansible/ansible-ui-framework';
@@ -57,10 +56,13 @@ const createMockResponse = (page: number, count = 40) => ({
   results: mockHosts,
 });
 
+const isHostsRequest = ({ request }: { request: Request }) =>
+  new URL(request.url).pathname.endsWith('/hosts/');
+
 let page2ErrorTriggered = false;
 
 const server = setupServer(
-  http.get(awxAPI`/hosts/`, ({ request }) => {
+  http.get(isHostsRequest, ({ request }) => {
     const url = new URL(request.url);
     const page = url.searchParams.get('page') || '1';
     const nameFilter = url.searchParams.get('name__icontains');
@@ -98,7 +100,7 @@ describe('useAwxView', () => {
     test('should not prefetch the next page URL from the API response', async () => {
       const requestUrls: string[] = [];
       server.use(
-        http.get(awxAPI`/hosts/`, ({ request }) => {
+        http.get(isHostsRequest, ({ request }) => {
           requestUrls.push(new URL(request.url).pathname + new URL(request.url).search);
           return HttpResponse.json({
             count: 40,
@@ -127,7 +129,7 @@ describe('useAwxView', () => {
     test('should not prefetch next page when refresh is called', async () => {
       const requestUrls: string[] = [];
       server.use(
-        http.get(awxAPI`/hosts/`, ({ request }) => {
+        http.get(isHostsRequest, ({ request }) => {
           requestUrls.push(new URL(request.url).pathname + new URL(request.url).search);
           return HttpResponse.json({
             count: 40,
@@ -213,7 +215,7 @@ describe('useAwxView', () => {
     describe('Filter with pagination error recovery', () => {
       test('should reset to page 1 when filter returns 400 on page 2', async () => {
         server.use(
-          http.get(awxAPI`/hosts/`, ({ request }) => {
+          http.get(isHostsRequest, ({ request }) => {
             const url = new URL(request.url);
             const page = url.searchParams.get('page') || '1';
             const nameFilter = url.searchParams.get('name__icontains');
@@ -271,7 +273,7 @@ describe('useAwxView', () => {
 
       test('should reset to page 1 when filter returns 404 on page 2', async () => {
         server.use(
-          http.get(awxAPI`/hosts/`, ({ request }) => {
+          http.get(isHostsRequest, ({ request }) => {
             const url = new URL(request.url);
             const page = url.searchParams.get('page') || '1';
             const nameFilter = url.searchParams.get('name__icontains');
@@ -333,7 +335,7 @@ describe('useAwxView', () => {
     test('should not fetch when serviceDown is true', async () => {
       const requestUrls: string[] = [];
       server.use(
-        http.get(awxAPI`/hosts/`, ({ request }) => {
+        http.get(isHostsRequest, ({ request }) => {
           requestUrls.push(new URL(request.url).href);
           return HttpResponse.json(createMockResponse(1));
         })
@@ -447,7 +449,7 @@ describe('useAwxView', () => {
 
     test('should handle other RequestError types beyond 404/400', async () => {
       server.use(
-        http.get(awxAPI`/hosts/`, () => {
+        http.get(isHostsRequest, () => {
           return HttpResponse.json({ detail: 'Internal server error.' }, { status: 500 });
         })
       );
@@ -470,7 +472,7 @@ describe('useAwxView', () => {
 
     test('should handle regular response errors (not RequestError)', async () => {
       server.use(
-        http.get(awxAPI`/hosts/`, () => {
+        http.get(isHostsRequest, () => {
           // Return a network error or other non-RequestError
           return HttpResponse.error();
         })
@@ -656,7 +658,7 @@ describe('useAwxView', () => {
   describe('Data handling edge cases', () => {
     test('should handle API response without count field', async () => {
       server.use(
-        http.get(awxAPI`/hosts/`, () => {
+        http.get(isHostsRequest, () => {
           return HttpResponse.json({
             // Omit count field
             next: null,
@@ -684,7 +686,7 @@ describe('useAwxView', () => {
 
     test('should handle empty results array', async () => {
       server.use(
-        http.get(awxAPI`/hosts/`, () => {
+        http.get(isHostsRequest, () => {
           return HttpResponse.json({
             count: 0,
             next: null,
@@ -712,7 +714,7 @@ describe('useAwxView', () => {
     test('should handle refresh method when data is available', async () => {
       let requestCount = 0;
       server.use(
-        http.get(awxAPI`/hosts/`, () => {
+        http.get(isHostsRequest, () => {
           requestCount++;
           return HttpResponse.json(createMockResponse(1));
         })
