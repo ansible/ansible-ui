@@ -30,6 +30,9 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState<string | number | undefined>('');
   const [error, setError] = useState<string | null>(null);
+  // Server-side field errors (errorMsg) should hide as soon as the user edits, matching
+  // local validation. Parent state may still clear later when the debounced save runs.
+  const [hideServerError, setHideServerError] = useState(false);
 
   // Valid value typed by the user but not yet handed to onChange (debounce pending).
   const pendingValueRef = useRef<number | undefined>(undefined);
@@ -40,6 +43,11 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
   useEffect(() => {
     onChangeRef.current = onChange;
   });
+
+  useEffect(() => {
+    // A new server error (or cleared prop) should show again until the user edits.
+    setHideServerError(false);
+  }, [errorMsg]);
 
   useEffect(() => {
     // Do not overwrite what the user is still typing with an earlier saved value.
@@ -97,6 +105,7 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
     pendingValueRef.current = undefined;
     isEditingRef.current = true;
     setError(null);
+    setHideServerError(true);
     setValue(newValue);
     const validationError = getNumberInputError(
       newValue,
@@ -135,7 +144,7 @@ export function DashboardTableInputField(props: DashboardTableInputFieldProps) {
           data-testid={id}
           isDisabled={readOnly === true}
         />
-        {(error || errorMsg) && (
+        {(error || (!hideServerError && errorMsg)) && (
           <FormHelperText>
             <HelperText>
               <HelperTextItem variant={'error'}>{error ?? errorMsg}</HelperTextItem>

@@ -45,8 +45,9 @@ describe('filterActionSeperators', () => {
 describe('PageActionDropdown component', () => {
   const item: Item = { id: 2, enabled: true };
 
-  it('shows disabled toggle when dropdown is disabled', () => {
-    render(
+  it('shows disabled toggle when dropdown is disabled', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
       <MemoryRouter>
         <PageActionDropdown
           label="Actions"
@@ -62,10 +63,33 @@ describe('PageActionDropdown component', () => {
         />
       </MemoryRouter>
     );
-    expect(screen.getByRole('button', { name: 'Actions' })).toHaveAttribute(
-      'aria-disabled',
-      'true'
+    const disabledToggle = screen.getByRole('button', { name: 'dropdown toggle' });
+    expect(disabledToggle).toHaveAttribute('aria-disabled', 'true');
+    expect(disabledToggle).toBeDisabled();
+
+    await user.hover(disabledToggle);
+    expect(await screen.findByText('Disabled reason')).toBeInTheDocument();
+
+    // Enabling must keep the same MenuToggle mounted (no Button ↔ MenuToggle swap).
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown
+          label="Actions"
+          actions={[
+            {
+              type: PageActionType.Button,
+              selection: PageActionSelection.None,
+              label: 'Hidden',
+              onClick: vi.fn(),
+            },
+          ]}
+        />
+      </MemoryRouter>
     );
+    const enabledToggle = screen.getByRole('button', { name: 'dropdown toggle' });
+    expect(enabledToggle).toBe(disabledToggle);
+    expect(enabledToggle).not.toBeDisabled();
+    expect(enabledToggle).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('runs actions and closes after selection', async () => {
