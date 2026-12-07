@@ -144,8 +144,8 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
 
   const dropdownMenuLabel: string | JSX.Element | undefined = iconOnly ? undefined : label;
 
-  // Keep a single MenuToggle mounted when isDisabled flips. Swapping Button ↔ MenuToggle
-  // remounts the control and flashes adjacent pinned actions (AAP-85022).
+  // Keep a single MenuToggle mounted as isDisabled changes; swapping toggle types
+  // remounts the control and flashes adjacent pinned actions.
   return (
     <Tooltip content={tooltipContent} trigger={tooltipContent ? undefined : 'manual'}>
       <Dropdown
