@@ -143,6 +143,52 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
   const tooltipContent = getToolTipContent();
 
   const dropdownMenuLabel: string | JSX.Element | undefined = iconOnly ? undefined : label;
+  const toggleAriaLabel =
+    props.ariaLabel || label || (isKebab ? 'kebab dropdown toggle' : 'dropdown toggle');
+  // Keep focusable for tooltip a11y: aria-disabled + pf-m-disabled, not native disabled.
+  const toggleClassName = [
+    isKebab ? 'toggle-kebab' : 'toggle-dropdown',
+    isDisabled ? 'pf-m-disabled' : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const toggleStyle = isDisabled
+    ? ({ pointerEvents: 'unset', cursor: 'not-allowed' } as const)
+    : undefined;
+  const closeDropdown = () => {
+    if (!isDisabled) {
+      setDropdownOpen(false);
+    }
+  };
+  const setDropdownOpenIfEnabled = (isOpen: boolean) => {
+    if (!isDisabled) {
+      setDropdownOpen(isOpen);
+    }
+  };
+  const toggleDropdown = () => {
+    if (!isDisabled) {
+      setDropdownOpen(!dropdownOpen);
+    }
+  };
+  const renderToggle = (toggleRef: React.Ref<MenuToggleElement>) => (
+    <MenuToggle
+      ref={toggleRef}
+      data-cy={id}
+      data-testid={id}
+      size={TableVariant === 'compact' ? 'sm' : 'default'}
+      id={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
+      className={toggleClassName}
+      aria-disabled={Boolean(isDisabled)}
+      style={toggleStyle}
+      aria-label={toggleAriaLabel}
+      variant={isSecondary ? 'secondary' : isPrimary ? 'primary' : 'plain'}
+      onClick={toggleDropdown}
+      isExpanded={dropdownOpen && !isDisabled}
+      icon={CustomIcon ? <CustomIcon /> : undefined}
+    >
+      {dropdownMenuLabel ?? (CustomIcon ? null : <EllipsisVIcon />)}
+    </MenuToggle>
+  );
 
   // Keep a single MenuToggle mounted as isDisabled changes; swapping toggle types
   // remounts the control and flashes adjacent pinned actions.
@@ -150,16 +196,8 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
     <Tooltip content={tooltipContent} trigger={tooltipContent ? undefined : 'manual'}>
       <Dropdown
         isOpen={dropdownOpen && !isDisabled}
-        onSelect={() => {
-          if (!isDisabled) {
-            setDropdownOpen(false);
-          }
-        }}
-        onOpenChange={(isOpen) => {
-          if (!isDisabled) {
-            setDropdownOpen(isOpen);
-          }
-        }}
+        onSelect={closeDropdown}
+        onOpenChange={setDropdownOpenIfEnabled}
         popperProps={{
           appendTo: () => document.body,
           preventOverflow: true,
@@ -167,47 +205,7 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
           position: position,
           maxWidth: '300px',
         }}
-        toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
-          <MenuToggle
-            ref={toggleRef}
-            data-cy={id}
-            data-testid={id}
-            size={TableVariant === 'compact' ? 'sm' : 'default'}
-            id={isKebab ? 'toggle-kebab' : 'toggle-dropdown'}
-            // Keep focusable for tooltip a11y: aria-disabled + pf-m-disabled, not native disabled.
-            className={[
-              isKebab ? 'toggle-kebab' : 'toggle-dropdown',
-              isDisabled ? 'pf-m-disabled' : undefined,
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            aria-disabled={Boolean(isDisabled)}
-            style={{
-              // Allow hover/focus tooltips while the toggle looks and acts disabled
-              pointerEvents: isDisabled ? 'unset' : undefined,
-              cursor: isDisabled ? 'not-allowed' : undefined,
-            }}
-            aria-label={
-              props.ariaLabel
-                ? props.ariaLabel
-                : label
-                  ? label
-                  : isKebab
-                    ? 'kebab dropdown toggle'
-                    : 'dropdown toggle'
-            }
-            variant={isSecondary ? 'secondary' : isPrimary ? 'primary' : 'plain'}
-            onClick={() => {
-              if (!isDisabled) {
-                setDropdownOpen(!dropdownOpen);
-              }
-            }}
-            isExpanded={dropdownOpen && !isDisabled}
-            icon={CustomIcon ? <CustomIcon /> : undefined}
-          >
-            {dropdownMenuLabel ?? (CustomIcon ? null : <EllipsisVIcon />)}
-          </MenuToggle>
-        )}
+        toggle={renderToggle}
       >
         <DropdownList>
           {actions.map((action, index) => (
