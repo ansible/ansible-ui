@@ -92,6 +92,10 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
 
     expect(screen.getByTestId('select-option-team2')).toBeInTheDocument();
     expect(screen.queryByTestId('select-option-team1')).not.toBeInTheDocument();
+
+    await user.clear(input);
+
+    expect(screen.getByTestId('select-option-team1')).toBeInTheDocument();
   });
 
   it('clears a removable selected chip', async () => {
