@@ -261,4 +261,20 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
 
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Custom label' });
   });
+
+  it('selects an exact option match instead of creating a duplicate', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    renderComponent({ onHandleSelection });
+
+    const input = screen.getByRole('textbox');
+    await user.click(input);
+    await user.type(input, 'Team 1');
+
+    expect(screen.getByTestId('select-option-team1')).toBeInTheDocument();
+    expect(screen.queryByText('Create "Team 1"')).not.toBeInTheDocument();
+    await user.keyboard('{Enter}');
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Team 1' });
+  });
 });
