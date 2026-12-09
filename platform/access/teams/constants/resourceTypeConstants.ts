@@ -22,4 +22,7 @@ export const ALLOWED_EDA_TYPES = [
 
 export const EXCLUDED_SERVICES = ['shared'] as const;
 
+// Only obtainable via the Organization Admin role; hidden from custom role creation per UX decision
+export const EXCLUDED_ROLE_PERMISSIONS = ['shared.change_automation_dashboard'] as const;
+
 export type ServiceType = keyof typeof SERVICE_DISPLAY_NAMES;

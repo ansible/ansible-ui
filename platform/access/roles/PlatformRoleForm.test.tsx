@@ -343,6 +343,26 @@ describe('PlatformRoleForm', () => {
       expect(await findByText('Can change activation')).toBeInTheDocument();
     }, 60000);
 
+    test('should show view, but exclude change automation dashboard in Organization permissions', async () => {
+      const user = userEvent.setup();
+      const { findByRole, findByText, getByText, queryByText } = render(
+        <MemoryRouter initialEntries={['/access/roles/create']}>
+          <Routes>
+            <Route path={'/access/roles/create'} element={<CreatePlatformRole />} />
+          </Routes>
+        </MemoryRouter>
+      );
+
+      await user.click(await findByRole('button', { name: 'Resource type' }));
+      await user.click(getByText('Organization'));
+
+      const permissionsButton = await findByRole('button', { name: 'Permissions' }, { timeout: 30000 });
+      await user.click(permissionsButton);
+
+      expect(await findByText('View automation dashboard')).toBeInTheDocument();
+      expect(queryByText('Change automation dashboard')).not.toBeInTheDocument();
+    }, 60000);
+
     test('should update resource type when option is selected', async () => {
       const user = userEvent.setup();
 

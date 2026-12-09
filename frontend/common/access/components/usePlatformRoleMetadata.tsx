@@ -189,6 +189,8 @@ export function usePlatformRoleMetadata(): PlatformRoleMetadata {
             'eda.change_eventstream': t('Can change event stream'),
             'eda.delete_eventstream': t('Can delete event stream'),
             'eda.view_eventstream': t('Can view event stream'),
+            'shared.view_automation_dashboard': t('Can view automation dashboard'),
+            'shared.change_automation_dashboard': t('Can change automation dashboard')
           },
         },
         'awx.project': {
