@@ -80,7 +80,7 @@ export function TemplatesList(props: Readonly<TemplatesListProps>) {
         props.credentialsId,
         props.executionEnvironmentId
       ),
-      or__labels__name: focusLabels,
+      ...(focusLabels.length > 0 ? { labels__name__in: focusLabels.join(',') } : {}),
     },
 
     toolbarFilters,
