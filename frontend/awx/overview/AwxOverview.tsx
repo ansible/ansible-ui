@@ -1,7 +1,8 @@
 /* eslint-disable i18next/no-literal-string */
 import { PageHeader, PageLayout } from '@ansible/ansible-ui-framework';
+import { EmptyStateError } from '@ansible/ansible-ui-framework/components/EmptyStateError';
 import { PageDashboard } from '@ansible/ansible-ui-framework/PageDashboard/PageDashboard';
-import { Bullseye, Button, PageSection, Spinner } from '@patternfly/react-core';
+import { Alert, Bullseye, Button, PageSection, Spinner } from '@patternfly/react-core';
 import { CogIcon } from '@patternfly/react-icons';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
@@ -41,10 +42,18 @@ export function AwxOverview() {
 
 function AwxOverviewInternal(props: { managedResources: Resource[] }) {
   const { managedResources } = props;
-  const { data, isLoading } = useSWR<IAwxDashboardData>(awxAPI`/dashboard/`, (url: string) =>
-    fetch(url).then((r) => r.json())
+  const { t } = useTranslation();
+  const { data, error, isLoading } = useSWR<IAwxDashboardData, Error>(
+    awxAPI`/dashboard/`,
+    (url: string) =>
+      fetch(url).then((response) => {
+        if (!response.ok) {
+          throw new Error(t('Overview request failed: {{status}}', { status: response.status }));
+        }
+        return response.json();
+      })
   );
-  if (!data || isLoading) {
+  if (!data && isLoading) {
     return (
       <PageSection hasBodyWrapper={false} isFilled>
         <Bullseye>
@@ -53,26 +62,31 @@ function AwxOverviewInternal(props: { managedResources: Resource[] }) {
       </PageSection>
     );
   }
+  if (!data && error) return <EmptyStateError message={error.message} />;
+  if (!data) return null;
 
   return (
-    <PageDashboard>
-      {managedResources.map((resource: Resource) => {
-        switch (resource.id) {
-          case 'counts':
-            return <AwxCountsCard key={resource.id} data={data} />;
-          case 'recent_job_activity':
-            return <AwxJobActivityCard key={resource.id} />;
-          case 'recent_jobs':
-            return <AwxRecentJobsCard key={resource.id} />;
-          case 'recent_projects':
-            return <AwxRecentProjectsCard key={resource.id} />;
-          case 'recent_inventories':
-            return <AwxRecentInventoriesCard key={resource.id} />;
-          default:
-            return <></>;
-        }
-      })}
-    </PageDashboard>
+    <>
+      {error && <Alert variant="warning" isInline title={error.message} />}
+      <PageDashboard>
+        {managedResources.map((resource: Resource) => {
+          switch (resource.id) {
+            case 'counts':
+              return <AwxCountsCard key={resource.id} data={data} />;
+            case 'recent_job_activity':
+              return <AwxJobActivityCard key={resource.id} />;
+            case 'recent_jobs':
+              return <AwxRecentJobsCard key={resource.id} />;
+            case 'recent_projects':
+              return <AwxRecentProjectsCard key={resource.id} />;
+            case 'recent_inventories':
+              return <AwxRecentInventoriesCard key={resource.id} />;
+            default:
+              return <></>;
+          }
+        })}
+      </PageDashboard>
+    </>
   );
 }
 

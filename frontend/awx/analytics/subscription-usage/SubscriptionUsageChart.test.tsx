@@ -53,6 +53,16 @@ describe('SubscriptionUsageChart', () => {
     expect(screen.getByTestId('usage-chart')).toHaveTextContent('Subscriptions consumed');
   });
 
+  it('shows an error state when subscription data fails to load', async () => {
+    server.use(
+      http.get(awxAPI`/host_metric_summary_monthly/*`, () => HttpResponse.json({}, { status: 500 }))
+    );
+    renderChart('year');
+
+    expect(await screen.findByText('Subscription usage request failed: 500')).toBeInTheDocument();
+    expect(screen.queryByTestId('usage-chart')).not.toBeInTheDocument();
+  });
+
   it('supports alternate date range filters', async () => {
     renderChart('two_years');
     await waitFor(() => expect(screen.getByTestId('usage-chart')).toBeInTheDocument());
