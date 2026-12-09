@@ -363,8 +363,8 @@ describe('PlatformRoleForm', () => {
       );
       await user.click(permissionsButton);
 
-      expect(await findByText('View automation dashboard')).toBeInTheDocument();
-      expect(queryByText('Change automation dashboard')).not.toBeInTheDocument();
+      expect(await findByText('Can view automation dashboard')).toBeInTheDocument();
+      expect(queryByText('can Change automation dashboard')).not.toBeInTheDocument();
     }, 60000);
 
     test('should update resource type when option is selected', async () => {
