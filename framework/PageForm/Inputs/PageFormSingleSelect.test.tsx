@@ -114,5 +114,7 @@ describe('PageFormSingleSelect', () => {
       finishValidation?.(true);
       await validationPromise;
     });
+
+    expect(screen.queryByText('Validating...')).not.toBeInTheDocument();
   });
 });
