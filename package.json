@@ -67,7 +67,7 @@
     "@eslint/js": "9.39.5",
     "@patternfly/patternfly": "6.5.1",
     "@patternfly/quickstarts": "6.5.0",
-    "@patternfly/react-charts": "8.5.1",
+    "@patternfly/react-charts": "8.7.0",
     "@patternfly/react-component-groups": "^6.4.0",
     "@patternfly/react-core": "6.5.1",
     "@patternfly/react-icons": "6.5.1",
