@@ -1,14 +1,19 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
 import {
   DateRangeFilterPresets,
   ToolbarFilterType,
   type IFilterState,
   type IToolbarFilter,
 } from '@ansible/ansible-ui-framework';
-import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { applyBatchedEvents, getFiltersQueryString, useJobOutput } from './useJobOutput';
+import {
+  applyBatchedEvents,
+  getFiltersQueryString,
+  mergeJobEvents,
+  useJobOutput,
+} from './useJobOutput';
 import type { JobEvent } from '../../../interfaces/JobEvent';
 import type { Job } from '../../../interfaces/Job';
 import { testFixture as jobFixture } from '../jobDetails.fixture';
@@ -211,8 +216,11 @@ describe('getFiltersQueryString', () => {
 
 const requestedUrls: string[] = [];
 
-const isEventsRequest = ({ request }: { request: Request }) =>
-  request.url.includes('/api/v2/') && request.url.includes('events');
+const isEventsRequest = ({ request }: { request: Request }) => {
+  const path = new URL(request.url).pathname;
+  const awxPath = path.startsWith('/api/v2/') || path.startsWith('/api/controller/v2/');
+  return awxPath && path.includes('events');
+};
 
 const server = setupServer(
   http.get(isEventsRequest, ({ request }) => {
@@ -493,5 +501,21 @@ describe('useJobOutput', () => {
     stop?.();
     vi.useRealTimers();
     expect(result.current.jobEventCount).toBe(1);
+  });
+});
+
+describe('mergeJobEvents', () => {
+  const makeEvent = (counter: number) => ({ counter }) as JobEvent;
+
+  it('merges unfiltered events by counter', () => {
+    const result = mergeJobEvents({ 1: makeEvent(1) }, [makeEvent(2)], false);
+
+    expect(result).toEqual({ 1: makeEvent(1), 2: makeEvent(2) });
+  });
+
+  it('appends filtered events after existing events', () => {
+    const result = mergeJobEvents({ 1: makeEvent(1) }, [makeEvent(7)], true);
+
+    expect(result).toEqual({ 1: makeEvent(1), 2: makeEvent(7) });
   });
 });
