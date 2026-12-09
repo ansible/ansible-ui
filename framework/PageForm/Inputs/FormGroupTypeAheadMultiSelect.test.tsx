@@ -327,6 +327,34 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(input).not.toHaveAttribute('aria-activedescendant');
   });
 
+  it('uses refreshed options while the dropdown is open', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    const initialOptions = [
+      { value: 'option-1', label: 'Option 1' },
+      { value: 'option-2', label: 'Option 2' },
+    ];
+    const refreshedOptions = [{ value: 'option-2', label: 'Option 2' }];
+    const { rerender } = renderComponent({ options: initialOptions, onHandleSelection });
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    expect(await screen.findByRole('option', { name: 'Option 1' })).toBeInTheDocument();
+
+    rerender(
+      <FormGroupTypeAheadMultiSelect
+        {...defaultProps}
+        options={refreshedOptions}
+        onHandleSelection={onHandleSelection}
+      />
+    );
+
+    expect(screen.queryByRole('option', { name: 'Option 1' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Option 2' }));
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Option 2' });
+  });
+
   it('opens and closes from the menu toggle and outside click', async () => {
     const user = userEvent.setup();
     renderComponent();
