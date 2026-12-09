@@ -53,8 +53,10 @@ Assess any newly added dependencies.
 ## PR Evidence
 
 - Select a risk level and an applicable change type in the PR template.
-- Describe the scoped automated and manual validation. Trigger `/run-playwright`
-  after preliminary checks only when ephemeral E2E coverage is relevant to the
-  changed behavior.
+- Describe the scoped automated and manual validation. After preliminary checks
+  pass, trigger hosted E2E with `/run-playwright` for every code-changing PR,
+  including test-only and test-configuration changes. Documentation-only
+  changes are exempt. Local Playwright runs remain scoped to changed browser
+  behavior not covered by current CI.
 - Include before-and-after screenshots for visual changes, or explain why they
   are not applicable.
