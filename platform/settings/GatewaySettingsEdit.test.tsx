@@ -533,10 +533,10 @@ describe('GatewaySettingsEdit Component', () => {
             {
               title: 'Branding',
               options: {
-                custom_logo: {
+                branding_asset: {
                   type: 'field',
-                  label: 'Custom logo',
-                  help_text: 'Upload a logo image.',
+                  label: 'Branding asset',
+                  help_text: 'Upload a branding asset.',
                   default: null,
                   required: false,
                   read_only: false,
@@ -550,26 +550,27 @@ describe('GatewaySettingsEdit Component', () => {
       const fileContext = {
         options: {
           GET: {
-            custom_logo: { type: 'field', label: 'Custom logo', default: null },
+            branding_asset: { type: 'field', label: 'Branding asset', default: null },
           },
           PUT: {
-            custom_logo: {
+            branding_asset: {
               type: 'field',
-              label: 'Custom logo',
-              help_text: 'Upload a logo image.',
+              label: 'Branding asset',
+              help_text: 'Upload a branding asset.',
               default: null,
               required: false,
               read_only: false,
             },
           },
         },
-        settings: { custom_logo: null },
+        settings: { branding_asset: null },
         refresh: vi.fn(),
       };
 
       renderWithContext(fileContext);
 
-      expect(screen.getByText('Custom logo')).toBeInTheDocument();
+      expect(screen.getByText('Branding asset')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Browse/i })).toBeInTheDocument();
     });
 
     it('should show unsupported settings type for unknown option types', () => {
@@ -818,6 +819,49 @@ describe('GatewaySettingsEdit Component', () => {
         screen.getByText('A custom logo is currently set. Browse to replace, or Clear to remove.')
       ).toBeInTheDocument();
       expect(screen.queryByAltText('Current custom logo')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['data:image/jpeg;base64,abc', 'custom-logo.jpg'],
+      ['data:image/gif;base64,abc', 'custom-logo.gif'],
+      ['data:image/webp;base64,abc', 'custom-logo'],
+    ])('should show derived filename %s for saved logo mime', (existingLogo, filename) => {
+      renderWithContext({
+        ...customLogoContext,
+        settings: { custom_logo: existingLogo },
+      });
+
+      expect(screen.getByDisplayValue(filename)).toBeInTheDocument();
+      expect(
+        screen.getByText('A custom logo is currently set. Browse to replace, or Clear to remove.')
+      ).toBeInTheDocument();
+    });
+
+    it('should show a field error for an unsupported logo file type', async () => {
+      const user = userEvent.setup();
+      const mockRequestPut = vi.mocked(await import('@ansible/common-ui/crud/Data')).requestPut;
+      mockRequestPut.mockResolvedValue({});
+
+      renderWithContext(customLogoContext);
+
+      const file = new File(['not-an-image'], 'logo.txt', { type: 'text/plain' });
+      const logoGroup = screen.getByTestId('custom-logo-form-group');
+      const fileInput = within(logoGroup)
+        .getByTestId('custom-logo')
+        .querySelector('input[type="file"]');
+      expect(fileInput).toBeInstanceOf(HTMLInputElement);
+      if (!(fileInput instanceof HTMLInputElement)) {
+        throw new Error('expected Custom Logo file input');
+      }
+      await user.upload(fileInput, file);
+      await user.click(screen.getByRole('button', { name: 'Save platform gateway settings' }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Invalid format for custom logo. Must be a GIF, PNG, or JPEG image.')
+        ).toBeInTheDocument();
+      });
+      expect(mockRequestPut).not.toHaveBeenCalled();
     });
 
     it('should PUT empty string when clearing an existing saved logo', async () => {
