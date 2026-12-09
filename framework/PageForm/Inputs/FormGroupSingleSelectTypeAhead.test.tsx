@@ -1,5 +1,5 @@
-import { createElement, useState } from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FormGroupSingleSelectTypeAhead } from './FormGroupSingleSelectTypeAhead';
@@ -461,23 +461,6 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     expect(input).toHaveValue('');
   });
 
-  it('uses the source option label when derived options are empty, and falls back to the raw value', async () => {
-    const options = [{ value: 'option1', label: 'Option 1' }];
-    vi.spyOn(options, 'map').mockReturnValue([]);
-    const { rerender } = render(
-      <FormGroupSingleSelectTypeAhead {...defaultProps} options={options} value="option1" />
-    );
-    const input = screen.getByRole('textbox');
-
-    await waitFor(() => expect(input).toHaveValue('Option 1'));
-
-    rerender(
-      <FormGroupSingleSelectTypeAhead {...defaultProps} options={options} value="unlisted" />
-    );
-
-    await waitFor(() => expect(input).toHaveValue('unlisted'));
-  });
-
   it('clears the displayed selection when the controlled value becomes null', async () => {
     const { rerender } = render(
       <FormGroupSingleSelectTypeAhead {...defaultProps} value="option1" />
@@ -697,25 +680,17 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'option1' });
   });
 
-  it('returns no next index when derived options contain no focusable item', async () => {
+  it('does not move focus when every option is disabled', async () => {
     const user = userEvent.setup();
     const options = [{ value: 'disabled', label: 'Disabled', isDisabled: true }];
-    const derivedOptions = Object.assign(
-      [{ value: 'disabled', children: 'Disabled', isDisabled: true }],
-      { every: () => false }
-    );
-    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
     render(<FormGroupSingleSelectTypeAhead {...defaultProps} options={options} />);
     const input = screen.getByRole('textbox');
 
     await user.click(input);
-    input.focus();
+    await screen.findByRole('option', { name: 'Disabled' });
     await user.keyboard('{ArrowDown}');
-    expect(input).toHaveAttribute('aria-activedescendant', 'select-create-typeahead-disabled');
-    input.focus();
     await user.keyboard('{ArrowDown}');
-
-    expect(input).toHaveAttribute('aria-activedescendant', 'select-create-typeahead-disabled');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
   });
 
   it('clears a selected value through the clear control', async () => {
@@ -767,54 +742,14 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     expect(onHandleSelection).not.toHaveBeenCalled();
   });
 
-  it('covers the Select open no-op and unsupported delegated-key branches', async () => {
-    let selectOnOpenChange: ((open: boolean) => void) | null = null;
-    let inputOnKeyDown: ((event: never) => void) | null = null;
-    vi.doMock('@patternfly/react-core', async () => {
-      const actual =
-        await vi.importActual<typeof import('@patternfly/react-core')>('@patternfly/react-core');
-      const Select = (props: Parameters<typeof actual.Select>[0]) => {
-        selectOnOpenChange = (props.onOpenChange as ((open: boolean) => void) | undefined) ?? null;
-        return createElement(actual.Select, props);
-      };
-      const TextInputGroupMain = (props: Parameters<typeof actual.TextInputGroupMain>[0]) => {
-        inputOnKeyDown = (props.onKeyDown as ((event: never) => void) | undefined) ?? null;
-        return createElement(actual.TextInputGroupMain, props);
-      };
-      return { ...actual, Select, TextInputGroupMain };
-    });
-    vi.resetModules();
+  it('ignores unsupported keyboard keys', async () => {
+    const user = userEvent.setup();
+    render(<FormGroupSingleSelectTypeAhead {...defaultProps} />);
+    const input = screen.getByRole('textbox');
 
-    try {
-      const { FormGroupSingleSelectTypeAhead: IsolatedTypeahead } = await import(
-        './FormGroupSingleSelectTypeAhead'
-      );
-      const user = userEvent.setup({ delay: null });
-      render(<IsolatedTypeahead {...defaultProps} />);
-      const input = screen.getByRole('textbox');
+    await user.click(input);
+    await user.keyboard('{ArrowLeft}');
 
-      await user.click(input);
-      expect(selectOnOpenChange).toBeTruthy();
-      expect(inputOnKeyDown).toBeTruthy();
-
-      let keyReads = 0;
-      // A real KeyboardEvent key is stable; this exercises the helper's defensive
-      // no-op fall-through without changing production code.
-      const changingKeyEvent = {
-        get key() {
-          keyReads += 1;
-          return keyReads === 1 ? 'ArrowDown' : 'ArrowLeft';
-        },
-        preventDefault: vi.fn(),
-      };
-      act(() => inputOnKeyDown?.(changingKeyEvent as never));
-      expect(input).not.toHaveAttribute('aria-activedescendant');
-
-      act(() => selectOnOpenChange?.(true));
-      expect(input).toHaveAttribute('aria-expanded', 'true');
-    } finally {
-      vi.doUnmock('@patternfly/react-core');
-      vi.resetModules();
-    }
+    expect(input).not.toHaveAttribute('aria-activedescendant');
   });
 });

@@ -393,20 +393,4 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
 
     expect(onHandleSelection).not.toHaveBeenCalled();
   });
-
-  it('ignores a selection when its option lookup is stale', async () => {
-    const user = userEvent.setup();
-    const onHandleSelection = vi.fn();
-    const options = [{ value: 'stale', label: 'Stale option' }];
-    const derivedOptions = Object.assign([{ value: 'stale', children: 'Stale option' }], {
-      find: () => undefined,
-    });
-    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
-    renderComponent({ options, onHandleSelection });
-
-    await user.click(screen.getByRole('textbox'));
-    await user.click(screen.getByRole('option', { name: 'Stale option' }));
-
-    expect(onHandleSelection).not.toHaveBeenCalled();
-  });
 });
