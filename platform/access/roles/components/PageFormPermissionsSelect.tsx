@@ -10,7 +10,7 @@ import { usePlatformRoleMetadata } from '@ansible/common-ui/access/components/us
 const isAllowedRolePermission = (permission: string): boolean => {
   if (EXCLUDED_ROLE_PERMISSIONS.some((s) => permission === s)) return false;
   return true;
-}
+};
 
 export function PageFormRolePermissionsSelect(props: {
   name: string;
@@ -27,13 +27,13 @@ export function PageFormRolePermissionsSelect(props: {
       options={Object.entries(
         platformRoleMetadata.content_types[props.contentType as PlatformContentTypeEnum]
           ?.permissions || {}
-      ).filter(
-        ([option]) => isAllowedRolePermission(option)
-      ).map(([key, value]) => ({
-        label: value,
-        value: key,
-        group: groupFromRoleType(key, t),
-      }))}
+      )
+        .filter(([option]) => isAllowedRolePermission(option))
+        .map(([key, value]) => ({
+          label: value,
+          value: key,
+          group: groupFromRoleType(key, t),
+        }))}
       placeholder={t('Select permissions')}
       isRequired={props.isRequired}
       isDisabled={props.isDisabled}

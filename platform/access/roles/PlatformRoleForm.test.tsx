@@ -356,7 +356,11 @@ describe('PlatformRoleForm', () => {
       await user.click(await findByRole('button', { name: 'Resource type' }));
       await user.click(getByText('Organization'));
 
-      const permissionsButton = await findByRole('button', { name: 'Permissions' }, { timeout: 30000 });
+      const permissionsButton = await findByRole(
+        'button',
+        { name: 'Permissions' },
+        { timeout: 30000 }
+      );
       await user.click(permissionsButton);
 
       expect(await findByText('View automation dashboard')).toBeInTheDocument();
