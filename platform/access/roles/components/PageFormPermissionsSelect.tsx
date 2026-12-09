@@ -8,7 +8,7 @@ import {
 import { usePlatformRoleMetadata } from '@ansible/common-ui/access/components/usePlatformRoleMetadata';
 
 const isAllowedRolePermission = (permission: string): boolean => {
-  if (EXCLUDED_ROLE_PERMISSIONS.some((s) => permission === s)) return false;
+  if (EXCLUDED_ROLE_PERMISSIONS.includes(permission)) return false;
   return true;
 };
 
