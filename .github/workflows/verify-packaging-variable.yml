@@ -1,0 +1,25 @@
+name: Verify packaging variable artifact
+
+on:
+  push:
+    branches:
+      - codex/verify-packaging-variable-4036
+
+permissions:
+  contents: read
+
+jobs:
+  verify-image:
+    name: Verify candidate image workflow
+    uses: ansible/ansible-ui/.github/workflows/image.yml@3bc018ad98954a7935635964bfba0c626895b2f0
+    with:
+      build-directory: platform
+      build-script: build
+      docker-context: platform
+      docker-file: _packaging/docker/platform/Dockerfile
+      docker-target: platform-ui
+      docker-image: platform-ui
+      docker-publish: false
+      upload-artifact: true
+    secrets:
+      ANSIBLE_CICD_BOT_ORG_RW_TOKEN_PRIVATE_KEY: ${{ secrets.ANSIBLE_CICD_BOT_ORG_RW_TOKEN_PRIVATE_KEY }}
