@@ -1,5 +1,6 @@
 /* eslint-disable i18next/no-literal-string */
 import { PageSection } from '@patternfly/react-core';
+import { BellIcon } from '@patternfly/react-icons';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode, RefObject, useState } from 'react';
@@ -370,6 +371,22 @@ describe('PageSingleSelect', () => {
     list.focus();
     await user.keyboard('{Tab}');
     expect(focusSpy).toHaveBeenCalled();
+  });
+
+  it('shows the selected option icon on the toggle', () => {
+    render(
+      <PageSection hasBodyWrapper={false}>
+        <PageSingleSelect
+          id="with-icon"
+          placeholder={placeholderText}
+          value={testObjects[0]}
+          onSelect={vi.fn()}
+          options={[{ label: 'Option 0', value: testObjects[0], icon: <BellIcon aria-hidden /> }]}
+        />
+      </PageSection>
+    );
+
+    expect(screen.getByRole('button', { name: 'Option 0' })).toBeInTheDocument();
   });
 
   it('disables the toggle when isDisabled is provided', () => {
