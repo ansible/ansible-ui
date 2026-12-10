@@ -9,6 +9,7 @@ import { navigateTo } from '../commands/navigateTo';
 import { expectJobOutputSuccess } from '../commands/jobOutputStatus';
 import { waitForJobStatus } from '../commands/waitForJobStatus';
 import { waitForResourceCopyResponse } from './copyResourceName';
+import { Project } from './project';
 
 export interface CreateJobTemplateOptions {
   name?: string;
@@ -232,6 +233,9 @@ export const JobTemplate = {
         await selectTypeaheadOption(page, inventoryName);
       }
       const projectName = options.projectName ?? 'Demo Project';
+      if (options.projectName) {
+        await Project.api.waitForPlaybook(page, projectName);
+      }
       await page.locator('#project-select').click();
       await page.getByRole('textbox', { name: 'Search input' }).fill(projectName);
       await page.getByRole('option', { name: projectName }).click();
