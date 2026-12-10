@@ -1,5 +1,6 @@
 /* eslint-disable i18next/no-literal-string */
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { FormProvider, useForm } from 'react-hook-form';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -11,7 +12,14 @@ import { PageFormCredentialSelect } from './PageFormCredentialSelect';
 const credentialsResponse = {
   count: 1,
   results: [
-    { id: 1, name: 'Test Credential', summary_fields: { credential_type: { name: 'Machine' } } },
+    {
+      id: 1,
+      name: 'Test Credential',
+      summary_fields: {
+        credential_type: { name: 'Machine' },
+        organization: { name: 'OrgA' },
+      },
+    },
   ],
   next: null,
   previous: null,
@@ -77,6 +85,25 @@ describe('PageFormCredentialSelect', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Select credential')).toBeInTheDocument();
+    });
+  });
+
+  it('shows organization in single-select options using the shared pipe format', async () => {
+    const user = userEvent.setup();
+    render(
+      <TestWrapper>
+        <PageFormCredentialSelect name="credential" />
+      </TestWrapper>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('credential')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByTestId('credential'));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Test Credential | Machine | OrgA').length).toBeGreaterThan(0);
     });
   });
 });

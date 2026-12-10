@@ -3,6 +3,7 @@ import { FieldPath, FieldValues } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { QueryParams } from '@ansible/ansible-ui-framework';
 import { awxAPI } from '../../../common/api/awx-utils';
+import { formatCredentialLabel } from '../../../common/formatAwxResourceLabel';
 import { Credential } from '../../../interfaces/Credential';
 import { PageFormSingleSelectAwxResource } from '../../../common/PageFormSingleSelectAwxResource';
 import { useCredentialsColumns } from '../hooks/useCredentialsColumns';
@@ -56,13 +57,7 @@ export function PageFormCredentialSelect<
         currentCredential.id === selectCredential.id
       }
       validate={validateCredentials}
-      formatLabel={(credential: Credential) => {
-        const orgName = credential.summary_fields.organization?.name;
-        const typeName = credential.summary_fields.credential_type.name;
-        return orgName
-          ? `${credential.name} | ${typeName} | ${orgName}`
-          : `${credential.name} | ${typeName}`;
-      }}
+      formatLabel={formatCredentialLabel}
       disableClearChips={false}
       disableClearSelection={false}
     />
@@ -82,6 +77,7 @@ export function PageFormCredentialSelect<
       toolbarFilters={credentialFilters}
       queryParams={props.queryParams}
       additionalControls={props.additionalControls}
+      formatLabel={formatCredentialLabel}
     />
   );
 }

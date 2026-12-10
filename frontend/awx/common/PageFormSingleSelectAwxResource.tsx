@@ -11,11 +11,14 @@ import {
   PageAsyncSelectOptionsFn,
 } from '@ansible/ansible-ui-framework/PageInputs/PageAsyncSelectOptions';
 import { useID } from '@ansible/ansible-ui-framework/hooks/useID';
-import { AsyncQueryLabel } from '@ansible/common-ui/AsyncQueryLabel';
+import { RequestError } from '@ansible/common-ui/crud/RequestError';
 import { requestGet } from '@ansible/common-ui/crud/Data';
-import { useCallback, useMemo } from 'react';
+import { useGetItem } from '@ansible/common-ui/crud/useGet';
+import { Spinner } from '@patternfly/react-core';
+import { ReactNode, useCallback, useMemo } from 'react';
 import { FieldPath, FieldValues, PathValue, useFormContext, useWatch } from 'react-hook-form';
 import { AwxItemsResponse } from './AwxItemsResponse';
+import { AwxResourceWithOrganization, formatAwxResourceLabel } from './formatAwxResourceLabel';
 import { useAwxView } from './useAwxView';
 import { AllResources } from '../resources/templates/WorkflowVisualizer/types';
 
@@ -24,7 +27,7 @@ type ResourceType = {
 };
 
 export function PageFormSingleSelectAwxResource<
-  Resource extends { id: number; name: string; description?: string | null },
+  Resource extends AwxResourceWithOrganization,
   FormData extends FieldValues = FieldValues,
   Name extends FieldPath<FormData> = FieldPath<FormData>,
   Value extends number = PathValue<FormData, Name>,
@@ -49,9 +52,11 @@ export function PageFormSingleSelectAwxResource<
     summaryFieldsPath?: string;
     noResultsMessage?: React.ReactNode;
     enableBrowse?: boolean;
+    formatLabel?: (item: Resource) => string;
   }>
 ) {
   const id = useID(props);
+  const formatLabel = props.formatLabel ?? formatAwxResourceLabel;
   const resourceObject = useWatch<ResourceType, 'resource'>({
     name: 'resource',
   });
@@ -85,16 +90,11 @@ export function PageFormSingleSelectAwxResource<
         return {
           remaining: response.count - response.results.length,
           options:
-            response.results?.map((resource) => {
-              const orgName = (
-                resource as { summary_fields?: { organization?: { name?: string } } }
-              ).summary_fields?.organization?.name;
-              return {
-                label: orgName ? `${resource.name} (${orgName})` : resource.name,
-                value: resource.id as PathValue<FormData, Name>,
-                description: resource.description,
-              };
-            }) ?? [],
+            response.results?.map((resource) => ({
+              label: formatLabel(resource),
+              value: resource.id as PathValue<FormData, Name>,
+              description: resource.description,
+            })) ?? [],
           next: response.results[response.results.length - 1]?.name,
         };
       } catch (error) {
@@ -108,7 +108,7 @@ export function PageFormSingleSelectAwxResource<
         throw error;
       }
     },
-    [props.url, props.queryParams]
+    [props.url, props.queryParams, formatLabel]
   );
 
   const [_, setDialog] = usePageDialog();
@@ -140,19 +140,20 @@ export function PageFormSingleSelectAwxResource<
     ]
   );
 
+  const fallbackName = (
+    resourceObject?.summary_fields as Record<string, { name: string }> | undefined
+  )?.[props.summaryFieldsPath ?? '']?.name;
+
   const queryLabel = useCallback(
-    (value: Value) => (
-      <AsyncQueryLabel
+    (selectedValue: Value) => (
+      <AsyncFormattedAwxResourceLabel<Resource>
         url={props.url.split('?')[0]}
-        id={value as unknown as number}
-        resourceName={
-          (resourceObject?.summary_fields as Record<string, { name: string }>)?.[
-            props.summaryFieldsPath ?? ''
-          ]?.name
-        }
+        id={selectedValue as unknown as number}
+        formatLabel={formatLabel}
+        resourceName={fallbackName}
       />
     ),
-    [props.summaryFieldsPath, props.url, resourceObject?.summary_fields]
+    [formatLabel, fallbackName, props.url]
   );
 
   return (
@@ -183,7 +184,40 @@ export function PageFormSingleSelectAwxResource<
   );
 }
 
-function SelectResource<Resource extends { id: number; name: string; description?: string | null }>(
+function AsyncFormattedAwxResourceLabel<Resource extends AwxResourceWithOrganization>(props: {
+  url: string;
+  id: number | undefined;
+  formatLabel: (resource: Resource) => string;
+  resourceName?: string;
+}): ReactNode {
+  const { data, isLoading, error } = useGetItem<Resource>(props.url, props.id, {
+    refreshInterval: 0,
+  });
+
+  if (props.id === undefined) return null;
+  if (isLoading) return <Spinner size="md" />;
+
+  if (error) {
+    if (error.name === 'RequestError') {
+      const requestError = error as RequestError;
+      if (requestError.statusCode === 404) {
+        return props.id.toString();
+      }
+      if (requestError.statusCode === 403) {
+        return props.resourceName;
+      }
+      return error.message;
+    }
+  }
+
+  if (!data) {
+    return props.id.toString();
+  }
+
+  return props.formatLabel(data);
+}
+
+function SelectResource<Resource extends AwxResourceWithOrganization>(
   props: Readonly<{
     title: string;
     url: string;
