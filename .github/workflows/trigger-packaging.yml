@@ -1,9 +1,9 @@
-# When packaging repo secrets are set, sends repository_dispatch to the repo.
+# When App dispatch is enabled, sends repository_dispatch to the packaging repo.
 #
 # Uses actions/github-script (GitHub-maintained) → REST API:
 # https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event
 #
-# Repository secret:
+# Repository variable:
 #   PACKAGING_GITHUB_REPOSITORY — packaging repository slug (owner/name)
 #
 # Uses the existing Ansible CICD App ID variable and private-key secret. The App
@@ -24,11 +24,11 @@ jobs:
   dispatch:
     runs-on: ubuntu-latest
     steps:
-      # Secrets cannot be used in step `if:`, so gate via env + output (no secret values written to logs).
+      # Validate the target before enabling the App dispatch steps.
       - name: Check packaging dispatch configuration
         id: gate
         env:
-          PACKAGING_REPO: ${{ secrets.PACKAGING_GITHUB_REPOSITORY }}
+          PACKAGING_REPO: ${{ vars.PACKAGING_GITHUB_REPOSITORY }}
           USE_GITHUB_APP: ${{ vars.PACKAGING_DISPATCH_USE_GITHUB_APP }}
         run: |
           if [ "$USE_GITHUB_APP" != "true" ]; then
@@ -45,7 +45,7 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         id: packaging
         env:
-          PACKAGING_REPO: ${{ secrets.PACKAGING_GITHUB_REPOSITORY }}
+          PACKAGING_REPO: ${{ vars.PACKAGING_GITHUB_REPOSITORY }}
         run: |
           if [[ ! "$PACKAGING_REPO" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]; then
             echo "::error::PACKAGING_GITHUB_REPOSITORY must be owner/repo"
@@ -53,7 +53,6 @@ jobs:
           fi
           owner="${PACKAGING_REPO%/*}"
           repo="${PACKAGING_REPO#*/}"
-          printf '::add-mask::%s\n' "$owner" "$repo"
           printf 'owner=%s\nrepo=%s\n' "$owner" "$repo" >> "$GITHUB_OUTPUT"
 
       - name: Verify packaging token scope
@@ -91,7 +90,7 @@ jobs:
       - uses: actions/github-script@v7
         if: steps.gate.outputs.enabled == 'true'
         env:
-          PACKAGING_REPO: ${{ secrets.PACKAGING_GITHUB_REPOSITORY }}
+          PACKAGING_REPO: ${{ vars.PACKAGING_GITHUB_REPOSITORY }}
         with:
           github-token: ${{ steps.packaging_app.outputs.token }}
           script: |
