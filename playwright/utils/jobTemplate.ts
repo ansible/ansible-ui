@@ -212,7 +212,7 @@ export const JobTemplate = {
       await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible({
         timeout: 5000,
       });
-      await expect(page.getByRole('button', { name: 'dropdown toggle', exact: true })).toBeVisible({
+      await expect(page.getByRole('button', { name: 'Create template', exact: true })).toBeVisible({
         timeout: 5000,
       });
       await page.getByText('Create template', { exact: true }).click();
@@ -236,7 +236,7 @@ export const JobTemplate = {
       await page.getByRole('textbox', { name: 'Search input' }).fill(projectName);
       await page.getByRole('option', { name: projectName }).click();
       await expect(page.getByPlaceholder('Add a project, then select a')).toBeVisible();
-      await page.getByPlaceholder('Add a project, then select a').click();
+      await page.getByRole('button', { name: 'Typeahead menu toggle', exact: true }).click();
       await page.getByPlaceholder('Add a project, then select a').fill('hello');
       await expect(page.getByRole('option', { name: 'hello_world.yml' })).toBeVisible();
       await page.getByRole('option', { name: 'hello_world.yml' }).click();
@@ -260,8 +260,6 @@ export const JobTemplate = {
       if (options.jobTagsPrompt) {
         await page.locator('#ask_tags_on_launch').check();
       }
-      await page.getByRole('combobox', { name: 'Type to filter' }).click();
-      await page.getByRole('option', { name: 'hello_world.yml' }).click();
       await expect(page.getByPlaceholder('Add a project, then select a')).toHaveValue(
         /hello_world\.yml$/
       );

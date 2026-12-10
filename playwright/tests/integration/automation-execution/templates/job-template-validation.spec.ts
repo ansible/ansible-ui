@@ -24,7 +24,7 @@ test.describe('Job Template Form - Validation', () => {
       const machineCredential2 = await Credential.ui.create(page, { credentialType: 'Machine' });
 
       await navigateTo(page, 'Automation Execution', 'Templates');
-      await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+      await page.getByRole('button', { name: 'Create template', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create job template' }).click();
 
       await page.getByPlaceholder('Enter job template name').fill('Test Job Template');
@@ -82,7 +82,7 @@ test.describe('Job Template Form - Validation', () => {
       });
 
       await navigateTo(page, 'Automation Execution', 'Templates');
-      await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+      await page.getByRole('button', { name: 'Create template', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create job template' }).click();
 
       await page.getByPlaceholder('Enter job template name').fill('Test Job Template');
@@ -143,7 +143,7 @@ test.describe('Job Template Form - Validation', () => {
       test.setTimeout(60 * 1000);
 
       await navigateTo(page, 'Automation Execution', 'Templates');
-      await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+      await page.getByRole('button', { name: 'Create template', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create job template' }).click();
 
       await expect(page.getByRole('heading', { name: 'Create Job Template' })).toBeVisible();

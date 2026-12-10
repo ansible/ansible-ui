@@ -18,7 +18,7 @@ test.describe('Smart Inventory', () => {
       const smartInvName = createE2EName('smart-inventory');
 
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create smart inventory' }).click();
 
       await page.getByPlaceholder('Enter inventory name').fill(smartInvName);
