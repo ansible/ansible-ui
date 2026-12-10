@@ -1,3 +1,4 @@
+import ansible from '@ansible/eslint-plugin';
 import eslint from '@eslint/js';
 import i18next from 'eslint-plugin-i18next';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
@@ -35,6 +36,7 @@ export default [
   react.configs.flat.recommended,
   ...reactHooks.configs['flat/recommended'],
   i18next.configs['flat/recommended'],
+  ...ansible.configs.recommended,
   {
     files,
     languageOptions: {

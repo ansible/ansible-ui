@@ -107,6 +107,57 @@ export interface PageMultiSelectProps<ValueT> {
   disableMaxDropdownWidth?: boolean;
 }
 
+function PageMultiSelectToggle(props: {
+  toggleRef: Ref<MenuToggleElement>;
+  id?: string;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  isDisabled?: string;
+  icon?: ReactNode;
+  badge: ReactNode;
+  toggleLabels: ReactNode;
+  searchRef: React.RefObject<HTMLInputElement | null>;
+}) {
+  const { toggleRef, id, open, setOpen, isDisabled, icon, badge, toggleLabels, searchRef } = props;
+
+  return (
+    <Tooltip content={isDisabled} trigger={isDisabled ? undefined : 'manual'}>
+      <MenuToggle
+        id={id}
+        ref={toggleRef}
+        onClick={() => setOpen(!open)}
+        isExpanded={open}
+        badge={badge}
+        onKeyDown={(event) => {
+          switch (event.key) {
+            case 'Tab':
+            case 'Enter':
+            case 'Shift':
+              break;
+            default:
+              setOpen(true);
+              setTimeout(() => {
+                if (searchRef.current) {
+                  searchRef.current.focus();
+                  searchRef.current.value = event.key;
+                }
+              }, 1);
+              break;
+          }
+        }}
+        data-cy={id}
+        data-testid={id}
+        icon={icon}
+        isDisabled={!!isDisabled}
+        isFullWidth
+        style={{ paddingTop: 2, paddingBottom: 4, minHeight: 36 }}
+      >
+        {toggleLabels}
+      </MenuToggle>
+    </Tooltip>
+  );
+}
+
 /**
  * Select dropdown component for multiple selection of options.
  *
@@ -225,45 +276,6 @@ export function PageMultiSelect<
     );
   };
 
-  const Toggle = (toggleRef: Ref<MenuToggleElement>) => {
-    return (
-      <Tooltip content={props.isDisabled} trigger={props.isDisabled ? undefined : 'manual'}>
-        <MenuToggle
-          id={id}
-          ref={toggleRef}
-          onClick={() => setOpen(!open)}
-          isExpanded={open}
-          badge={getBadgeCount(selectedOptions)}
-          onKeyDown={(event) => {
-            switch (event.key) {
-              case 'Tab':
-              case 'Enter':
-              case 'Shift':
-                break;
-              default:
-                setOpen(true);
-                setTimeout(() => {
-                  if (searchRef.current) {
-                    searchRef.current.focus();
-                    searchRef.current.value = event.key;
-                  }
-                }, 1);
-                break;
-            }
-          }}
-          data-cy={id}
-          data-testid={id}
-          icon={icon}
-          isDisabled={!!props.isDisabled}
-          isFullWidth
-          style={{ paddingTop: 2, paddingBottom: 4, minHeight: 36 }}
-        >
-          {getToggleLabels()}
-        </MenuToggle>
-      </Tooltip>
-    );
-  };
-
   const selected = useMemo(() => selectedOptions.map((option) => option.label), [selectedOptions]);
 
   const onSelectHandler = useCallback(
@@ -304,6 +316,20 @@ export function PageMultiSelect<
     }
   }, [open, setSearchValue]);
 
+  const toggle = (toggleRef: Ref<MenuToggleElement>) => (
+    <PageMultiSelectToggle
+      toggleRef={toggleRef}
+      id={id}
+      open={open}
+      setOpen={setOpen}
+      isDisabled={props.isDisabled}
+      icon={icon}
+      badge={getBadgeCount(selectedOptions)}
+      toggleLabels={getToggleLabels()}
+      searchRef={searchRef}
+    />
+  );
+
   const visibleOptions = useMemo(() => {
     const newOptions = options.filter((option) => {
       if (searchValue === '') return true;
@@ -335,7 +361,7 @@ export function PageMultiSelect<
       onSelect={onSelectHandler}
       isOpen={open}
       onOpenChange={setOpen}
-      toggle={Toggle}
+      toggle={toggle}
       popperProps={{
         appendTo: () => document.body,
         preventOverflow: true,

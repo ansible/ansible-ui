@@ -35,18 +35,18 @@ const Panel = styled(PFPanel)`
   z-index: 1;
 `;
 
+function LegendDescription(props: { label: string; icon: ReactElement }) {
+  const { label, icon } = props;
+  return (
+    <div>
+      <span style={{ marginRight: '10px' }}>{icon}</span>
+      <span>{label}</span>
+    </div>
+  );
+}
+
 export const Legend = () => {
   const { t } = useTranslation();
-
-  const LegendDescription = (props: { label: string; icon: ReactElement }) => {
-    const { label, icon } = props;
-    return (
-      <div>
-        <span style={{ marginRight: '10px' }}>{icon}</span>
-        <span>{label}</span>
-      </div>
-    );
-  };
 
   return (
     <Panel
