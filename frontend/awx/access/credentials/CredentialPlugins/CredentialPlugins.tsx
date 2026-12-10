@@ -31,6 +31,85 @@ export interface CredentialsRetainInput {
   metadata: Record<string, unknown>;
 }
 
+function CredentialSubForm() {
+  const { t } = useTranslation();
+  const watchedCredentialTypeId = useWatch<{ source_credential: number }>({
+    name: 'source_credential',
+  });
+
+  const { data: credentialData } = useGetItem<Credential>(
+    awxAPI`/credentials/`,
+    watchedCredentialTypeId
+  );
+
+  const { data: credentialType } = useGetItem<CredentialType>(
+    awxAPI`/credential_types/`,
+    credentialData?.summary_fields?.credential_type?.id
+  );
+
+  const metadataFieldMetadataMap = buildFieldMetadataMap(credentialType?.inputs?.metadata);
+
+  return credentialType?.inputs?.metadata ? (
+    <PageFormFieldMetadataProvider fields={metadataFieldMetadataMap} merge>
+      <PageFormSection title={t('Metadata')}>
+        {credentialType?.inputs?.metadata.map((input) => {
+          if ('choices' in input && input.choices) {
+            return (
+              <PageFormSingleSelect
+                defaultValue={input?.default}
+                name={input.id}
+                key={input.id}
+                label={input.label}
+                placeholder={input.label}
+                labelHelp={input.help_text}
+                options={
+                  input.choices
+                    ? input.choices?.map((choice) => ({ label: choice, value: choice }))
+                    : []
+                }
+                isRequired={credentialType.inputs.required.includes(input.id)}
+              />
+            );
+          }
+          if (!input.multiline) {
+            return (
+              <PageFormTextInput
+                name={input.id}
+                key={input.id}
+                label={input.label}
+                type={'text'}
+                labelHelp={input.help_text}
+                isRequired={credentialType.inputs.required.includes(input.id)}
+              />
+            );
+          }
+          if (input.multiline) {
+            return (
+              <PageFormTextArea
+                name={input.id}
+                key={input.id}
+                label={input.label}
+                labelHelp={input.help_text}
+                isRequired={credentialType.inputs.required.includes(input.id)}
+              />
+            );
+          }
+        })}
+
+        {isOidcCredential(credentialType?.namespace) && (
+          <PageFormJobTemplateSelect
+            key="job_template_id"
+            name="job_template_id"
+            id="job-template-select"
+            label={t('Controller Job Template')}
+            isRequired
+          />
+        )}
+      </PageFormSection>
+    </PageFormFieldMetadataProvider>
+  ) : null;
+}
+
 export function CredentialPlugins({
   onCancel,
   handleSubmit,
@@ -44,85 +123,6 @@ export function CredentialPlugins({
 }) {
   const { t } = useTranslation();
 
-  const CredentialSubForm = () => {
-    const watchedCredentialTypeId = useWatch<{ source_credential: number }>({
-      name: 'source_credential',
-    });
-
-    // Fetch credential data
-    const { data: credentialData } = useGetItem<Credential>(
-      awxAPI`/credentials/`,
-      watchedCredentialTypeId
-    );
-
-    // Fetch credential type data
-    const { data: credentialType } = useGetItem<CredentialType>(
-      awxAPI`/credential_types/`,
-      credentialData?.summary_fields?.credential_type?.id
-    );
-
-    const metadataFieldMetadataMap = buildFieldMetadataMap(credentialType?.inputs?.metadata);
-
-    return credentialType?.inputs?.metadata ? (
-      <PageFormFieldMetadataProvider fields={metadataFieldMetadataMap} merge>
-        <PageFormSection title={t('Metadata')}>
-          {credentialType?.inputs?.metadata.map((input) => {
-            if ('choices' in input && input.choices) {
-              return (
-                <PageFormSingleSelect
-                  defaultValue={input?.default}
-                  name={input.id}
-                  key={input.id}
-                  label={input.label}
-                  placeholder={input.label}
-                  labelHelp={input.help_text}
-                  options={
-                    input.choices
-                      ? input.choices?.map((choice) => ({ label: choice, value: choice }))
-                      : []
-                  }
-                  isRequired={credentialType.inputs.required.includes(input.id)}
-                />
-              );
-            }
-            if (!input.multiline) {
-              return (
-                <PageFormTextInput
-                  name={input.id}
-                  key={input.id}
-                  label={input.label}
-                  type={'text'}
-                  labelHelp={input.help_text}
-                  isRequired={credentialType.inputs.required.includes(input.id)}
-                />
-              );
-            }
-            if (input.multiline) {
-              return (
-                <PageFormTextArea
-                  name={input.id}
-                  key={input.id}
-                  label={input.label}
-                  labelHelp={input.help_text}
-                  isRequired={credentialType.inputs.required.includes(input.id)}
-                />
-              );
-            }
-          })}
-
-          {isOidcCredential(credentialType?.namespace) && (
-            <PageFormJobTemplateSelect
-              key="job_template_id"
-              name="job_template_id"
-              id="job-template-select"
-              label={t('Controller Job Template')}
-              isRequired
-            />
-          )}
-        </PageFormSection>
-      </PageFormFieldMetadataProvider>
-    ) : null;
-  };
   return (
     <PageLayout>
       <PageHeader title={t('Secret Management System')} />

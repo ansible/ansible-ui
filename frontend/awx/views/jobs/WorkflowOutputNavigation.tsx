@@ -31,6 +31,29 @@ function getWorkflowNodeLabel(node: WorkflowJobNode): string {
   );
 }
 
+function WorkflowOutputNavigationToggle(props: {
+  toggleRef: React.Ref<MenuToggleElement>;
+  isOpen: boolean;
+  onToggleClick: () => void;
+  toggleLabel: string;
+}) {
+  const { toggleRef, isOpen, onToggleClick, toggleLabel } = props;
+  return (
+    <MenuToggle
+      ref={toggleRef}
+      onClick={onToggleClick}
+      isExpanded={isOpen}
+      style={
+        {
+          width: '180px',
+        } as React.CSSProperties
+      }
+    >
+      {toggleLabel}
+    </MenuToggle>
+  );
+}
+
 export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
@@ -84,20 +107,7 @@ export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
     }
   };
 
-  const Toggle = (toggleRef: React.Ref<MenuToggleElement>) => (
-    <MenuToggle
-      ref={toggleRef}
-      onClick={onToggleClick}
-      isExpanded={isOpen}
-      style={
-        {
-          width: '180px',
-        } as React.CSSProperties
-      }
-    >
-      {t(`Workflow Job 1/{{totalResults}}`, { totalResults })}
-    </MenuToggle>
-  );
+  const toggleLabel = t(`Workflow Job 1/{{totalResults}}`, { totalResults });
 
   return (
     <Select
@@ -106,7 +116,14 @@ export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
       selected={selected}
       onSelect={onSelect}
       onOpenChange={(isOpen) => setIsOpen(isOpen)}
-      toggle={Toggle}
+      toggle={(toggleRef) => (
+        <WorkflowOutputNavigationToggle
+          toggleRef={toggleRef}
+          isOpen={isOpen}
+          onToggleClick={onToggleClick}
+          toggleLabel={toggleLabel}
+        />
+      )}
       shouldFocusToggleOnSelect
     >
       <SelectGroup

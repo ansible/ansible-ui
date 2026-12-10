@@ -6,18 +6,61 @@ import { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAwxActiveUser } from '../../common/useAwxActiveUser';
 
+interface ErrorTextsType {
+  title: string;
+  description: string;
+  button?: ReactElement;
+}
+
+function AnalyticsReportsErrorState(props: {
+  error: string;
+  errorTexts: Record<string, ErrorTextsType>;
+}) {
+  const { error, errorTexts } = props;
+  if (error && errorTexts[error]) {
+    return (
+      <EmptyStateCustom
+        title={errorTexts[error]?.title}
+        description={errorTexts[error]?.description}
+        icon={KeyIcon}
+        button={errorTexts[error]?.button}
+      />
+    );
+  }
+  return <EmptyStateError />;
+}
+
+function AnalyticsReportsDisabledState(props: { isSuperuser: boolean }) {
+  const { t } = useTranslation();
+  const { isSuperuser } = props;
+
+  return (
+    <>
+      <EmptyStateCustom
+        title={t('Automation Analytics is currently not enabled to send data.')}
+        description={
+          isSuperuser
+            ? t('Please click the button below to visit the settings page to set your credentials.')
+            : t("Please contact your organization's administrator to add credentials.")
+        }
+        icon={MonitoringIcon}
+        button={
+          isSuperuser ? <Button onClick={() => null}>{t('Go to settings')}</Button> : undefined
+        }
+        footNote={t(
+          'Gain insights into your deployments through visual dashboards and organization statistics, calculate your return on investment, explore automation processes details.'
+        )}
+      />
+    </>
+  );
+}
+
 export function AnalyticsErrorState(props: { error?: string }) {
   const { t } = useTranslation();
   const { activeAwxUser } = useAwxActiveUser();
   const { error } = props;
 
-  interface errorTextsType {
-    title: string;
-    description: string;
-    button?: ReactElement;
-  }
-
-  const errorTexts: Record<string, errorTextsType> = {
+  const errorTexts: Record<string, ErrorTextsType> = {
     'analytics-upload-not-enabled': {
       title: t('Missing Gather data for Automation Analytics.'),
       description: t(
@@ -60,49 +103,9 @@ export function AnalyticsErrorState(props: { error?: string }) {
     },
   };
 
-  function ErrorState(propsState: { error: string }) {
-    const { error: errorState } = propsState;
-    if (errorState && errorTexts[errorState]) {
-      return (
-        <EmptyStateCustom
-          title={errorTexts[errorState]?.title}
-          description={errorTexts[errorState]?.description}
-          icon={KeyIcon}
-          button={errorTexts[errorState]?.button}
-        />
-      );
-    }
-    return <EmptyStateError />;
-  }
-  function DisabledState() {
-    return (
-      <>
-        <EmptyStateCustom
-          title={t('Automation Analytics is currently not enabled to send data.')}
-          description={
-            activeAwxUser?.is_superuser
-              ? t(
-                  'Please click the button below to visit the settings page to set your credentials.'
-                )
-              : t("Please contact your organization's administrator to add credentials.")
-          }
-          icon={MonitoringIcon}
-          button={
-            activeAwxUser?.is_superuser ? (
-              <Button onClick={() => null}>{t('Go to settings')}</Button>
-            ) : undefined
-          }
-          footNote={t(
-            'Gain insights into your deployments through visual dashboards and organization statistics, calculate your return on investment, explore automation processes details.'
-          )}
-        />
-      </>
-    );
-  }
-
   return (activeAwxUser?.is_superuser || activeAwxUser?.is_system_auditor) && !!error ? (
-    <ErrorState error={error} />
+    <AnalyticsReportsErrorState error={error} errorTexts={errorTexts} />
   ) : (
-    <DisabledState />
+    <AnalyticsReportsDisabledState isSuperuser={!!activeAwxUser?.is_superuser} />
   );
 }
