@@ -228,7 +228,6 @@ describe('review step validate', () => {
   });
 });
 
-
 describe('details step validate', () => {
   let validate: ((formData: object, wizardData: object) => Promise<void> | void) | undefined;
   beforeEach(() => {
@@ -241,6 +240,20 @@ describe('details step validate', () => {
     expect(() =>
       validate!({ startDateTime: { date: '2024-01-01', time: '3:15' } } as object, {})
     ).toThrow(RequestError);
+  });
+
+  it('uses a valid 12-hour example when rejecting 24-hour input', () => {
+    let message = '';
+    expect(() => {
+      try {
+        void validate!({ startDateTime: { date: '2024-01-01', time: '22:00' } } as object, {});
+      } catch (error) {
+        message = ((error as RequestError).json as { __all__: string[] }).__all__[0];
+        throw error;
+      }
+    }).toThrow(RequestError);
+    expect(message).toMatch(/3:15 PM/);
+    expect(message).not.toMatch(/22:00 AM/);
   });
 
   it('does not throw when AM/PM is present', () => {

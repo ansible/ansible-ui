@@ -1,6 +1,5 @@
 import { postRequest } from '@ansible/common-ui/crud/Data';
 import { RequestError } from '@ansible/common-ui/crud/RequestError';
-import { DateTime } from 'luxon';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { awxAPI } from '../../../common/api/awx-utils';
@@ -10,6 +9,7 @@ import { shouldHideOtherStep } from '../../../resources/templates/WorkflowVisual
 import { NodePromptsStep as PromptsStep } from '../../../resources/templates/WorkflowVisualizer/wizard/NodePromptsStep';
 import { RuleFields, ScheduleFormWizard } from '../types';
 import { ensureUntilZSuffix } from './ruleHelpers';
+import { useGet24HourTime } from './useGet24HourTime';
 import { ExceptionsStep } from '../wizard/ExceptionsStep';
 import { RulesStep } from '../wizard/RulesStep';
 import { ScheduleReviewStep } from '../wizard/ScheduleReviewStep';
@@ -18,6 +18,7 @@ import { useSetRRuleItemToRuleSet } from './useSetRRuleItemToRuleSet';
 
 export function useScheduleSteps() {
   const { t } = useTranslation();
+  const get24HourTime = useGet24HourTime();
   const getRuleSet = useSetRRuleItemToRuleSet();
   return useCallback(
     (resourceEndPoint?: string, isTopLevelSchedule?: boolean) => [
@@ -32,15 +33,11 @@ export function useScheduleSteps() {
         ),
         validate: (formData: Partial<ScheduleFormWizard>) => {
           const time = formData.startDateTime?.time?.trim() ?? '';
-          if (!DateTime.fromFormat(time, 'h:mm a').isValid) {
-            const exampleTime = time || '3:15';
+          try {
+            get24HourTime(time);
+          } catch (error) {
             throw new RequestError('', '', 400, '', {
-              __all__: [
-                t(
-                  'Start time must include AM or PM (for example, {{example}}).',
-                  { example: `${exampleTime} AM or ${exampleTime} PM` }
-                ),
-              ],
+              __all__: [error instanceof Error ? error.message : t('Start time is invalid.')],
             });
           }
         },
@@ -130,6 +127,6 @@ export function useScheduleSteps() {
         },
       },
     ],
-    [getRuleSet, t]
+    [get24HourTime, getRuleSet, t]
   );
 }
