@@ -8,7 +8,7 @@ import {
   SelectOption,
 } from '@patternfly/react-core';
 import { CheckCircleIcon, ExclamationCircleIcon } from '@patternfly/react-icons';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { stringIsUUID } from '../../common/util/strings';
@@ -31,12 +31,14 @@ function getWorkflowNodeLabel(node: WorkflowJobNode): string {
   );
 }
 
-function WorkflowOutputNavigationToggle(props: {
+interface WorkflowOutputNavigationToggleProps {
   toggleRef: React.Ref<MenuToggleElement>;
   isOpen: boolean;
   onToggleClick: () => void;
   toggleLabel: string;
-}) {
+}
+
+function WorkflowOutputNavigationToggle(props: WorkflowOutputNavigationToggleProps) {
   const { toggleRef, isOpen, onToggleClick, toggleLabel } = props;
   return (
     <MenuToggle
@@ -52,6 +54,13 @@ function WorkflowOutputNavigationToggle(props: {
       {toggleLabel}
     </MenuToggle>
   );
+}
+
+function renderWorkflowOutputNavigationToggle(
+  toggleRef: React.Ref<MenuToggleElement>,
+  toggleProps: Omit<WorkflowOutputNavigationToggleProps, 'toggleRef'>
+) {
+  return <WorkflowOutputNavigationToggle toggleRef={toggleRef} {...toggleProps} />;
 }
 
 export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
@@ -79,9 +88,9 @@ export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
     [statuses]
   );
 
-  const onToggleClick = () => {
-    setIsOpen(!isOpen);
-  };
+  const onToggleClick = useCallback(() => {
+    setIsOpen((open) => !open);
+  }, []);
 
   const onSelect = (event: React.MouseEvent | undefined, v: string | number | undefined) => {
     if (typeof v === 'undefined') return;
@@ -109,6 +118,21 @@ export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
 
   const toggleLabel = t(`Workflow Job 1/{{totalResults}}`, { totalResults });
 
+  const toggleProps = useMemo(
+    () => ({
+      isOpen,
+      onToggleClick,
+      toggleLabel,
+    }),
+    [isOpen, onToggleClick, toggleLabel]
+  );
+
+  const toggle = useMemo(
+    () => (toggleRef: React.Ref<MenuToggleElement>) =>
+      renderWorkflowOutputNavigationToggle(toggleRef, toggleProps),
+    [toggleProps]
+  );
+
   return (
     <Select
       id="select-workflow-navigation"
@@ -116,14 +140,7 @@ export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
       selected={selected}
       onSelect={onSelect}
       onOpenChange={(isOpen) => setIsOpen(isOpen)}
-      toggle={(toggleRef) => (
-        <WorkflowOutputNavigationToggle
-          toggleRef={toggleRef}
-          isOpen={isOpen}
-          onToggleClick={onToggleClick}
-          toggleLabel={toggleLabel}
-        />
-      )}
+      toggle={toggle}
       shouldFocusToggleOnSelect
     >
       <SelectGroup
