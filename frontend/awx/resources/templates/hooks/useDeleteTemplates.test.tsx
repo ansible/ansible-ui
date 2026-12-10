@@ -267,13 +267,17 @@ describe('useCopyTemplate', () => {
     result.current(createMockJobTemplate({ id: 1, name: 'Tmpl' }));
 
     await vi.waitFor(() => {
-      expect(mockAddAlert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          variant: 'danger',
-          title: 'Failed to duplicate template',
-          children: expect.stringContaining('Unable to duplicate this template'),
-        })
-      );
+      expect(mockAddAlert).toHaveBeenCalledTimes(1);
+      const alert = mockAddAlert.mock.calls[0]?.[0] as {
+        variant?: string;
+        title?: string;
+        children?: unknown;
+      };
+      expect(alert).toMatchObject({
+        variant: 'danger',
+        title: 'Failed to duplicate template',
+      });
+      expect(String(alert.children)).toContain('Unable to duplicate this template');
     });
   });
 
@@ -340,5 +344,26 @@ describe('useCopyTemplate', () => {
     await vi.waitFor(() => {
       expect(mockOnComplete).toHaveBeenCalledTimes(1);
     });
+  });
+
+  test('should no-op for unsupported template type', async () => {
+    const mockPostRequest = vi.fn().mockResolvedValue(undefined);
+    const { usePostRequest } = await import('@ansible/common-ui/crud/usePostRequest');
+    vi.mocked(usePostRequest).mockReturnValue(
+      mockPostRequest as unknown as ReturnType<typeof usePostRequest>
+    );
+
+    const { result } = renderHook(() => useCopyTemplate(mockOnComplete));
+
+    // Cover the early return when neither job_template nor workflow_job_template.
+    result.current({
+      id: 1,
+      name: 'Unsupported',
+      type: 'inventory',
+    } as unknown as JobTemplate);
+
+    expect(mockPostRequest).not.toHaveBeenCalled();
+    expect(mockAddAlert).not.toHaveBeenCalled();
+    expect(mockOnComplete).not.toHaveBeenCalled();
   });
 });
