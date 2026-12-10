@@ -3,6 +3,7 @@ import { PageDashboardChart } from '@ansible/ansible-ui-framework/PageDashboard/
 import { usePageChartColors } from '@ansible/ansible-ui-framework/PageDashboard/usePageChartColors';
 import { EmptyStateError } from '@ansible/ansible-ui-framework/components/EmptyStateError';
 import { Bullseye, Spinner } from '@patternfly/react-core';
+import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { awxAPI } from '../../common/api/awx-utils';
 
@@ -21,6 +22,7 @@ interface ISubscriptionUsageChartData {
 }
 
 export function SubscriptionUsageChart(props: { period: IFilterState }) {
+  const { t } = useTranslation();
   const calculateDateRange = () => {
     const today = new Date();
     let date = '';
@@ -58,7 +60,9 @@ export function SubscriptionUsageChart(props: { period: IFilterState }) {
     (url: string) =>
       fetch(url).then((response) => {
         if (!response.ok) {
-          throw new Error(`Subscription usage request failed: ${response.status}`);
+          throw new Error(
+            t('Subscription usage request failed: {{status}}', { status: response.status })
+          );
         }
         return response.json();
       })

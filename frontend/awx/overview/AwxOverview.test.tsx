@@ -90,6 +90,7 @@ describe('AwxOverview', () => {
   });
 
   it('shows a refresh error while keeping the last successful dashboard data', async () => {
+    const user = userEvent.setup();
     const handler = vi.fn(() => HttpResponse.json(mockDashboardData));
     server.use(http.get(({ request }) => request.url.includes('/dashboard/'), handler));
 
@@ -110,7 +111,7 @@ describe('AwxOverview', () => {
       )
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Refresh dashboard' }));
+    await user.click(screen.getByRole('button', { name: 'Refresh dashboard' }));
 
     expect(await screen.findByText('Overview request failed: 500')).toBeInTheDocument();
     expect(screen.getByText('Inventory total 4')).toBeInTheDocument();
