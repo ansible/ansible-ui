@@ -1008,6 +1008,7 @@ test.describe('Workflow Visualizer - Template Switch', () => {
       await page.getByRole('button', { name: 'Prompts' }).click();
 
       await page.getByRole('button', { name: 'Credentials' }).click();
+      await page.getByRole('textbox', { name: 'Search input' }).fill(credAName);
       await page.getByRole('checkbox', { name: credAName }).uncheck();
       await page.getByRole('textbox', { name: 'Search input' }).clear();
       await page.getByRole('textbox', { name: 'Search input' }).fill(credBName);
