@@ -12,6 +12,11 @@ export function InventorySourceDetails({ source }: { source: InventorySource }) 
   const getPageUrl = useGetPageUrl();
   const sourceOptions = useGetSourceOptions();
   const verbosityString = useVerbosityString(source.verbosity);
+  const inventoryUrlPaths: Record<string, string> = {
+    '': 'inventory',
+    smart: 'smart_inventory',
+    constructed: 'constructed_inventory',
+  };
 
   return (
     <>
@@ -27,7 +32,11 @@ export function InventorySourceDetails({ source }: { source: InventorySource }) 
         <TextCell
           text={source.summary_fields.inventory?.name}
           to={getPageUrl(AwxRoute.InventoryDetails, {
-            params: { id: source.summary_fields.inventory?.id },
+            params: {
+              id: source.summary_fields.inventory?.id,
+              inventory_type:
+                inventoryUrlPaths[source.summary_fields.inventory?.kind ?? ''] ?? 'inventory',
+            },
           })}
         />
       </PageDetail>
