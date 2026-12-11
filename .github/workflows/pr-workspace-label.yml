@@ -119,7 +119,7 @@ jobs:
           done
 
           for label in "${WORKSPACE_LABELS[@]}"; do
-            if echo " $MATCHED " | grep -q " $label "; then
+            if [[ " $MATCHED " == *" $label "* ]]; then
               gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label "$label"
             else
               gh api "repos/$REPO/issues/$PR_NUMBER/labels/$label" -X DELETE 2>/dev/null || true
