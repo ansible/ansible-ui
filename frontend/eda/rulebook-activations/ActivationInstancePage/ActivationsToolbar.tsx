@@ -19,6 +19,7 @@ interface RulebookActivationToolbarProps {
   isFollowModeEnabled: boolean;
   setIsFollowModeEnabled: (isFollowModeEnabled: boolean) => void;
   isRunning: boolean;
+  onDeleteLogs?: () => void;
 }
 
 export function RulebookActivationToolbar(props: RulebookActivationToolbarProps) {
@@ -29,6 +30,7 @@ export function RulebookActivationToolbar(props: RulebookActivationToolbarProps)
     isFollowModeEnabled,
     setIsFollowModeEnabled,
     isRunning,
+    onDeleteLogs,
   } = props;
   const handleFollowToggle = () => {
     if (isFollowModeEnabled) {
@@ -54,6 +56,11 @@ export function RulebookActivationToolbar(props: RulebookActivationToolbarProps)
               onClick={handleFollowToggle}
             >
               {isFollowModeEnabled ? t('Unfollow') : t('Follow')}
+            </Button>
+          ) : null}
+          {onDeleteLogs ? (
+            <Button variant="secondary" isDanger onClick={onDeleteLogs}>
+              {t('Delete logs')}
             </Button>
           ) : null}
         </ToolbarContent>
