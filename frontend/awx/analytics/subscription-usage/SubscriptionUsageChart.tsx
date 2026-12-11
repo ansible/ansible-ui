@@ -1,7 +1,9 @@
 import { IFilterState } from '@ansible/ansible-ui-framework';
 import { PageDashboardChart } from '@ansible/ansible-ui-framework/PageDashboard/PageDashboardChart';
 import { usePageChartColors } from '@ansible/ansible-ui-framework/PageDashboard/usePageChartColors';
+import { EmptyStateError } from '@ansible/ansible-ui-framework/components/EmptyStateError';
 import { Bullseye, Spinner } from '@patternfly/react-core';
+import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { awxAPI } from '../../common/api/awx-utils';
 
@@ -20,6 +22,7 @@ interface ISubscriptionUsageChartData {
 }
 
 export function SubscriptionUsageChart(props: { period: IFilterState }) {
+  const { t } = useTranslation();
   const calculateDateRange = () => {
     const today = new Date();
     let date = '';
@@ -52,9 +55,17 @@ export function SubscriptionUsageChart(props: { period: IFilterState }) {
     return date;
   };
 
-  const { data, isLoading } = useSWR<ISubscriptionUsageChartData>(
+  const { data, error, isLoading } = useSWR<ISubscriptionUsageChartData, Error>(
     awxAPI`/host_metric_summary_monthly/?date__gte=${calculateDateRange()}&order_by=date&page_size=100`,
-    (url: string) => fetch(url).then((r) => r.json())
+    (url: string) =>
+      fetch(url).then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            t('Subscription usage request failed: {{status}}', { status: response.status })
+          );
+        }
+        return response.json();
+      })
   );
 
   const dateFormatter = (date: string | undefined) => {
@@ -92,6 +103,8 @@ export function SubscriptionUsageChart(props: { period: IFilterState }) {
         <Spinner />
       </Bullseye>
     );
+
+  if (error) return <EmptyStateError message={error.message} />;
 
   return (
     <PageDashboardChart

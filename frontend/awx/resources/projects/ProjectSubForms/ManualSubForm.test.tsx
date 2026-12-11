@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { FormProvider, useForm } from 'react-hook-form';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Project } from '../../../interfaces/Project';
 import { ManualSubForm } from './ManualSubForm';
 
@@ -66,5 +67,32 @@ describe('ManualSubForm', () => {
     await waitFor(() => {
       expect(screen.getByText('Type Details')).toBeInTheDocument();
     });
+  });
+
+  it('should render without config data when the config request fails', async () => {
+    const user = userEvent.setup();
+    const handler = vi.fn(() => new HttpResponse(null, { status: 500 }));
+    server.use(http.get(({ request }) => request.url.includes('/config/'), handler));
+
+    render(
+      <TestWrapper>
+        <ManualSubForm />
+      </TestWrapper>
+    );
+
+    await waitFor(() => expect(handler).toHaveBeenCalled());
+    expect(screen.getByRole('textbox', { name: 'Project base path' })).toHaveAttribute(
+      'placeholder',
+      ''
+    );
+    expect(screen.getByText(/There are no available playbook directories/)).toBeInTheDocument();
+    const directoryToggle = screen.getByRole('button', { name: 'Select playbook directory' });
+    expect(directoryToggle).toBeEnabled();
+    await user.click(directoryToggle);
+
+    expect(await screen.findByText('No results found')).toBeInTheDocument();
+    for (const path of configResponse.project_local_paths) {
+      expect(screen.queryByRole('option', { name: path })).not.toBeInTheDocument();
+    }
   });
 });
