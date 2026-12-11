@@ -285,6 +285,24 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'New team' });
   });
 
+  it('allows creation when a read-only value matches the create option label', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    renderComponent({
+      value: [{ name: 'Create "foo"', isReadOnly: true }],
+      onHandleSelection,
+    });
+
+    await user.type(screen.getByRole('textbox'), 'foo');
+    const createOption = await screen.findByRole('option', { name: 'Create "foo"' });
+
+    expect(createOption).toBeEnabled();
+    await user.click(createOption);
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'foo' });
+    expect(screen.getByText('Create "foo"')).toBeInTheDocument();
+  });
+
   it('offers creation alongside partial matches', async () => {
     const user = userEvent.setup();
     renderComponent();
@@ -403,20 +421,25 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).not.toHaveBeenCalled();
   });
 
-  it('ignores a selection when its option lookup is stale', async () => {
+  it('updates selectable options when props change while the menu is open', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     const options = [{ value: 'stale', label: 'Stale option' }];
-    const derivedOptions = Object.assign([{ value: 'stale', children: 'Stale option' }], {
-      find: () => undefined,
-    });
-    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
-    renderComponent({ options, onHandleSelection });
+    const { rerender } = renderComponent({ options, onHandleSelection });
 
     await user.click(screen.getByRole('textbox'));
-    await user.click(screen.getByRole('option', { name: 'Stale option' }));
+    expect(screen.getByRole('option', { name: 'Stale option' })).toBeInTheDocument();
+    rerender(
+      <FormGroupTypeAheadMultiSelect
+        {...defaultProps}
+        options={[{ value: 'current', label: 'Current option' }]}
+        onHandleSelection={onHandleSelection}
+      />
+    );
+    expect(screen.queryByRole('option', { name: 'Stale option' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Current option' }));
 
-    expect(onHandleSelection).not.toHaveBeenCalled();
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Current option' });
   });
 
   it('highlights the first option with ArrowDown and closes the menu on Escape', async () => {

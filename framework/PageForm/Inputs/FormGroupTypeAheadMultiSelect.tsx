@@ -165,6 +165,7 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
 
   const isOptionDisabled = useCallback(
     (option: SelectOptionProps) =>
+      option.value !== CREATE_NEW_VALUE &&
       value.some((selection) => selection.name === String(option.children) && selection.isReadOnly),
     [value]
   );

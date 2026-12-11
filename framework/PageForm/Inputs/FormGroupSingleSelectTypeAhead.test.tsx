@@ -648,25 +648,20 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'option1' });
   });
 
-  it('returns no next index when derived options contain no focusable item', async () => {
+  it('does not focus disabled options after repeated ArrowDown presses', async () => {
     const user = userEvent.setup();
     const options = [{ value: 'disabled', label: 'Disabled', isDisabled: true }];
-    const derivedOptions = Object.assign(
-      [{ value: 'disabled', children: 'Disabled', isDisabled: true }],
-      { every: () => false }
-    );
-    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
     render(<FormGroupSingleSelectTypeAhead {...defaultProps} options={options} />);
     const input = screen.getByRole('textbox');
 
     await user.click(input);
     input.focus();
     await user.keyboard('{ArrowDown}');
-    expect(input).toHaveAttribute('aria-activedescendant', 'select-create-typeahead-disabled');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
     input.focus();
     await user.keyboard('{ArrowDown}');
 
-    expect(input).toHaveAttribute('aria-activedescendant', 'select-create-typeahead-disabled');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
   });
 
   it('clears a selected value through the clear control', async () => {
@@ -716,24 +711,5 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     await user.click(screen.getByRole('option', { name: 'Reserved value' }));
 
     expect(onHandleSelection).not.toHaveBeenCalled();
-  });
-
-  it('keeps the active item unchanged when no option can receive focus', async () => {
-    const user = userEvent.setup();
-    const options = [{ value: 'disabled', label: 'Disabled', isDisabled: true }];
-    const derivedOptions = Object.assign(
-      [{ value: 'disabled', children: 'Disabled', isDisabled: true }],
-      { every: () => false }
-    );
-    vi.spyOn(options, 'map').mockReturnValue(derivedOptions);
-    render(<FormGroupSingleSelectTypeAhead {...defaultProps} options={options} />);
-    const input = screen.getByRole('textbox');
-
-    await user.click(input);
-    await user.keyboard('{ArrowDown}');
-    const activeItem = input.getAttribute('aria-activedescendant');
-    await user.keyboard('{ArrowDown}');
-
-    expect(input).toHaveAttribute('aria-activedescendant', activeItem);
   });
 });
