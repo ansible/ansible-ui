@@ -296,6 +296,47 @@ describe('PageMultiSelect', () => {
     });
   });
 
+  it('opens typeahead from a printable key when the menu is still closed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(
+        <PageMultiSelectTest
+          placeholder={placeholderText}
+          options={options.slice(0, 8)}
+          compareOptionValues={(a: ITestObject, b: ITestObject) => a.id === b.id}
+        />
+      );
+
+      const toggle = screen.getByRole('button', { name: placeholderText });
+      toggle.focus();
+      await user.keyboard('o');
+      await vi.advanceTimersByTimeAsync(5);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('search-input')).toBeInTheDocument();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ignores Tab keydown on the toggle without opening typeahead', async () => {
+    const user = userEvent.setup();
+    render(
+      <PageMultiSelectTest
+        placeholder={placeholderText}
+        options={options.slice(0, 5)}
+        compareOptionValues={(a: ITestObject, b: ITestObject) => a.id === b.id}
+      />
+    );
+
+    const toggle = screen.getByRole('button', { name: placeholderText });
+    toggle.focus();
+    await user.keyboard('{Tab}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('hides clear-all icon when disableClearSelection is set', () => {
     render(
       <PageSection hasBodyWrapper={false}>

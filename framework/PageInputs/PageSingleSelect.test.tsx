@@ -1,5 +1,6 @@
 /* eslint-disable i18next/no-literal-string */
 import { PageSection } from '@patternfly/react-core';
+import { BellIcon } from '@patternfly/react-icons';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode, RefObject, useState } from 'react';
@@ -233,6 +234,25 @@ describe('PageSingleSelect', () => {
     });
   });
 
+  it('opens typeahead from a printable key when the menu is still closed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<PageSingleSelectTest placeholder={placeholderText} options={options.slice(0, 8)} />);
+
+      const toggle = screen.getByRole('button', { name: placeholderText });
+      toggle.focus();
+      await user.keyboard('o');
+      await vi.advanceTimersByTimeAsync(5);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('search-input')).toBeInTheDocument();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows a custom no-results message', async () => {
     const user = userEvent.setup();
     render(
@@ -370,6 +390,22 @@ describe('PageSingleSelect', () => {
     list.focus();
     await user.keyboard('{Tab}');
     expect(focusSpy).toHaveBeenCalled();
+  });
+
+  it('shows the selected option icon on the toggle', () => {
+    render(
+      <PageSection hasBodyWrapper={false}>
+        <PageSingleSelect
+          id="with-icon"
+          placeholder={placeholderText}
+          value={testObjects[0]}
+          onSelect={vi.fn()}
+          options={[{ label: 'Option 0', value: testObjects[0], icon: <BellIcon aria-hidden /> }]}
+        />
+      </PageSection>
+    );
+
+    expect(screen.getByRole('button', { name: 'Option 0' })).toBeInTheDocument();
   });
 
   it('disables the toggle when isDisabled is provided', () => {
