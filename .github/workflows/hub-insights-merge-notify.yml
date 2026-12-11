@@ -1,4 +1,4 @@
-# Notify a private Slack channel when a merged PR touching frontend/hub/insights/
+# Notify a Slack channel when a merged PR touching frontend/hub/insights/
 # (or any descendant path) lands on devel.
 #
 # Trigger: pull_request_target (closed) — runs in the base-repo context so
@@ -11,16 +11,14 @@
 #   HUB_INSIGHTS_SLACK_WEBHOOK_URL  — Slack incoming-webhook URL for the
 #                                      destination channel.
 #   HUB_INSIGHTS_ACTION_REMINDER    — Action-reminder text included verbatim
-#                                      in every notification.
-#   HUB_INSIGHTS_CRC_GUIDE_URL      — URL to the CRC Development Guide.
-#   HUB_INSIGHTS_CHECKLIST_LABEL    — Display label for the release checklist
-#                                      link (e.g. "proposed" while the handbook
-#                                      PR is open, then the published label
-#                                      after it merges).
-#   HUB_INSIGHTS_CHECKLIST_URL      — URL to the Hub release checklist
-#                                      (initially the proposed handbook PR;
-#                                      update to the published checklist URL
-#                                      after that PR merges).
+#                                      in every notification.  Set this to
+#                                      the team-approved reminder covering
+#                                      all post-merge actions, caveats, and
+#                                      resource links.
+#   HUB_INSIGHTS_CRC_GUIDE_URL      — Development guide URL for reference.
+#   HUB_INSIGHTS_CHECKLIST_LABEL    — Display label for the release-checklist
+#                                      resource.
+#   HUB_INSIGHTS_CHECKLIST_URL      — URL to the release-checklist resource.
 #
 # All five secrets are required for complete notifications.  The workflow
 # skips with an actionable warning when any secret is absent, so it is safe
@@ -124,9 +122,6 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           PR_BODY: ${{ github.event.pull_request.body }}
           ACTION_REMINDER: ${{ secrets.HUB_INSIGHTS_ACTION_REMINDER }}
-          CRC_GUIDE_URL: ${{ secrets.HUB_INSIGHTS_CRC_GUIDE_URL }}
-          CHECKLIST_LABEL: ${{ secrets.HUB_INSIGHTS_CHECKLIST_LABEL }}
-          CHECKLIST_URL: ${{ secrets.HUB_INSIGHTS_CHECKLIST_URL }}
         run: |
           # --- Sanitize untrusted inputs to prevent Slack mrkdwn injection ---
           # Strip angle brackets (block <URL|text> / <@mention> / <!command>),
@@ -159,9 +154,6 @@ jobs:
             --arg url    "$PR_URL" \
             --arg summary "$safe_summary" \
             --arg action "${ACTION_REMINDER:-}" \
-            --arg crc_url "${CRC_GUIDE_URL:-}" \
-            --arg cl_label "${CHECKLIST_LABEL:-}" \
-            --arg cl_url  "${CHECKLIST_URL:-}" \
             '{
               "text": (
                 ":twisted_rightwards_arrows: *Hub Insights PR Merged to devel*\n"
@@ -170,17 +162,6 @@ jobs:
                 + (if $action != "" then
                     "\n:zap: *Action Required:*\n" + $action + "\n"
                   else "" end)
-                + "\n:books: *Resources:*\n"
-                + (if $crc_url != "" then
-                    "• <" + $crc_url + "|CRC Development Guide>\n"
-                  else "" end)
-                + (if ($cl_url != "" and $cl_label != "") then
-                    "• <" + $cl_url + "|Hub Release Checklist (" + $cl_label + ")>\n"
-                  else "" end)
-                + "\n:warning: *Deployment Notes:*\n"
-                + "• Merging this PR does *not* confirm build success, stage validation, or production readiness.\n"
-                + "• Stage and production deployments require *separate* app-interface MRs.\n"
-                + "• All deployment and promotion steps remain *manual*."
               )
             }')
 
