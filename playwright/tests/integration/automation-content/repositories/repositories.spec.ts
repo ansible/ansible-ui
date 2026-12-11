@@ -310,11 +310,7 @@ test.describe('Hub - Repositories', () => {
         });
 
         await test.step('Verify collection was added', async () => {
-          // Switch to table view if needed
-          const tableViewButton = page.getByRole('button', { name: 'Table view' });
-          if (await tableViewButton.isVisible().catch(() => false)) {
-            await tableViewButton.click();
-          }
+          await page.getByRole('button', { name: 'Table view' }).click();
 
           await expect(page.locator('tbody')).toContainText(collectionName);
         });
