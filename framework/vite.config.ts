@@ -1,10 +1,11 @@
 /* eslint-disable no-restricted-exports */
 import react from '@vitejs/plugin-react';
+import { type PluginOption } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { getVitestAliases } from './vitest.shared';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [(react as unknown as () => PluginOption)()],
   build: {
     lib: {
       name: '@ansible/ansible-ui-framework',
