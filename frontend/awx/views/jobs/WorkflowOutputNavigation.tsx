@@ -15,6 +15,7 @@ import { stringIsUUID } from '../../common/util/strings';
 import type { WorkflowJobNode } from '../../interfaces/WorkflowNode';
 import { AwxRoute } from '../../main/AwxRoutes';
 import { jobPaths } from './WorkflowOutput/WorkflowOutputNode';
+import { getWorkflowOutputNavigationSelectionUpdate } from './workflowOutputNavigationSelection';
 
 interface WorkflowOutputNavigationProps {
   workflowNodes: WorkflowJobNode[];
@@ -93,26 +94,20 @@ export function WorkflowOutputNavigation(props: WorkflowOutputNavigationProps) {
   }, []);
 
   const onSelect = (event: React.MouseEvent | undefined, v: string | number | undefined) => {
-    if (typeof v === 'undefined') return;
-
-    const value = v.toString();
-
-    if (value === selected) {
-      setSelected(undefined);
-      setFilteredNodes(workflowNodes);
-    } else {
-      setSelected(value);
-
-      if (!flatStatuses.includes(value)) return;
-
-      setFilteredNodes(
-        workflowNodes.filter(
-          (node) =>
-            node.summary_fields?.job?.status &&
-            statuses[value].includes(node.summary_fields?.job?.status) &&
-            node.job?.toString() !== id
-        )
-      );
+    const update = getWorkflowOutputNavigationSelectionUpdate({
+      selected,
+      rawValue: v,
+      workflowNodes,
+      flatStatuses,
+      statuses,
+      currentJobId: id,
+    });
+    if (!update) {
+      return;
+    }
+    setSelected(update.selected);
+    if (update.filteredNodes !== undefined) {
+      setFilteredNodes(update.filteredNodes);
     }
   };
 

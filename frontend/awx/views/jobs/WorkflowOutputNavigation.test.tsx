@@ -183,6 +183,36 @@ describe('WorkflowOutputNavigation', () => {
     expect(screen.getByText('failed-node')).toBeInTheDocument();
   });
 
+  it('should include jobs with error status when filtering by failed', async () => {
+    const user = userEvent.setup();
+    const errorNode = createWorkflowNode({
+      id: 3,
+      identifier: 'error-node',
+      job: '102',
+      summary_fields: {
+        ...createWorkflowNode().summary_fields,
+        job: {
+          id: 102,
+          name: 'Error Job',
+          type: 'job',
+          status: 'error',
+          description: '',
+          elapsed: 5,
+          failed: true,
+        },
+      },
+    });
+
+    renderWithRouter([successfulNode, errorNode]);
+    await user.click(screen.getByRole('button', { name: /Workflow Job 1\/2/ }));
+    await user.click(screen.getByText('Failed'));
+    await user.click(document.body);
+    await user.click(screen.getByRole('button', { name: /Workflow Job 1\/2/ }));
+
+    expect(screen.getByText('error-node')).toBeInTheDocument();
+    expect(screen.queryByText('successful-node')).not.toBeInTheDocument();
+  });
+
   it('should render with empty workflow nodes', () => {
     renderWithRouter([]);
 
