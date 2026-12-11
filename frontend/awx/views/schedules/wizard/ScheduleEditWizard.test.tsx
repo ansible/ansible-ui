@@ -44,6 +44,7 @@ const mockSchedule = {
 };
 
 const server = setupServer(
+  http.get(awxAPI`/schedules/1/labels/`, () => HttpResponse.json({ results: [], next: null })),
   http.options(awxAPI`/schedules/`, () => HttpResponse.json({ actions: { POST: {} } })),
   http.get(awxAPI`/schedules/zoneinfo/`, () => HttpResponse.json(zones)),
   http.get(awxAPI`/schedules/1/`, () => HttpResponse.json(mockSchedule)),

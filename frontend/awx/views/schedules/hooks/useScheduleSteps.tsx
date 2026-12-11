@@ -7,6 +7,7 @@ import { SurveyStep } from '../../../common/SurveyStep';
 import { WizardFormValues } from '../../../resources/templates/WorkflowVisualizer/types';
 import { shouldHideOtherStep } from '../../../resources/templates/WorkflowVisualizer/wizard/helpers';
 import { NodePromptsStep as PromptsStep } from '../../../resources/templates/WorkflowVisualizer/wizard/NodePromptsStep';
+import { ScheduleLabelsInput } from '../components/ScheduleLabelsInput';
 import { RuleFields, ScheduleFormWizard } from '../types';
 import { ensureUntilZSuffix } from './ruleHelpers';
 import { ExceptionsStep } from '../wizard/ExceptionsStep';
@@ -33,7 +34,18 @@ export function useScheduleSteps() {
       {
         id: 'promptStep',
         label: t('Prompts'),
-        inputs: <PromptsStep preventCredentialsThatNeedPasswordsOnLaunch />,
+        inputs: (
+          <PromptsStep
+            preventCredentialsThatNeedPasswordsOnLaunch
+            labelsInput={<ScheduleLabelsInput />}
+          />
+        ),
+        validate: (
+          formData: Partial<ScheduleFormWizard>,
+          wizardData: Partial<ScheduleFormWizard>
+        ) => ({
+          prompt: { ...formData.prompt, labels: wizardData.prompt?.labels },
+        }),
         hidden: (wizardData: Partial<ScheduleFormWizard>) => {
           const { launch_config, resource, resourceId, schedule_type } = wizardData;
 
