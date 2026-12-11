@@ -44,15 +44,12 @@ export async function filterTable(
     await expect(page.getByRole('heading', { name: pageTitle, exact: true })).toBeVisible();
   }
 
-  // Wait for the toolbar to be visible
-  await page.getByRole('toolbar').isVisible();
-  await page.waitForTimeout(200); //allow time for the permissions to be verified and
-  // create buttons to become active
-
   //if a previous filter is still in effect, clear it
   if (clearFilters) {
     await clearTableFilters(page);
   }
+
+  await expect(page.locator('#filter-input')).toBeVisible();
 
   // If the filterLabel is provided, switch the table to that filter
   if (filterLabel) {
@@ -61,7 +58,7 @@ export async function filterTable(
     }
   }
 
-  await page.locator('#filter-input').isVisible();
+  await expect(page.locator('#filter-input')).toBeVisible();
 
   // Filter the table by the filterValue
   if (await page.locator('#filter-input').getByLabel('apply filter').isVisible()) {

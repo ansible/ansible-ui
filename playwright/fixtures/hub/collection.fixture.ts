@@ -29,6 +29,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { constructURL, getCSRFToken, origin } from '../../commands/apiClient';
 import { platformUI } from '../../commands/login';
+import { waitForHubReady } from '../../commands/hub/waitForHubReady';
 
 // ES module compatibility for __dirname
 const __filename = fileURLToPath(import.meta.url);
@@ -620,6 +621,8 @@ async function createNamespace(
 
   const createUrl = constructURL('/api/galaxy/_ui/v1/namespaces/');
 
+  await waitForHubReady(page.request, createUrl);
+
   const response = await page.request.post(createUrl, {
     data: { name },
     headers: {
@@ -874,7 +877,7 @@ async function copyCollectionToRepositories(
  * ```
  */
 export const test = baseTest.extend<{ collection: CollectionFixture }>({
-  collection: async ({ page }, use) => {
+  collection: async ({ page }, runTest) => {
     // Track resources for cleanup
     const uploadedCollections: CollectionInfo[] = [];
     const trackedNamespaces: NamespaceTracker[] = [];
@@ -979,7 +982,7 @@ export const test = baseTest.extend<{ collection: CollectionFixture }>({
     };
 
     // Provide the fixture to the test
-    await use(fixture);
+    await runTest(fixture);
 
     // Cleanup: Delete all uploaded collections first
     log(
