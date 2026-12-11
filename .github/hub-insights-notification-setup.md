@@ -9,15 +9,16 @@ branch.
 ## Required repository secrets
 
 Configure these in **Settings > Secrets and variables > Actions** before
-notifications will be sent.  All five secrets are required — the workflow
+notifications will be sent.  All six secrets are required — the workflow
 skips with an actionable warning when any are absent.
 
 | Secret name | Purpose |
 | --- | --- |
 | `HUB_INSIGHTS_SLACK_WEBHOOK_URL` | Slack incoming-webhook URL for the destination channel. |
-| `HUB_INSIGHTS_ACTION_REMINDER` | Action-reminder text included verbatim in every notification.  Set this to the team-approved reminder covering all post-merge actions and caveats. |
-| `HUB_INSIGHTS_CRC_GUIDE_URL` | Development guide URL for reference. |
-| `HUB_INSIGHTS_CHECKLIST_LABEL` | Display label for the release-checklist resource. |
+| `HUB_INSIGHTS_ACTION_REMINDER` | Action-reminder text included verbatim in every notification.  Set this to the team-approved reminder covering all required post-merge actions and caveats. |
+| `HUB_INSIGHTS_GUIDE_LABEL` | Display label for the development-guide link. |
+| `HUB_INSIGHTS_GUIDE_URL` | URL to the development-guide resource. |
+| `HUB_INSIGHTS_CHECKLIST_LABEL` | Display label for the release-checklist link.  Update the label and URL when the checklist resource location changes (e.g. from a proposed to a published location). |
 | `HUB_INSIGHTS_CHECKLIST_URL` | URL to the release-checklist resource. |
 
 > **Do not commit secret values, webhook URLs, channel names, or internal
@@ -32,6 +33,8 @@ Each notification includes:
 - Brief summary extracted from the PR description (sanitized; safe fallback
   when no description is provided)
 - Action reminder (from `HUB_INSIGHTS_ACTION_REMINDER`, included verbatim)
+- Resource links: a development-guide link and a release-checklist link,
+  each with its display label and URL drawn from the corresponding secrets
 
 ## Security
 
