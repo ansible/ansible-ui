@@ -1,0 +1,173 @@
+# Notify a private Slack channel when a merged PR touching frontend/hub/insights/
+# (or any descendant path) lands on devel.
+#
+# Trigger: pull_request_target (closed) — runs in the base-repo context so
+# repository secrets are available for both internal and fork PRs.  The workflow
+# never checks out or executes PR code; it only reads PR metadata via the
+# GitHub REST API.
+#
+# Required repository secrets (configure in Settings > Secrets > Actions):
+#
+#   HUB_INSIGHTS_SLACK_WEBHOOK_URL  — Slack incoming-webhook URL for the
+#                                      destination channel.
+#   HUB_INSIGHTS_ACTION_REMINDER    — Action-reminder text included verbatim
+#                                      in every notification.
+#   HUB_INSIGHTS_CRC_GUIDE_URL      — URL to the CRC Development Guide.
+#   HUB_INSIGHTS_CHECKLIST_LABEL    — Display label for the release checklist
+#                                      link (e.g. "proposed" while the handbook
+#                                      PR is open, then the published label
+#                                      after it merges).
+#   HUB_INSIGHTS_CHECKLIST_URL      — URL to the Hub release checklist
+#                                      (initially the proposed handbook PR;
+#                                      update to the published checklist URL
+#                                      after that PR merges).
+#
+# The workflow skips gracefully when the webhook secret is absent, so it is
+# safe to merge before secrets are configured — no notifications are sent
+# until the webhook is set.
+
+name: Hub Insights Merge Notification
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [devel]
+
+# Least-privilege: read PR metadata only, no write access, no code checkout.
+permissions:
+  pull-requests: read
+
+# One notification per merged PR; prevents duplicate runs if the event is
+# delivered more than once.
+concurrency:
+  group: hub-insights-notify-${{ github.event.pull_request.number }}
+
+jobs:
+  notify:
+    name: Notify Hub Insights Changes
+    if: >-
+      github.event.pull_request.merged == true
+      && github.repository == 'ansible/ansible-ui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check for Hub Insights file changes
+        id: check-files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          page=1
+          found=false
+          while true; do
+            files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" \
+              --jq '.[].filename' 2>/dev/null) || break
+            if [ -z "$files" ]; then
+              break
+            fi
+            if echo "$files" | grep -q '^frontend/hub/insights/'; then
+              found=true
+              break
+            fi
+            count=$(echo "$files" | wc -l)
+            if [ "$count" -lt 100 ]; then
+              break
+            fi
+            page=$((page + 1))
+            # Safety cap: 50 pages = 5 000 files
+            if [ "$page" -gt 50 ]; then
+              echo "::warning::Exceeded 5 000 changed files; stopping pagination"
+              break
+            fi
+          done
+          echo "found=${found}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify notification secrets
+        if: steps.check-files.outputs.found == 'true'
+        id: config
+        env:
+          WEBHOOK_CONFIGURED: ${{ secrets.HUB_INSIGHTS_SLACK_WEBHOOK_URL != '' }}
+        run: |
+          if [ "$WEBHOOK_CONFIGURED" != "true" ]; then
+            echo "::warning::HUB_INSIGHTS_SLACK_WEBHOOK_URL is not configured — skipping notification."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send Slack notification
+        if: >-
+          steps.check-files.outputs.found == 'true'
+          && steps.config.outputs.configured == 'true'
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.HUB_INSIGHTS_SLACK_WEBHOOK_URL }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          ACTION_REMINDER: ${{ secrets.HUB_INSIGHTS_ACTION_REMINDER }}
+          CRC_GUIDE_URL: ${{ secrets.HUB_INSIGHTS_CRC_GUIDE_URL }}
+          CHECKLIST_LABEL: ${{ secrets.HUB_INSIGHTS_CHECKLIST_LABEL }}
+          CHECKLIST_URL: ${{ secrets.HUB_INSIGHTS_CHECKLIST_URL }}
+        run: |
+          # --- Sanitize untrusted inputs to prevent Slack mrkdwn injection ---
+          # Strip angle brackets (block <URL|text> / <@mention> / <!command>),
+          # ampersands (HTML entities), at-signs and bangs (mention triggers),
+          # and formatting chars (bold/italic/strike/code).
+          sanitize() {
+            printf '%s' "$1" | tr -d '<>&@!' | sed 's/[`*~]//g'
+          }
+
+          safe_title="$(sanitize "$PR_TITLE" | head -c 200)"
+
+          if [ -n "$PR_BODY" ]; then
+            raw_summary="$(printf '%s' "$PR_BODY" \
+              | sed '/^[[:space:]]*$/d' \
+              | sed '/^#/d' \
+              | sed '/^<!--/,/-->/d' \
+              | sed '/^- \[/d' \
+              | head -4 \
+              | head -c 300)"
+            safe_summary="$(sanitize "$raw_summary")"
+          fi
+          if [ -z "${safe_summary:-}" ]; then
+            safe_summary="No description provided."
+          fi
+
+          # --- Build the Slack payload via jq (handles all JSON escaping) ---
+          payload=$(jq -n \
+            --arg title  "$safe_title" \
+            --arg number "$PR_NUMBER" \
+            --arg url    "$PR_URL" \
+            --arg summary "$safe_summary" \
+            --arg action "${ACTION_REMINDER:-}" \
+            --arg crc_url "${CRC_GUIDE_URL:-}" \
+            --arg cl_label "${CHECKLIST_LABEL:-}" \
+            --arg cl_url  "${CHECKLIST_URL:-}" \
+            '{
+              "text": (
+                ":twisted_rightwards_arrows: *Hub Insights PR Merged to devel*\n"
+                + "<" + $url + "|#" + $number + "> " + $title + "\n\n"
+                + ":memo: *Summary:* " + $summary + "\n"
+                + (if $action != "" then
+                    "\n:zap: *Action Required:*\n" + $action + "\n"
+                  else "" end)
+                + "\n:books: *Resources:*\n"
+                + (if $crc_url != "" then
+                    "• <" + $crc_url + "|CRC Development Guide>\n"
+                  else "" end)
+                + (if ($cl_url != "" and $cl_label != "") then
+                    "• <" + $cl_url + "|Hub Release Checklist (" + $cl_label + ")>\n"
+                  else "" end)
+                + "\n:warning: *Deployment Notes:*\n"
+                + "• Merging this PR does *not* confirm build success, stage validation, or production readiness.\n"
+                + "• Stage and production deployments require *separate* app-interface MRs.\n"
+                + "• All deployment and promotion steps remain *manual*."
+              )
+            }')
+
+          curl -sf -X POST \
+            -H 'Content-Type: application/json' \
+            -d "$payload" \
+            "$SLACK_WEBHOOK_URL"
