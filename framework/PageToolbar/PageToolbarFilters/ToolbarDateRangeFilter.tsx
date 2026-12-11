@@ -1,6 +1,6 @@
 import { Button, DatePicker, ToolbarItem, isValidDate } from '@patternfly/react-core';
 import { TimesCircleIcon } from '@patternfly/react-icons';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageSingleSelect } from '../../PageInputs/PageSingleSelect';
 import { ToolbarFilterType } from '../PageToolbarFilter';
@@ -53,13 +53,6 @@ export function ToolbarDateRangeFilter(props: IToolbarDateRangeFilterProps) {
     ]);
   }
 
-  function onSelectChange(value: string | null) {
-    if (value === null) return;
-    if (props.options.some((option) => option.value === value)) {
-      setFilterValues(() => [value]);
-    }
-  }
-
   const [from, setFrom] = useState<string | undefined>(() => {
     if (filterValues && filterValues.length > 1) return filterValues[1];
     return undefined;
@@ -70,18 +63,44 @@ export function ToolbarDateRangeFilter(props: IToolbarDateRangeFilterProps) {
     return undefined;
   });
 
-  useEffect(() => {
-    if (selectedOption?.isCustom) {
-      const newValues = [selectedOption.value];
-      if (from) {
-        newValues.push(from);
-        if (to) {
-          newValues.push(to);
+  function setCustomFilterValues(
+    option: typeof selectedOption,
+    fromValue?: string,
+    toValue?: string
+  ) {
+    if (option?.isCustom) {
+      const newValues = [option.value];
+      if (fromValue) {
+        newValues.push(fromValue);
+        if (toValue) {
+          newValues.push(toValue);
         }
       }
       setFilterValues(() => newValues);
     }
-  }, [selectedOption, from, to, setFilterValues]);
+  }
+
+  function onSelectChange(value: string | null) {
+    if (value === null) return;
+    const option = props.options.find((candidate) => candidate.value === value);
+    if (!option) return;
+
+    if (option.isCustom) {
+      setCustomFilterValues(option, from, to);
+    } else {
+      setFilterValues(() => [value]);
+    }
+  }
+
+  function onFromChange(value?: string) {
+    setFrom(value);
+    setCustomFilterValues(selectedOption, value, to);
+  }
+
+  function onToChange(value?: string) {
+    setTo(value);
+    setCustomFilterValues(selectedOption, from, value);
+  }
 
   return (
     <ToolbarItem>
@@ -94,7 +113,7 @@ export function ToolbarDateRangeFilter(props: IToolbarDateRangeFilterProps) {
         disableSortOptions
       />
       {selectedOption && selectedOption.isCustom && (
-        <DateRange to={to} setTo={setTo} from={from} setFrom={setFrom} />
+        <DateRange to={to} setTo={onToChange} from={from} setFrom={onFromChange} />
       )}
     </ToolbarItem>
   );
