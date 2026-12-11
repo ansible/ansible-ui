@@ -1,5 +1,4 @@
-/* eslint-disable i18next/no-literal-string */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DateRange, ToolbarDateRangeFilter } from './ToolbarDateRangeFilter';
@@ -165,20 +164,24 @@ describe('DateRange validator', () => {
     return screen.getByLabelText('End date');
   }
 
-  it('should reject an end date before the start date', () => {
+  it('should reject an end date before the start date', async () => {
+    const user = userEvent.setup();
     const endDate = renderDateRange('2024-01-03');
 
-    fireEvent.blur(endDate);
+    await user.click(endDate);
+    await user.tab();
 
     expect(screen.getByText(validationMessage)).toBeInTheDocument();
   });
 
   it.each(['2024-01-02', '2024-01-01'])(
     'should allow an end date equal to or after the start date (%s)',
-    (from) => {
+    async (from) => {
+      const user = userEvent.setup();
       const endDate = renderDateRange(from);
 
-      fireEvent.blur(endDate);
+      await user.click(endDate);
+      await user.tab();
 
       expect(screen.queryByText(validationMessage)).not.toBeInTheDocument();
     }
@@ -190,8 +193,6 @@ describe('DateRange validator', () => {
 
   it('should skip ordering validation when there is no start date', () => {
     const endDate = renderDateRange();
-
-    fireEvent.blur(endDate);
 
     expect(endDate).toBeDisabled();
     expect(screen.queryByText(validationMessage)).not.toBeInTheDocument();
