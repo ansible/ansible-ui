@@ -71,6 +71,10 @@ export function safeLoad(input: string): unknown {
  *
  * Small integers stored as JavaScript numbers are serialized normally.
  *
+ * Line wrapping is disabled: js-yaml's default 80-column wrap turns a long
+ * single-line value into a `>-` folded scalar, which inserts line breaks the
+ * user never typed (AAPRFE-3237).
+ *
  * @param obj - Object to serialize to YAML
  * @returns YAML string with large integers serialized as unquoted integers
  *
@@ -88,7 +92,7 @@ export function safeLoad(input: string): unknown {
  * ```
  */
 export function safeDump(obj: unknown): string {
-  let yaml = jsyaml.dump(obj);
+  let yaml = jsyaml.dump(obj, { lineWidth: -1 });
 
   const STRING_INT_PATTERN = /['"](-?\d{17,})['"]/g;
 
