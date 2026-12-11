@@ -42,8 +42,6 @@ on:
         required: false
       QUAY_TOKEN:
         required: false
-      PACKAGING_GITHUB_REPOSITORY:
-        required: true
       ANSIBLE_CICD_BOT_ORG_RW_TOKEN_PRIVATE_KEY:
         required: true
 
@@ -58,7 +56,7 @@ jobs:
       - name: Identify packaging repository
         id: packaging
         env:
-          PACKAGING_REPO: ${{ secrets.PACKAGING_GITHUB_REPOSITORY }}
+          PACKAGING_REPO: ${{ vars.PACKAGING_GITHUB_REPOSITORY }}
         run: |
           if [[ ! "$PACKAGING_REPO" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]; then
             echo "::error::PACKAGING_GITHUB_REPOSITORY must be owner/repo"
@@ -66,7 +64,6 @@ jobs:
           fi
           owner="${PACKAGING_REPO%/*}"
           repo="${PACKAGING_REPO#*/}"
-          printf '::add-mask::%s\n' "$owner" "$repo"
           printf 'owner=%s\nrepo=%s\n' "$owner" "$repo" >> "$GITHUB_OUTPUT"
 
       - name: Verify packaging token scope
@@ -100,7 +97,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          repository: ${{ secrets.PACKAGING_GITHUB_REPOSITORY }}
+          repository: ${{ vars.PACKAGING_GITHUB_REPOSITORY }}
           ref: ${{ inputs.packaging-ref }}
           path: _packaging
           token: ${{ steps.packaging_app.outputs.token }}
