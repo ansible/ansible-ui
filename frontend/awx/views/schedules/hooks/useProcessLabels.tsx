@@ -28,10 +28,14 @@ export const useProcessLabels = () => {
       launch_config: LaunchConfiguration | null,
       organization?: number | null
     ) => {
-      const hasLabelsPrompt = launch_config?.ask_labels_on_launch;
-      const existingLabels = launch_config?.defaults?.labels;
+      // Unknown launch config: do not associate/disassociate.
+      if (!launch_config) {
+        return;
+      }
 
-      if (hasLabelsPrompt) {
+      const existingLabels = launch_config.defaults?.labels;
+
+      if (launch_config.ask_labels_on_launch === true) {
         const defaultOrganization = organization ?? (await getDefaultOrganization());
 
         const { added, removed } = getAddedAndRemoved(
@@ -65,7 +69,7 @@ export const useProcessLabels = () => {
         );
 
         await Promise.all([...disassociationPromises, ...associationPromises]);
-      } else if (existingLabels) {
+      } else if (launch_config.ask_labels_on_launch === false && existingLabels) {
         const disassociationPromises = existingLabels.map((label: { id: number }) =>
           postDisassociate(
             awxAPI`/schedules/${scheduleId.toString()}/labels/`,
