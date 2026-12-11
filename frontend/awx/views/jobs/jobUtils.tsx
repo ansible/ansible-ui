@@ -5,6 +5,7 @@ import {
 } from '@ansible/ansible-ui-framework/utils/jsonUtils';
 import { useMemo } from 'react';
 import { awxAPI } from '../../common/api/awx-utils';
+import { SummaryFieldsByUser } from '../../interfaces/summary-fields/summary-fields';
 import { UnifiedJob } from '../../interfaces/UnifiedJob';
 import { AwxRoute } from '../../main/AwxRoutes';
 import { useTranslation } from 'react-i18next';
@@ -115,6 +116,47 @@ export type LaunchedBy = {
   value?: string;
 };
 
+/** Route for the resource awx says launched the job, where we have one. */
+function launchedByLink(
+  getPageUrl: ReturnType<typeof useGetPageUrl>,
+  launchedBy: UnifiedJob['launched_by'] | undefined
+): string {
+  if (!launchedBy?.id) {
+    return '';
+  }
+  switch (launchedBy.type) {
+    case 'project':
+      return getPageUrl(AwxRoute.ProjectDetails, { params: { id: launchedBy.id } });
+    case 'inventory':
+      return getPageUrl(AwxRoute.InventoryDetails, { params: { id: launchedBy.id } });
+    default:
+      return '';
+  }
+}
+
+/**
+ * Who to credit when the launch_type has no case of its own.
+ *
+ * A user-initiated job carries summary_fields.created_by. One the platform
+ * started itself does not, and awx instead fills in launched_by from the
+ * launch_type (sync -> project, scm -> inventory, workflow -> workflow), so
+ * fall back to that rather than rendering an empty field.
+ */
+function launchedByFallback(
+  getPageUrl: ReturnType<typeof useGetPageUrl>,
+  createdBy: SummaryFieldsByUser | undefined,
+  launchedBy: UnifiedJob['launched_by'] | undefined
+): Required<LaunchedBy> {
+  if (createdBy) {
+    // id and username are both required on SummaryFieldsByUser, so no guards.
+    return {
+      value: createdBy.username,
+      link: getPageUrl(AwxRoute.UserDetails, { params: { id: createdBy.id } }),
+    };
+  }
+  return { value: launchedBy?.name ?? '', link: launchedByLink(getPageUrl, launchedBy) };
+}
+
 /**
  * Returns "Launched by" details (value and link) for a job
  */
@@ -164,10 +206,7 @@ export function useGetLaunchedByDetails() {
           link = '';
           break;
         default:
-          link = createdBy?.id
-            ? getPageUrl(AwxRoute.UserDetails, { params: { id: createdBy.id } })
-            : '';
-          value = createdBy ? createdBy.username : '';
+          ({ value, link } = launchedByFallback(getPageUrl, createdBy, launchedBy));
           break;
       }
 
