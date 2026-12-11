@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageNavigationItem } from './PageNavigationItem';
 import { PageNavigation } from './PageNavigation';
 import { PageNavSideBarProvider } from './PageNavSidebar';
@@ -37,6 +37,10 @@ function renderNavigation(
 }
 
 describe('PageNavigation', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
@@ -143,5 +147,19 @@ describe('PageNavigation', () => {
     ]);
 
     expect(screen.getByTestId('root-child')).toBeInTheDocument();
+  });
+
+  it('renders an item using its label when its id is empty', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      clear: vi.fn(),
+    });
+
+    renderNavigation([{ id: '', label: 'Empty id item', path: '/empty-id', element: routeStub }], {
+      initialPath: '/empty-id',
+    });
+
+    expect(screen.getByTestId('empty-id-item')).toBeInTheDocument();
   });
 });
