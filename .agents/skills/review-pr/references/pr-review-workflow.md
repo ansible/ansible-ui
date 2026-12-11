@@ -253,15 +253,18 @@ Match validation to the diff:
 - **Browser behavior:** use Playwright or manual browser validation only when the
   change affects a user flow and current CI does not already provide sufficient
   evidence. Do not trigger E2E for unrelated or documentation-only changes.
-- **Hosted PR E2E trigger:** After preliminary checks pass, every code-changing
-  PR needs a `/run-playwright` comment, including PRs limited to tests or test
-  configuration. Documentation-only changes are exempt. Before merge advice,
-  verify the newest trigger follows the current head and the completed Currents
-  run matches that head. A missing trigger or stale, running, or incomplete run
-  leaves E2E pending and blocks a merge-ready recommendation. Reuse an existing
-  current-head run instead of posting a duplicate. This hosted gate does not
-  require a local Playwright run for test-only changes. Never post the comment
-  without explicit user authorization.
+- **Hosted PR E2E trigger:** Require hosted Playwright for changes to
+  user-visible UI features or browser behavior, or to the Playwright tests and
+  helpers covering those flows. Include dependency or configuration changes
+  that affect those UI flows. After preliminary checks pass, request
+  `/run-playwright` and verify the completed Currents run matches the current
+  head before recommending merge. Reuse an existing current-head run instead
+  of posting a duplicate. A missing or incomplete required run leaves E2E
+  pending. Documentation-only, Vitest-only, and unit-test setup/configuration
+  changes do not require hosted E2E when UI behavior is unchanged; use the
+  relevant scoped checks. Local Playwright validation remains scoped to the
+  affected browser flow. Never post the comment without explicit user
+  authorization.
 
 If relevant CI evidence is incomplete, state that clearly rather than assuming
 success or running an unrelated suite. Ask for manual confirmation only when a
