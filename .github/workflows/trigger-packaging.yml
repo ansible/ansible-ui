@@ -6,9 +6,10 @@
 # Repository variable:
 #   PACKAGING_GITHUB_REPOSITORY — packaging repository slug (owner/name)
 #
-# Uses the existing Ansible CICD App ID variable and private-key secret. The App
-# installation must include PACKAGING_GITHUB_REPOSITORY. The workflow requests a
-# Contents: write token only for that repository when App dispatch is enabled.
+# Uses the existing Ansible CICD App ID variable and private-key secret.
+# The App installation must include the repository identified by
+# vars.PACKAGING_GITHUB_REPOSITORY. The workflow requests a Contents: write token
+# only for that repository when App dispatch is enabled.
 
 name: Trigger packaging builds
 
