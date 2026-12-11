@@ -80,7 +80,7 @@ async function verifyGroupDetails(page: Page, isContainer: boolean) {
           const groupName = createE2EName(isContainer ? 'container-group' : 'instance-group');
 
           await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Instance Groups');
-          await page.getByLabel('dropdown toggle', { exact: true }).click();
+          await page.getByRole('button', { name: 'Create group', exact: true }).click();
 
           if (isContainer) {
             await page.getByRole('menuitem', { name: 'Create container group' }).click();

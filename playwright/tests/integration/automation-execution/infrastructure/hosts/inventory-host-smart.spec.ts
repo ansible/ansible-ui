@@ -37,7 +37,7 @@ test.describe('Inventory Host - Smart Inventory Tests', () => {
       // Create smart inventory that will include the hosts
       const smartInventoryName = createE2EName('smart-inventory');
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create smart inventory' }).click();
 
       await page.getByPlaceholder('Enter inventory name').fill(smartInventoryName);
@@ -99,7 +99,7 @@ test.describe('Inventory Host - Smart Inventory Tests', () => {
       // Create smart inventory
       const smartInventoryName = createE2EName('smart-inventory');
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create smart inventory' }).click();
 
       await page.getByPlaceholder('Enter inventory name').fill(smartInventoryName);
@@ -134,17 +134,16 @@ test.describe('Inventory Host - Smart Inventory Tests', () => {
       await page.getByRole('option', { name: new RegExp(smartInventoryName) }).click();
 
       // Select project
+      await Project.api.waitForPlaybook(page, projectName);
       await page.locator('#project-select').click();
+      await page.getByRole('textbox', { name: 'Search input' }).fill(projectName);
       await page.getByRole('option', { name: projectName }).click();
 
       // Select playbook
       await expect(page.getByPlaceholder('Add a project, then select a')).toBeVisible();
-      await page.getByPlaceholder('Add a project, then select a').click();
+      await page.getByRole('button', { name: 'Typeahead menu toggle', exact: true }).click();
       await page.getByPlaceholder('Add a project, then select a').fill('hello');
       await expect(page.getByRole('option', { name: 'hello_world.yml' })).toBeVisible();
-      await page.getByRole('option', { name: 'hello_world.yml' }).click();
-
-      await page.getByRole('combobox', { name: 'Type to filter' }).click();
       await page.getByRole('option', { name: 'hello_world.yml' }).click();
 
       await page.getByRole('button', { name: 'Create job template' }).click();
@@ -196,7 +195,7 @@ test.describe('Inventory Host - Smart Inventory Tests', () => {
       // Create smart inventory
       const smartInventoryName = createE2EName('smart-inventory');
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create smart inventory' }).click();
 
       await page.getByPlaceholder('Enter inventory name').fill(smartInventoryName);

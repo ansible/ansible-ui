@@ -358,7 +358,7 @@ test.describe('Job Templates', () => {
       await expect(
         page.getByRole('heading', { name: 'Automation Templates', exact: true })
       ).toBeVisible();
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create template', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create job template' }).click();
       await page.getByPlaceholder('Enter job template name').fill(jobTemplateName);
       await page.getByPlaceholder('Enter description').fill(jobTemplateDescription);
@@ -401,7 +401,7 @@ test.describe('Job Templates', () => {
       await expect(
         page.getByRole('heading', { name: 'Automation Templates', exact: true })
       ).toBeVisible();
-      await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+      await page.getByRole('button', { name: 'Create template', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create job template' }).click();
       await page.getByPlaceholder('Enter job template name').fill(jobTemplateName);
       await page.getByPlaceholder('Enter description').fill(jobTemplateDescription);
@@ -486,7 +486,7 @@ test.describe('Job Templates', () => {
       // Self-contained navigation logic (doesn't modify utility)
       const createButtonExists = await page.getByText('Create template', { exact: true }).count();
       const dropdownExists = await page
-        .getByRole('button', { name: 'dropdown toggle', exact: true })
+        .getByRole('button', { name: 'Create template', exact: true })
         .count();
 
       if (createButtonExists > 0) {
@@ -500,7 +500,7 @@ test.describe('Job Templates', () => {
           test.skip(true, 'Create job template menu item not found');
         }
       } else if (dropdownExists > 0) {
-        await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+        await page.getByRole('button', { name: 'Create template', exact: true }).click();
         await page.waitForTimeout(1000);
         const menuItemExists = await page
           .getByRole('menuitem', { name: 'Create job template' })
@@ -598,7 +598,7 @@ test.describe('Job Templates', () => {
 
       const createButtonExists = await page.getByText('Create template', { exact: true }).count();
       const dropdownExists = await page
-        .getByRole('button', { name: 'dropdown toggle', exact: true })
+        .getByRole('button', { name: 'Create template', exact: true })
         .count();
 
       if (createButtonExists > 0) {
@@ -612,7 +612,7 @@ test.describe('Job Templates', () => {
           test.skip(true, 'Create job template menu item not found');
         }
       } else if (dropdownExists > 0) {
-        await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+        await page.getByRole('button', { name: 'Create template', exact: true }).click();
         await page.waitForTimeout(1000);
         const menuItemExists = await page
           .getByRole('menuitem', { name: 'Create job template' })
@@ -754,11 +754,11 @@ test.describe('Job Template - Auto-populate from Project/Inventory', () => {
 
       // Wait for the create button to be visible (indicating the tab has loaded)
       await expect(
-        page.getByRole('button', { name: 'dropdown toggle', exact: true })
+        page.getByRole('button', { name: 'Create template', exact: true })
       ).toBeVisible();
 
       // Click Create job template button
-      await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+      await page.getByRole('button', { name: 'Create template', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create job template' }).click();
 
       // Verify we're on the create form
@@ -795,11 +795,11 @@ test.describe('Job Template - Auto-populate from Project/Inventory', () => {
 
       // Wait for the create button to be visible (indicating the tab has loaded)
       await expect(
-        page.getByRole('button', { name: 'dropdown toggle', exact: true })
+        page.getByRole('button', { name: 'Create template', exact: true })
       ).toBeVisible();
 
       // Click Create job template button
-      await page.getByRole('button', { name: 'dropdown toggle', exact: true }).click();
+      await page.getByRole('button', { name: 'Create template', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create job template' }).click();
 
       // Verify we're on the create form

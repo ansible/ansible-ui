@@ -69,6 +69,32 @@ export const Project = {
 
       return project;
     },
+    waitForPlaybook: async (
+      page: Page,
+      projectName: string,
+      playbook = 'hello_world.yml'
+    ): Promise<void> => {
+      const projects = await awxAPI.get<{ results: Array<{ id: number }> }>(
+        page,
+        `projects/?name=${encodeURIComponent(projectName)}`
+      );
+      const project = projects?.results[0];
+      if (!project) {
+        throw new Error(`Project ${projectName} not found`);
+      }
+      await expect
+        .poll(
+          async () => {
+            const playbooks = await awxAPI.get<string[]>(page, `projects/${project.id}/playbooks/`);
+            return playbooks?.some((path) => path === playbook || path.endsWith(`/${playbook}`));
+          },
+          {
+            message: `Wait for ${projectName} to import ${playbook}`,
+            timeout: 60_000,
+          }
+        )
+        .toBe(true);
+    },
     sync: async (page: Page, projectId: number) => {
       const projectUpdate = await awxAPI.post<ProjectType>(
         page,

@@ -178,7 +178,7 @@ export const Inventory = {
       const inventoryName = options.inventoryName ?? createE2EName('inventory');
 
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create inventory' }).click();
 
       await page.getByPlaceholder('Enter inventory name').fill(inventoryName);
@@ -226,7 +226,7 @@ export const Inventory = {
       const inventoryName = options.inventoryName ?? createE2EName('inventory');
 
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create smart inventory' }).click();
 
       const smartHostFilterVal = 'name__icontains=RedHat';
@@ -246,7 +246,7 @@ export const Inventory = {
       const inventoryName = options.name ?? options.inventoryName ?? createE2EName('inventory');
 
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create constructed inventory' }).click();
 
       await page.getByPlaceholder('Enter inventory name').fill(inventoryName);

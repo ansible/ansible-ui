@@ -207,7 +207,7 @@ export const InstanceGroup = {
     create: async (page: Page, options: CreateInstanceGroupOptions = {}): Promise<string> => {
       const instanceGroupName = options.name ?? createE2EName('instanceGroup');
       await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Instance Groups');
-      await page.getByLabel('dropdown toggle', { exact: true }).click();
+      await page.getByRole('button', { name: 'Create group', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Create instance group' }).click();
       await page.getByPlaceholder('Enter instance group name').fill(instanceGroupName);
       await page.getByRole('button', { name: 'Create instance group' }).click();

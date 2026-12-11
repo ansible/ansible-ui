@@ -306,7 +306,7 @@ export async function assertValidInputNoPatternError(
  */
 export async function openInventoryCreateForm(page: Page): Promise<void> {
   await navigateTo(page, 'Automation Execution', 'Infrastructure', 'Inventories');
-  await page.getByLabel('dropdown toggle', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create inventory', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Create inventory' }).click();
   await expect(page.getByRole('heading', { name: 'Create inventory' })).toBeVisible();
 }
