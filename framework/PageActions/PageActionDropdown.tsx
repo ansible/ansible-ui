@@ -30,6 +30,7 @@ import {
 } from './PageAction';
 import { PageActionSwitch } from './PageActionSwitch';
 import { isPageActionHidden, usePageActionDisabled } from './PageActionUtils';
+import { getDropdownToggleVariant } from './getDropdownToggleVariant';
 
 const StyledDropdownItem = styled.div<{ $hasSwitches: boolean; $isDanger: boolean }>`
   --pf-v6-c-dropdown__menu-item-icon--Width: ${({ $hasSwitches }) =>
@@ -109,22 +110,16 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
     onOpen?.(label ?? 'default', dropdownOpen);
   }, [dropdownOpen, label, onOpen, props]);
 
-  // isOpen is gated by !isDisabled, so also clear state or the menu reopens on re-enable.
-  useEffect(() => {
-    if (isDisabled) {
-      setDropdownOpen(false);
-    }
-  }, [isDisabled]);
+  // Clear state before committing a disabled render without remounting the toggle.
+  if (isDisabled && dropdownOpen) {
+    setDropdownOpen(false);
+  }
 
   const id = getID(props.label ?? 'actions-dropdown');
 
   if (actions.length === 0) return <></>;
-  const isPrimary =
-    !props.iconOnly &&
-    (variant === ButtonVariant.primary || (hasBulkActions && !!selectedItems?.length));
-  /** Turn primary button to secondary if there are items selected */
-  const isSecondary =
-    variant === ButtonVariant.primary && !hasBulkActions && !!selectedItems?.length;
+  const hasSelections = Boolean(selectedItems?.length);
+  const toggleVariant = getDropdownToggleVariant(variant, iconOnly, hasBulkActions, hasSelections);
   const isKebab = Boolean(!label && !icon);
   const CustomIcon = icon;
 
@@ -181,7 +176,7 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       aria-disabled={Boolean(isDisabled)}
       style={toggleStyle}
       aria-label={toggleAriaLabel}
-      variant={isSecondary ? 'secondary' : isPrimary ? 'primary' : 'plain'}
+      variant={toggleVariant}
       onClick={toggleDropdown}
       isExpanded={dropdownOpen && !isDisabled}
       icon={CustomIcon ? <CustomIcon /> : undefined}

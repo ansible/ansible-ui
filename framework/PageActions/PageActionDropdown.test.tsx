@@ -96,6 +96,7 @@ describe('PageActionDropdown component', () => {
 
   it('clears open state when the dropdown becomes disabled', async () => {
     const user = userEvent.setup();
+    const onOpen = vi.fn();
     const actions = [
       {
         type: PageActionType.Button,
@@ -106,28 +107,44 @@ describe('PageActionDropdown component', () => {
     ] satisfies IPageAction<object>[];
     const { rerender } = render(
       <MemoryRouter>
-        <PageActionDropdown label="Actions" actions={actions} />
+        <PageActionDropdown label="Actions" onOpen={onOpen} actions={actions} />
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const toggle = screen.getByRole('button', { name: 'Actions' });
+    await user.click(toggle);
     expect(await screen.findByRole('menuitem', { name: 'Hidden' })).toBeInTheDocument();
 
     rerender(
       <MemoryRouter>
-        <PageActionDropdown label="Actions" isDisabled="Disabled reason" actions={actions} />
+        <PageActionDropdown
+          label="Actions"
+          isDisabled="Disabled reason"
+          onOpen={onOpen}
+          actions={actions}
+        />
       </MemoryRouter>
     );
     await waitFor(() =>
       expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument()
     );
+    expect(screen.getByRole('button', { name: 'Actions' })).toBe(toggle);
+    expect(toggle).toHaveAttribute('aria-disabled', 'true');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(onOpen).toHaveBeenLastCalledWith('Actions', false);
 
     rerender(
       <MemoryRouter>
-        <PageActionDropdown label="Actions" actions={actions} />
+        <PageActionDropdown label="Actions" onOpen={onOpen} actions={actions} />
       </MemoryRouter>
     );
     expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actions' })).toBe(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(toggle);
+    expect(await screen.findByRole('menuitem', { name: 'Hidden' })).toBeInTheDocument();
+    expect(onOpen).toHaveBeenLastCalledWith('Actions', true);
   });
 
   it('runs actions and closes after selection', async () => {
@@ -169,6 +186,32 @@ describe('PageActionDropdown component', () => {
       expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument()
     );
   });
+
+  it.each([false, true])(
+    'keeps non-bulk menus secondary when rows are selected (iconOnly: %s)',
+    (iconOnly) => {
+      render(
+        <MemoryRouter>
+          <PageActionDropdown
+            label="Actions"
+            variant={ButtonVariant.primary}
+            iconOnly={iconOnly}
+            selectedItems={[item]}
+            actions={[
+              {
+                type: PageActionType.Button,
+                selection: PageActionSelection.None,
+                label: 'Export',
+                onClick: vi.fn(),
+              },
+            ]}
+          />
+        </MemoryRouter>
+      );
+
+      expect(screen.getByRole('button', { name: 'Actions' })).toHaveClass('pf-m-secondary');
+    }
+  );
 
   it('renders switch and nested separator items', async () => {
     const user = userEvent.setup();
