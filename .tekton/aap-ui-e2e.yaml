@@ -47,6 +47,9 @@ spec:
       value: '{{repo_name}}'
     - name: pipeline-target-branch
       value: '{{target_branch}}'
+    # Upstream PRs use the development backend, including feature-branch stacks.
+    - name: aap-version
+      value: devel
     - name: pipeline-sender
       value: '{{sender}}'
     - name: revision
