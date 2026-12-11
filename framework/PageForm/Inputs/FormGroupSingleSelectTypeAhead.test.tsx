@@ -680,7 +680,7 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'option1' });
   });
 
-  it('does not move focus when every option is disabled', async () => {
+  it('does not focus disabled options after repeated ArrowDown presses', async () => {
     const user = userEvent.setup();
     const options = [{ value: 'disabled', label: 'Disabled', isDisabled: true }];
     render(<FormGroupSingleSelectTypeAhead {...defaultProps} options={options} />);
@@ -689,6 +689,8 @@ describe('FormGroupSingleSelectTypeAhead', () => {
     await user.click(input);
     await screen.findByRole('option', { name: 'Disabled' });
     await user.keyboard('{ArrowDown}');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    input.focus();
     await user.keyboard('{ArrowDown}');
     expect(input).not.toHaveAttribute('aria-activedescendant');
   });
@@ -741,7 +743,6 @@ describe('FormGroupSingleSelectTypeAhead', () => {
 
     expect(onHandleSelection).not.toHaveBeenCalled();
   });
-
   it('ignores unsupported keyboard keys', async () => {
     const user = userEvent.setup();
     render(<FormGroupSingleSelectTypeAhead {...defaultProps} />);
