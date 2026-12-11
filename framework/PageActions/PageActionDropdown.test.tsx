@@ -119,8 +119,9 @@ describe('PageActionDropdown component', () => {
         <PageActionDropdown isDisabled="Disabled reason" onOpen={onOpen} actions={actions} />
       </MemoryRouter>
     );
-    await waitFor(() =>
-      expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'kebab dropdown toggle' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
     );
     await waitFor(() => expect(onOpen).toHaveBeenLastCalledWith('default', false));
 
@@ -129,7 +130,10 @@ describe('PageActionDropdown component', () => {
         <PageActionDropdown onOpen={onOpen} actions={actions} />
       </MemoryRouter>
     );
-    expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'kebab dropdown toggle' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('runs actions and closes after selection', async () => {
@@ -224,9 +228,19 @@ describe('PageActionDropdown component', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() =>
-      expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Actions' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
     );
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" actions={actions} />
+      </MemoryRouter>
+    );
+    const toggle = screen.getByRole('button', { name: 'Actions' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('renders switch and nested separator items', async () => {
