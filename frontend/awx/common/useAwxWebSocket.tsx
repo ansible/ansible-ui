@@ -18,14 +18,16 @@ type IWebSocket = WebSocketHook<unknown, MessageEvent<unknown> | null> & {
   setSubscriptions: Dispatch<SetStateAction<Subscriptions>>;
 };
 
+const noOp = (..._args: unknown[]) => null;
+
 const WebSocketContext = createContext<IWebSocket>({
-  sendMessage: () => null,
-  sendJsonMessage: () => null,
+  sendMessage: noOp,
+  sendJsonMessage: noOp,
   lastMessage: null,
   lastJsonMessage: null,
   readyState: ReadyState.UNINSTANTIATED,
-  getWebSocket: () => null,
-  setSubscriptions: () => null,
+  getWebSocket: noOp,
+  setSubscriptions: noOp,
 });
 
 function useWebSocket() {
@@ -33,22 +35,13 @@ function useWebSocket() {
 }
 
 export function WebSocketProvider(props: { children?: ReactNode }) {
-  const [webSocketUrl, setWebSocketUrl] = useState<string | null>(null);
+  const [webSocketUrl] = useState(() => {
+    const loc = window.location;
+    const protocol = loc.protocol === 'https:' ? 'wss:' : 'ws:';
+    return protocol + '//' + loc.host + process.env.AWX_WEBSOCKET_PREFIX;
+  });
   const webSocket = useReactWebSocket(webSocketUrl, { shouldReconnect: () => true });
   const [subscriptions, setSubscriptions] = useState<Subscriptions>({});
-
-  useEffect(() => {
-    const loc = window.location;
-    let new_uri: string;
-    if (loc.protocol === 'https:') {
-      new_uri = 'wss:';
-    } else {
-      new_uri = 'ws:';
-    }
-    new_uri += '//' + loc.host;
-    new_uri += process.env.AWX_WEBSOCKET_PREFIX;
-    setWebSocketUrl(new_uri);
-  }, []);
 
   const { sendMessage, readyState } = webSocket;
 
