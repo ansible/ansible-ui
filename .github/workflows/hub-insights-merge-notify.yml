@@ -22,9 +22,10 @@
 #                                      update to the published checklist URL
 #                                      after that PR merges).
 #
-# The workflow skips gracefully when the webhook secret is absent, so it is
-# safe to merge before secrets are configured — no notifications are sent
-# until the webhook is set.
+# All five secrets are required for complete notifications.  The workflow
+# skips with an actionable warning when any secret is absent, so it is safe
+# to merge before secrets are configured — no notifications are sent until
+# all five are set.
 
 name: Hub Insights Merge Notification
 
@@ -37,8 +38,9 @@ on:
 permissions:
   pull-requests: read
 
-# One notification per merged PR; prevents duplicate runs if the event is
-# delivered more than once.
+# Automatic merge events trigger one notification per PR.  Concurrency limits
+# overlapping runs for the same PR but does not guarantee exactly-once
+# delivery — manual re-runs can duplicate notifications.
 concurrency:
   group: hub-insights-notify-${{ github.event.pull_request.number }}
 
@@ -62,7 +64,10 @@ jobs:
           found=false
           while true; do
             files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" \
-              --jq '.[].filename' 2>/dev/null) || break
+              --jq '.[].filename') || {
+              echo "::error::GitHub API request failed (page ${page}); cannot determine changed files."
+              exit 1
+            }
             if [ -z "$files" ]; then
               break
             fi
@@ -75,10 +80,11 @@ jobs:
               break
             fi
             page=$((page + 1))
-            # Safety cap: 50 pages = 5 000 files
+            # Safety cap: 50 pages = 5 000 files — fail visibly rather than
+            # silently reporting no match when completeness is unknown.
             if [ "$page" -gt 50 ]; then
-              echo "::warning::Exceeded 5 000 changed files; stopping pagination"
-              break
+              echo "::error::Exceeded 5,000 changed files; cannot confirm all files were checked."
+              exit 1
             fi
           done
           echo "found=${found}" >> "$GITHUB_OUTPUT"
@@ -87,10 +93,21 @@ jobs:
         if: steps.check-files.outputs.found == 'true'
         id: config
         env:
-          WEBHOOK_CONFIGURED: ${{ secrets.HUB_INSIGHTS_SLACK_WEBHOOK_URL != '' }}
+          HAS_WEBHOOK: ${{ secrets.HUB_INSIGHTS_SLACK_WEBHOOK_URL != '' }}
+          HAS_REMINDER: ${{ secrets.HUB_INSIGHTS_ACTION_REMINDER != '' }}
+          HAS_CRC_GUIDE: ${{ secrets.HUB_INSIGHTS_CRC_GUIDE_URL != '' }}
+          HAS_CL_LABEL: ${{ secrets.HUB_INSIGHTS_CHECKLIST_LABEL != '' }}
+          HAS_CL_URL: ${{ secrets.HUB_INSIGHTS_CHECKLIST_URL != '' }}
         run: |
-          if [ "$WEBHOOK_CONFIGURED" != "true" ]; then
-            echo "::warning::HUB_INSIGHTS_SLACK_WEBHOOK_URL is not configured — skipping notification."
+          missing=()
+          [ "$HAS_WEBHOOK" != "true" ] && missing+=("HUB_INSIGHTS_SLACK_WEBHOOK_URL")
+          [ "$HAS_REMINDER" != "true" ] && missing+=("HUB_INSIGHTS_ACTION_REMINDER")
+          [ "$HAS_CRC_GUIDE" != "true" ] && missing+=("HUB_INSIGHTS_CRC_GUIDE_URL")
+          [ "$HAS_CL_LABEL" != "true" ] && missing+=("HUB_INSIGHTS_CHECKLIST_LABEL")
+          [ "$HAS_CL_URL" != "true" ] && missing+=("HUB_INSIGHTS_CHECKLIST_URL")
+
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::Skipping notification — missing required secrets: ${missing[*]}. Configure them in Settings > Secrets > Actions."
             echo "configured=false" >> "$GITHUB_OUTPUT"
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"

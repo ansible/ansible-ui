@@ -9,8 +9,8 @@ branch.
 ## Required repository secrets
 
 Configure these in **Settings > Secrets and variables > Actions** before
-notifications will be sent.  The workflow skips gracefully when the webhook
-secret is absent.
+notifications will be sent.  All five secrets are required — the workflow
+skips with an actionable warning when any are absent.
 
 | Secret name | Purpose |
 | --- | --- |
@@ -68,5 +68,6 @@ Each notification includes:
   in the notification payload.
 - **Least-privilege permissions** — the workflow requests only
   `pull-requests: read`.
-- **Exactly-once delivery** — a concurrency group keyed to the PR number
-  prevents duplicate notification runs.
+- **Concurrency** — automatic merge events trigger one notification per PR
+  and a concurrency group keyed to the PR number limits overlapping runs.
+  Manual re-runs can duplicate notifications if applicable.
