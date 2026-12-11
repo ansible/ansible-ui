@@ -137,7 +137,7 @@ export const JobTemplate = {
     },
 
     /**
-     * Deletes a job template by name, canceling any running jobs first.
+     * Deletes a job template after related jobs finish processing their events.
      * This is useful for cleanup when jobs may still be running.
      */
     deleteByName: async (page: Page, jobTemplateName: string): Promise<void> => {
@@ -165,9 +165,10 @@ export const JobTemplate = {
       });
 
       if (jobs && jobs.results.length > 0) {
+        const terminalStatuses = ['successful', 'failed', 'error', 'canceled'];
         // Cancel any running jobs
         for (const job of jobs.results) {
-          const isRunning = !['successful', 'failed', 'error', 'canceled'].includes(job.status);
+          const isRunning = !terminalStatuses.includes(job.status);
           if (isRunning) {
             await awxAPI
               .post(page, `/jobs/${job.id}/cancel/`, undefined, {
@@ -179,23 +180,27 @@ export const JobTemplate = {
           }
         }
 
-        // Wait for jobs to reach terminal status
-        const maxAttempts = 30;
+        // A terminal job can still block deletion while its events are processed.
         for (const job of jobs.results) {
-          let attempts = 0;
-          let jobStatus = job.status;
-
-          while (
-            attempts < maxAttempts &&
-            !['successful', 'failed', 'error', 'canceled'].includes(jobStatus)
-          ) {
-            await page.waitForTimeout(1000);
-            const updatedJob = await awxAPI.get<{ status: string }>(page, `/jobs/${job.id}/`);
-            if (updatedJob) {
-              jobStatus = updatedJob.status;
-            }
-            attempts++;
-          }
+          await expect
+            .poll(
+              async () => {
+                const updatedJob = await awxAPI.get<{
+                  status: string;
+                  event_processing_finished: boolean;
+                }>(page, `/jobs/${job.id}/`);
+                return (
+                  updatedJob !== null &&
+                  terminalStatuses.includes(updatedJob.status) &&
+                  updatedJob.event_processing_finished
+                );
+              },
+              {
+                timeout: 30_000,
+                message: `Job ${job.id} must finish processing events before deleting its template`,
+              }
+            )
+            .toBe(true);
         }
       }
 
