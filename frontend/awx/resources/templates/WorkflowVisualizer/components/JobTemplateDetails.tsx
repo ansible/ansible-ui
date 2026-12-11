@@ -236,6 +236,17 @@ export function JobTemplateDetails({
     inventory?.id?.toString()
   );
 
+  const inventoryUrlPaths: Record<string, string> = {
+    '': 'inventory',
+    smart: 'smart_inventory',
+    constructed: 'constructed_inventory',
+  };
+
+  const inventoryKind =
+    inventoryData?.kind ??
+    (inventory && 'kind' in inventory ? inventory.kind : '') ??
+    '';
+
   return (
     <>
       <PromptDetail
@@ -263,7 +274,10 @@ export function JobTemplateDetails({
         <TextCell
           text={inventoryData?.name}
           to={getPageUrl(AwxRoute.InventoryDetails, {
-            params: { id: inventory?.id },
+            params: {
+              id: inventory?.id,
+              inventory_type: inventoryUrlPaths[inventoryKind] ?? 'inventory',
+            },
           })}
         />
       </PromptDetail>
