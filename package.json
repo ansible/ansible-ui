@@ -63,7 +63,6 @@
   },
   "dependencies": {
     "@ansible/ansible-ai-connect-chatbot": "^0.1.17",
-    "@ansible/react-json-chart-builder": "3.0.0",
     "@eslint/js": "9.39.5",
     "@patternfly/patternfly": "6.5.1",
     "@patternfly/quickstarts": "6.5.0",

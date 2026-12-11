@@ -10,7 +10,8 @@ import { EmptyStateFilter } from '@ansible/ansible-ui-framework/components/Empty
 import { LoadingState } from '@ansible/ansible-ui-framework/components/LoadingState';
 import { useURLSearchParams } from '@ansible/ansible-ui-framework/components/useURLSearchParams';
 import { postRequest as requestPost } from '@ansible/common-ui/crud/Data';
-import { ChartLegendEntry, ChartSchemaElement } from '@ansible/react-json-chart-builder';
+import type { ChartSchemaElement } from '../chartBuilder';
+import type { TemplateChartLegendEntry } from './types';
 import {
   Card,
   CardBody,
@@ -41,7 +42,7 @@ import { TotalSavings } from './TotalSavings';
 export interface ReportDataResponse {
   meta: {
     count: number;
-    legend: ChartLegendEntry[];
+    legend: TemplateChartLegendEntry[];
   };
   monetary_gain_current_page: number;
   monetary_gain_other_pages: number;

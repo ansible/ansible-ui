@@ -1,4 +1,4 @@
-import { ChartSchemaElement, ChartType } from '@ansible/react-json-chart-builder';
+import type { ChartSchemaElement, ChartType } from '../../chartBuilder';
 import { AttributeType } from '../Toolbar/types';
 /**
  * I have strong hunch that you can use one function to hydrate
