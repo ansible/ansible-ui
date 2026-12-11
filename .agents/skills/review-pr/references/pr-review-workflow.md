@@ -1,6 +1,9 @@
-# Pull Request Review
+# Pull Request Review & Self-Review
 
-Your goal is to review a pull request with high clarity, consistency, and alignment with the repo’s standards.
+Review code with high clarity, consistency, and alignment with the repo’s standards. This skill serves two purposes:
+
+1. **Self-review before committing** — Run checklists and quality gates on your own diff before you commit or report work done.
+2. **PR review** — Review a teammate's pull request or your own before merge.
 
 ---
 
@@ -10,6 +13,8 @@ Before reviewing the PR, read:
 
 - `AGENTS.md` trigger table, then the matching skills (not the whole skill set)
 - `.agents/skills/apply-frontend-overlay/SKILL.md` for wrappers and API helpers
+- `.agents/skills/frontend-specialist/references/frontend-specialist.md` (**Pre-Submission Checklist** and **Common PR Mistakes**)
+- `.agents/skills/patternfly-ux/SKILL.md` when the diff touches page layout, tables, forms, dialogs, or empty states
 - Any domain-specific skill: apply-coding-standards, testing-guidelines
 
 **Branch Strategy:**
@@ -24,7 +29,7 @@ Review only what the PR changes. Getting the scope wrong wastes effort and
 produces misleading feedback.
 
 - When GitHub CLI is available, start with `gh pr view <N> --json
-  title,body,additions,deletions,baseRefName,headRefName` and
+title,body,additions,deletions,baseRefName,headRefName` and
   `gh api "repos/OWNER/REPO/pulls/<N>/files" --paginate --jq '.[].filename'`.
   Then use `gh pr diff <N> --repo OWNER/REPO` for the detailed review. Confirm
   the file list matches what the PR claims to change.
@@ -33,10 +38,10 @@ produces misleading feedback.
 - When the diff is large or surprising, confirm scope with the author before
   reviewing line-by-line.
 
-| Pitfall                              | Avoid by                                                   |
-| ------------------------------------ | ---------------------------------------------------------- |
-| Reviewing files the PR never touched | Use the PR file list and `gh pr diff <N>`                  |
-| Stale diff after a rebase/force-push | Refresh with `gh pr diff <N>` before commenting            |
+| Pitfall                              | Avoid by                                                    |
+| ------------------------------------ | ----------------------------------------------------------- |
+| Reviewing files the PR never touched | Use the PR file list and `gh pr diff <N>`                   |
+| Stale diff after a rebase/force-push | Refresh with `gh pr diff <N>` before commenting             |
 | Local base/head mismatch             | Don't use local `devel...HEAD`; review the PR-specific diff |
 
 ---
@@ -56,7 +61,11 @@ Check whether the changes follow:
 **Project-Specific:**
 
 - Components in correct package (platform vs framework)
+- Prefer **PatternFly 6** and **framework** / workspace wrappers over bespoke markup
+- **SWR** + `@ansible/common-ui/crud/<module>` for server state — not hand-rolled fetch effects
+- Workspace `*PageForm` + **react-hook-form** for forms
 - No over-engineering (avoid premature abstractions, unnecessary error handling)
+- **Accessibility** — semantics, labels, roles, keyboard paths, focus; align with Testing Library query order and `eslint-plugin-jsx-a11y`
 - **No new `eslint:guardrails` warnings** on changed `frontend/` /
   `platform/` / `framework/` `.ts`/`.tsx` (see §7). The CI job is advisory
   (`continue-on-error`), but a warning-count increase vs the base branch is a
@@ -71,6 +80,42 @@ Check whether the changes follow:
   unsafe. Require complete relevant framework tests and representative
   validation of affected consuming workspaces, and require the PR description
   to document compatibility impact before approval.
+
+### 2a. Recurring Issues Checklist (MANDATORY)
+
+**Run every row against the PR diff.** Authoritative short list: frontend-specialist → **Common PR Mistakes**. Use these search hints for patterns ESLint may not catch:
+
+| Search for...                                                        | Flag                                                                                                             |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| New `fetch(` for platform API CRUD                                   | Prefer API templates + `@ansible/common-ui/crud/<module>` (existing code uses `fetch` for RSS, some cards, etc.) |
+| `as ` on response/json types                                         | Unsafe API casts                                                                                                 |
+| New/changed tests with only `getByTestId` / `querySelector`          | Prefer roles/labels for new assertions                                                                           |
+| `<div>Error`, `<span>Failed`, ad-hoc empty states                    | Use framework table/page patterns                                                                                |
+| `useState` per form field                                            | Use react-hook-form + workspace `*PageForm`                                                                      |
+| `useForm` in modals without `reset(` with record values on open/item | Edit modal reset bug (bare `reset()` restores first-render defaults)                                             |
+| Copy-pasted `Modal` + confirm/delete/bulk                            | Use `usePageDialogs`, `useBulkConfirmation`, etc.                                                                |
+| `t('…')` in `if` / `===` logic                                       | Compare API values; see i18n safety below                                                                        |
+| `useEffect` + `setState` for derived data                            | useMemo or compute in render                                                                                     |
+| New `use*.ts` without `use*.test` when hook logic is non-trivial     | Missing hook tests                                                                                               |
+| `useEffect` watching form fields + `setValue`                        | Move cascades to `onChange`                                                                                      |
+| `eslint-disable`, `@ts-ignore`, `@ts-expect-error`                   | Rule bypass in new code                                                                                          |
+| `useEffect` + `useState` + API call                                  | Use SWR                                                                                                          |
+| **New** `vi.mock` on `requestGet` / crud                             | Prefer msw when the route can be mocked (legacy tests often mock crud)                                           |
+| Replaced `userEvent` with `fireEvent`                                | Regression in touched tests (`fireEvent.submit` OK when no submit button)                                        |
+| `// TODO` / `// FIXME` without issue ref                             | Untracked deferred work                                                                                          |
+
+**Review-only (not always in ESLint):**
+
+| Check                                     | How to verify                                                                                                                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| UI PR has screenshots/recordings          | PR description or attachments                                                                                                                                                              |
+| Mock API updated                          | Playwright mock routes (`playwright/tests/visual/visualMockApi.ts`, spec `page.route`, or shared `playwright/` helpers) when `mock chromium` runs need new endpoints (Vitest: msw in-test) |
+| Mutation + list refresh                   | SWR `mutate` / invalidation updates all affected views                                                                                                                                     |
+| Zero **new** ESLint / guardrails warnings | Treat new warnings as blockers                                                                                                                                                             |
+| Playwright table actions                  | Uses `getTableRow` / `clickTableRow`, not naive row filters                                                                                                                                |
+| Refactor still covered                    | Changed tests still exercise new code paths                                                                                                                                                |
+
+**Vitest vs Playwright:** Prefer accessible queries in **new or substantially changed** Vitest tests; many existing unit tests use `getByTestId`. Playwright may use `data-testid` — do not flag that in E2E files.
 
 ### Internationalization Safety Check
 
@@ -125,8 +170,8 @@ When reviewing new components or logic, ask these critical questions:
 
 **Examples:**
 
-- Table selection logic → Should be extracted to hook like `useTableSelection`
-- Form validation patterns → Should be in `/frontend/common/hooks/`
+- Table selection logic → Prefer framework `useSelected` / `useSelectedInMemory` (usually via workspace view hooks)
+- Form validation patterns → Should be in `/frontend/common/hooks/` or framework form inputs
 - RBAC permission checks → Should be shared utility
 
 #### 3. Component Extension vs Creation
@@ -167,12 +212,12 @@ New code should not silence the tooling instead of fixing the problem. Grep the
 PR-specific diff (`gh pr diff <N> --repo OWNER/REPO`) for each of these and
 review every hit in added lines:
 
-| Pattern                                       | Review expectation               | Ask for instead                                                          |
-| --------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------ |
-| `eslint-disable` / `eslint-disable-next-line` / `eslint-disable-line` | **Review blocker** — new suppression | Fix the underlying issue; never silence guardrails or required rules |
-| `@ts-ignore` / `@ts-expect-error`             | Require narrow justification     | Correct the types where possible; document exceptional cases             |
-| `TODO` / `FIXME` / `HACK` / `XXX`             | Must not hide unfinished work    | Resolve, or file a tracked issue                                         |
-| Custom deep copy / query parsing / UUID       | Avoid re-inventing platform APIs | Native API (`structuredClone` / `URLSearchParams` / `crypto.randomUUID`) |
+| Pattern                                                               | Review expectation                   | Ask for instead                                                          |
+| --------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| `eslint-disable` / `eslint-disable-next-line` / `eslint-disable-line` | **Review blocker** — new suppression | Fix the underlying issue; never silence guardrails or required rules     |
+| `@ts-ignore` / `@ts-expect-error`                                     | Require narrow justification         | Correct the types where possible; document exceptional cases             |
+| `TODO` / `FIXME` / `HACK` / `XXX`                                     | Must not hide unfinished work        | Resolve, or file a tracked issue                                         |
+| Custom deep copy / query parsing / UUID                               | Avoid re-inventing platform APIs     | Native API (`structuredClone` / `URLSearchParams` / `crypto.randomUUID`) |
 
 Recipe: `gh pr diff <N> --repo OWNER/REPO | rg '^\+' | rg 'eslint-disable|@ts-(ignore|expect-error)|TODO|FIXME|HACK|XXX'`
 
@@ -180,16 +225,19 @@ Recipe: `gh pr diff <N> --repo OWNER/REPO | rg '^\+' | rg 'eslint-disable|@ts-(i
 
 Review UI choices in this order: existing framework wrapper, PF6 component,
 semantic native HTML when no suitable component abstraction exists, then a
-custom component only as a documented last resort. Typical mappings:
+custom component only as a documented last resort. For **new** UI in PatternFly
+layouts, prefer PF components over raw interactive/prose markup. This is
+guidance, not a lint rule — existing raw `<p>` / headings are common and out of
+scope unless the PR rewrites that UI:
 
-| Raw HTML          | Use       |
-| ----------------- | --------- |
-| `<button>`        | `Button`  |
-| `<p>` / free text | `Content` |
-| `<ul>` / `<ol>`   | `List`    |
-| `<h1>`…`<h6>`     | `Title`   |
+| Raw HTML                              | Prefer PatternFly      |
+| ------------------------------------- | ---------------------- |
+| `<button>`                            | `Button`               |
+| Prose `<p>` / `<small>` in PF layouts | `Content` when it fits |
+| `<ul>` / `<ol>` as a PF list          | `List` / `ListItem`    |
+| Section headings in PF layouts        | `Title` when it fits   |
 
-Keep `<span>`, `<code>`, and `<div>` where a semantic PF component does not apply.
+Keep `<span>`, `<code>`, layout `<div>`, and existing raw prose unless you are already touching that markup.
 
 ---
 
@@ -260,7 +308,25 @@ behavior cannot be verified from available tests or evidence.
 
 ---
 
-## 8. Review Output
+## 8. Self-Review Quality Gates (Before Committing)
+
+When reviewing **your own** work before commit, verify:
+
+1. **Pre-Submission Checklist** and **Common PR Mistakes** in `.agents/skills/frontend-specialist/references/frontend-specialist.md`
+2. **Section 2a** above — recurring issues on your diff
+3. **No new rule bypasses** (Rule Bypass Checks above)
+4. Focused quality gates for touched paths (`tsc` / `eslint` / `eslint:guardrails` / `vitest` as applicable)
+5. New/changed tests pass; Playwright run if E2E touched
+6. UI states verified: loading, empty, error, success where relevant
+7. PatternFly UX checklist in `.agents/skills/patternfly-ux/` when UI layout changed
+
+### Independent review (high-risk changes)
+
+For large UI, auth, or cross-workspace framework changes, run **`/review-pr` or this skill from a fresh agent session** before merge for a second pass.
+
+---
+
+## 9. Review Output
 
 Put actionable findings first. Each finding should include a severity, file and
 line, concrete impact, and a concise explanation. Separate required fixes from
@@ -270,7 +336,7 @@ require a separate Markdown summary file for every PR.
 
 ---
 
-## 9. Independent Re-check
+## 10. Independent Re-check
 
 For complex or high-risk changes, use a second independent reviewer when one is
 available. Do not prime that reviewer with the first review's findings. Compare
@@ -280,19 +346,19 @@ against the diff and source documents is sufficient.
 
 ---
 
-## 10. CI, ESLint, and shared agent-guidance PRs
+## 11. CI, ESLint, and shared agent-guidance PRs
 
 Extra checks when the diff touches `.github/workflows/`, eslint config, or
 `.agents/skills/`:
 
-| Area | Review for |
-| --- | --- |
-| GitHub Actions | Third-party actions pinned to **full SHAs** or immutable versions; treat workflow edits as security-sensitive. |
-| ESLint | Prefer **flat config** (`eslint.config.mjs`). Avoid new parallel `.eslintrc.*` unless there is a documented reason (e.g. isolated guardrails). |
-| Agent skills | Keep guidance provider-neutral and public-safe. Use one shared source of truth; tool-specific files should be thin adapters. Point to **`framework/`** for shared components; cite versions from **`package.json`** / **`.nvmrc`**, not memory. Prefer documenting bans via **ESLint** (or cite an existing rule) over long prose. |
-| Lockfile | Intentional `package-lock.json` churn should be obvious in the PR description. |
+| Area           | Review for                                                                                                                                                                                                                                                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub Actions | Third-party actions pinned to **full SHAs** or immutable versions; treat workflow edits as security-sensitive.                                                                                                                                                                                                                     |
+| ESLint         | Prefer **flat config** (`eslint.config.mjs`). Avoid new parallel `.eslintrc.*` unless there is a documented reason (e.g. isolated guardrails).                                                                                                                                                                                     |
+| Agent skills   | Keep guidance provider-neutral and public-safe. Use one shared source of truth; tool-specific files should be thin adapters. Point to **`framework/`** for shared components; cite versions from **`package.json`** / **`.nvmrc`**, not memory. Prefer documenting bans via **ESLint** (or cite an existing rule) over long prose. |
+| Lockfile       | Intentional `package-lock.json` churn should be obvious in the PR description.                                                                                                                                                                                                                                                     |
 
-## 11. Updating Review Guidance from PR Feedback
+## 12. Updating Review Guidance from PR Feedback
 
 When refreshing repository review guidance from recent pull request feedback:
 
