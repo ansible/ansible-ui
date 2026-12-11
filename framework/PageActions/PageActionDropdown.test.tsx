@@ -124,8 +124,9 @@ describe('PageActionDropdown component', () => {
         />
       </MemoryRouter>
     );
-    await waitFor(() =>
-      expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'kebab dropdown toggle' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
     );
     await waitFor(() => expect(onOpen).toHaveBeenLastCalledWith('Actions', false));
 
@@ -134,7 +135,10 @@ describe('PageActionDropdown component', () => {
         <PageActionDropdown label="Actions" onOpen={onOpen} actions={actions} />
       </MemoryRouter>
     );
-    expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'kebab dropdown toggle' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('runs actions and closes after selection', async () => {
@@ -176,6 +180,72 @@ describe('PageActionDropdown component', () => {
       expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument()
     );
     await waitFor(() => expect(onOpen).toHaveBeenLastCalledWith('Actions', false));
+  });
+
+  it('uses the default label when opening an unlabeled action dropdown', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(
+      <MemoryRouter>
+        <PageActionDropdown
+          onOpen={onOpen}
+          actions={[
+            {
+              type: PageActionType.Button,
+              selection: PageActionSelection.None,
+              label: 'Hidden',
+              onClick: vi.fn(),
+            },
+          ]}
+        />
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'kebab dropdown toggle' }));
+
+    expect(onOpen).toHaveBeenCalledWith('default', true);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(onOpen).toHaveBeenLastCalledWith('default', false));
+  });
+
+  it('closes an open dropdown when disabled without an open callback', async () => {
+    const user = userEvent.setup();
+    const actions = [
+      {
+        type: PageActionType.Button,
+        selection: PageActionSelection.None,
+        label: 'Hidden',
+        onClick: vi.fn(),
+      },
+    ] satisfies IPageAction<object>[];
+    const { rerender } = render(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" actions={actions} />
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Hidden' })).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" isDisabled="Disabled reason" actions={actions} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('button', { name: 'Actions' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    rerender(
+      <MemoryRouter>
+        <PageActionDropdown label="Actions" actions={actions} />
+      </MemoryRouter>
+    );
+    const toggle = screen.getByRole('button', { name: 'Actions' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('renders switch and nested separator items', async () => {
