@@ -15,7 +15,7 @@ export function getWorkflowOutputNavigationSelectionUpdate(params: {
 }): WorkflowOutputNavigationSelectionUpdate | null {
   const { selected, rawValue, workflowNodes, flatStatuses, statuses, currentJobId } = params;
 
-  if (typeof rawValue === 'undefined') {
+  if (rawValue === undefined) {
     return null;
   }
 
