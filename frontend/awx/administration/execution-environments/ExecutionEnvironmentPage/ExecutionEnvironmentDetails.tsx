@@ -26,6 +26,19 @@ export function ExecutionEnvironmentDetails() {
   ) : null;
 }
 
+function executionEnvironmentPullLabel(pull: string, t: (text: string) => string) {
+  switch (pull) {
+    case 'always':
+      return t('Always pull container before running');
+    case 'missing':
+      return t('Only pull the image if not present before running');
+    case 'never':
+      return t('Never pull container before running');
+    default:
+      return t('Missing');
+  }
+}
+
 export function ExecutionEnvironmentDetailInner(props: { execution_env: ExecutionEnvironment }) {
   const { t } = useTranslation();
   const getPageUrl = useGetPageUrl();
@@ -103,7 +116,7 @@ export function ExecutionEnvironmentDetailInner(props: { execution_env: Executio
         data-testid="execution-environment-pull"
         label={t('Pull')}
       >
-        {execution_env.pull === '' ? t('Missing') : execution_env.pull}
+        {executionEnvironmentPullLabel(execution_env.pull, t)}
       </PageDetail>
       <PageDetail
         data-cy="execution-environment-reg-cred"
