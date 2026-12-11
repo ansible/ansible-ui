@@ -66,11 +66,15 @@ jobs:
             fi
             if [[ "$glob" =~ ^\*\*/ ]]; then
               local suffix="${glob#**/}"
+              # The configured suffix is a glob pattern.
+              # shellcheck disable=SC2254
               case "$file" in
                 $suffix) return 0 ;;
               esac
               return 1
             fi
+            # Expand the configured glob as a pattern.
+            # shellcheck disable=SC2254
             case "$file" in
               $glob) return 0 ;;
             esac
@@ -115,7 +119,7 @@ jobs:
           done
 
           for label in "${WORKSPACE_LABELS[@]}"; do
-            if echo " $MATCHED " | grep -q " $label "; then
+            if [[ " $MATCHED " == *" $label "* ]]; then
               gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label "$label"
             else
               gh api "repos/$REPO/issues/$PR_NUMBER/labels/$label" -X DELETE 2>/dev/null || true
