@@ -232,7 +232,7 @@ describe('useCopyTemplate', () => {
     });
   });
 
-  test('should replace alert with danger on failed copy', async () => {
+  test('should add danger alert on failed copy', async () => {
     const mockPostRequest = vi.fn().mockRejectedValue(new Error('Copy failed'));
     const { usePostRequest } = await import('@ansible/common-ui/crud/usePostRequest');
     vi.mocked(usePostRequest).mockReturnValue(
@@ -244,9 +244,72 @@ describe('useCopyTemplate', () => {
     result.current(createMockJobTemplate({ id: 1, name: 'Tmpl' }));
 
     await vi.waitFor(() => {
-      expect(mockReplaceAlert).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ variant: 'danger' })
+      expect(mockAddAlert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'danger',
+          title: 'Failed to duplicate template',
+          children: 'Copy failed',
+        })
+      );
+      expect(mockReplaceAlert).not.toHaveBeenCalled();
+    });
+  });
+
+  test('should show generic fallback message when error has no detail', async () => {
+    const mockPostRequest = vi.fn().mockRejectedValue({ statusCode: 403 });
+    const { usePostRequest } = await import('@ansible/common-ui/crud/usePostRequest');
+    vi.mocked(usePostRequest).mockReturnValue(
+      mockPostRequest as unknown as ReturnType<typeof usePostRequest>
+    );
+
+    const { result } = renderHook(() => useCopyTemplate(mockOnComplete));
+
+    result.current(createMockJobTemplate({ id: 1, name: 'Tmpl' }));
+
+    await vi.waitFor(() => {
+      expect(mockAddAlert).toHaveBeenCalledTimes(1);
+      const alert = mockAddAlert.mock.calls[0]?.[0] as {
+        variant?: string;
+        title?: string;
+        children?: unknown;
+      };
+      expect(alert).toMatchObject({
+        variant: 'danger',
+        title: 'Failed to duplicate template',
+      });
+      expect(String(alert.children)).toContain('Unable to duplicate this template');
+    });
+  });
+
+  test('should surface API detail from 403 RequestError', async () => {
+    const { RequestError } = await import('@ansible/common-ui/crud/RequestError');
+    const mockPostRequest = vi
+      .fn()
+      .mockRejectedValue(
+        new RequestError(
+          'Forbidden',
+          undefined,
+          403,
+          { detail: 'Insufficient access to Job Template credentials.' },
+          { detail: 'Insufficient access to Job Template credentials.' }
+        )
+      );
+    const { usePostRequest } = await import('@ansible/common-ui/crud/usePostRequest');
+    vi.mocked(usePostRequest).mockReturnValue(
+      mockPostRequest as unknown as ReturnType<typeof usePostRequest>
+    );
+
+    const { result } = renderHook(() => useCopyTemplate(mockOnComplete));
+
+    result.current(createMockJobTemplate({ id: 1, name: 'Tmpl' }));
+
+    await vi.waitFor(() => {
+      expect(mockAddAlert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'danger',
+          title: 'Failed to duplicate template',
+          children: 'Insufficient access to Job Template credentials.',
+        })
       );
     });
   });
@@ -281,5 +344,26 @@ describe('useCopyTemplate', () => {
     await vi.waitFor(() => {
       expect(mockOnComplete).toHaveBeenCalledTimes(1);
     });
+  });
+
+  test('should no-op for unsupported template type', async () => {
+    const mockPostRequest = vi.fn().mockResolvedValue(undefined);
+    const { usePostRequest } = await import('@ansible/common-ui/crud/usePostRequest');
+    vi.mocked(usePostRequest).mockReturnValue(
+      mockPostRequest as unknown as ReturnType<typeof usePostRequest>
+    );
+
+    const { result } = renderHook(() => useCopyTemplate(mockOnComplete));
+
+    // Cover the early return when neither job_template nor workflow_job_template.
+    result.current({
+      id: 1,
+      name: 'Unsupported',
+      type: 'inventory',
+    } as unknown as JobTemplate);
+
+    expect(mockPostRequest).not.toHaveBeenCalled();
+    expect(mockAddAlert).not.toHaveBeenCalled();
+    expect(mockOnComplete).not.toHaveBeenCalled();
   });
 });
