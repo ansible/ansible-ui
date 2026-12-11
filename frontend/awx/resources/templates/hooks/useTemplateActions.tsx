@@ -109,7 +109,7 @@ export function useTemplateActions({
         label: t('Delete template'),
         onClick: (template) => {
           if (!template) return;
-          deleteTemplates([template]);
+          void deleteTemplates([template]);
         },
         ouiaId: 'job-template-detail-delete-button',
         isDanger: true,
