@@ -53,8 +53,13 @@ Assess any newly added dependencies.
 ## PR Evidence
 
 - Select a risk level and an applicable change type in the PR template.
-- Describe the scoped automated and manual validation. Trigger `/run-playwright`
-  after preliminary checks only when ephemeral E2E coverage is relevant to the
-  changed behavior.
+- Describe the scoped automated and manual validation. Require hosted E2E with
+  `/run-playwright` for UI-feature or browser-behavior changes and for the
+  Playwright tests and helpers covering those flows. Include dependency or
+  configuration changes that affect those UI flows.
+  Documentation-only, Vitest-only, and unit-test setup/configuration changes
+  do not require hosted E2E when UI behavior is unchanged; run the relevant
+  scoped checks. Local Playwright runs remain scoped to affected browser flows
+  not covered by current CI.
 - Include before-and-after screenshots for visual changes, or explain why they
   are not applicable.
