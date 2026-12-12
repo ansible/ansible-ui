@@ -96,11 +96,24 @@ describe('PageFormCredentialSelect', () => {
       </TestWrapper>
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('credential')).toBeInTheDocument();
-    });
+    const credentialSelect = await screen.findByLabelText('Credential');
+    await user.click(credentialSelect);
 
-    await user.click(screen.getByTestId('credential'));
+    await waitFor(() => {
+      expect(screen.getAllByText('Test Credential | Machine | OrgA').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('shows organization in multi-select options using the shared pipe format', async () => {
+    const user = userEvent.setup();
+    render(
+      <TestWrapper>
+        <PageFormCredentialSelect name="credentials" isMultiple />
+      </TestWrapper>
+    );
+
+    const credentialSelect = await screen.findByLabelText('Credential');
+    await user.click(credentialSelect);
 
     await waitFor(() => {
       expect(screen.getAllByText('Test Credential | Machine | OrgA').length).toBeGreaterThan(0);

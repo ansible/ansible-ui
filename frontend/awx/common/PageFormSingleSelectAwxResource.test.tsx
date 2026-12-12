@@ -142,10 +142,10 @@ describe('PageFormSingleSelectAwxResource', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inventory')).toBeInTheDocument();
+      expect(screen.getByLabelText('Inventory')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('inventory'));
+    await user.click(screen.getByLabelText('Inventory'));
 
     await waitFor(() => {
       expect(screen.getByText('Error loading inventories')).toBeInTheDocument();
@@ -181,10 +181,10 @@ describe('PageFormSingleSelectAwxResource', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inventory')).toBeInTheDocument();
+      expect(screen.getByLabelText('Inventory')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('inventory'));
+    await user.click(screen.getByLabelText('Inventory'));
 
     await waitFor(() => {
       expect(screen.getByText('No options currently available.')).toBeInTheDocument();
@@ -210,10 +210,10 @@ describe('PageFormSingleSelectAwxResource', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inventory')).toBeInTheDocument();
+      expect(screen.getByLabelText('Inventory')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('inventory'));
+    await user.click(screen.getByLabelText('Inventory'));
 
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Browse' })).not.toBeInTheDocument();
@@ -252,10 +252,10 @@ describe('PageFormSingleSelectAwxResource', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inventory')).toBeInTheDocument();
+      expect(screen.getByLabelText('Inventory')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('inventory'));
+    await user.click(screen.getByLabelText('Inventory'));
 
     await waitFor(() => {
       expect(requestUrls.length).toBeGreaterThan(0);
@@ -282,10 +282,10 @@ describe('PageFormSingleSelectAwxResource', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inventory')).toBeInTheDocument();
+      expect(screen.getByLabelText('Inventory')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('inventory'));
+    await user.click(screen.getByLabelText('Inventory'));
 
     await waitFor(() => {
       expect(screen.getByText('Inventory A | OrgA')).toBeInTheDocument();
@@ -340,10 +340,10 @@ describe('PageFormSingleSelectAwxResource', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inventory')).toBeInTheDocument();
+      expect(screen.getByLabelText('Inventory')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('inventory'));
+    await user.click(screen.getByLabelText('Inventory'));
 
     await waitFor(() => {
       expect(screen.getByText('Label Inventory A')).toBeInTheDocument();
@@ -367,10 +367,10 @@ describe('PageFormSingleSelectAwxResource', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('inventory')).toBeInTheDocument();
+      expect(screen.getByLabelText('Inventory')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('inventory'));
+    await user.click(screen.getByLabelText('Inventory'));
     await user.click(screen.getByRole('button', { name: 'Browse' }));
 
     await waitFor(() => {
