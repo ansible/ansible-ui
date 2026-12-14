@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { AutomationFormula } from './AutomationFormula';
@@ -12,6 +12,8 @@ describe('AutomationFormula', () => {
     await user.click(screen.getByTestId('automation_formula_button'));
     expect(screen.getByTestId('automation_formula_modal')).toBeInTheDocument();
     await user.click(screen.getByTestId('automation_formula_cancel_button'));
-    expect(screen.queryByTestId('automation_formula_modal')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByTestId('automation_formula_modal')).not.toBeInTheDocument()
+    );
   });
 });

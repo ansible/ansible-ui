@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test } from 'vitest';
@@ -87,7 +87,9 @@ describe('Domains', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     expect(useDomainsStore.getState().domains).toEqual(customDomains);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
+    );
   });
 
   test('should close configure modal on cancel', async () => {
@@ -100,7 +102,9 @@ describe('Domains', () => {
 
     await user.click(screen.getByRole('button', { name: /Configure Domains/i }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
+    );
   });
 
   test('should reject duplicate domain names on submit', async () => {
