@@ -148,6 +148,7 @@ export function DateRange(props: {
       />
       {to !== undefined && (
         <Button
+          aria-label={t('Clear end date')}
           icon={<TimesCircleIcon />}
           variant="control"
           style={{ alignSelf: 'flex-start' }}

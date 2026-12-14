@@ -219,7 +219,7 @@ describe('DateRange validator', () => {
 
     render(<DateRange from="2024-01-01" to="2024-01-31" setFrom={vi.fn()} setTo={setTo} />);
 
-    await user.click(screen.getByRole('button', { name: '' }));
+    await user.click(screen.getByRole('button', { name: 'Clear end date' }));
 
     expect(setTo).toHaveBeenCalledWith(undefined);
   });
