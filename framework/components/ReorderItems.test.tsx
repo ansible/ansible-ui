@@ -104,17 +104,7 @@ describe('ReorderItems', () => {
         unselectAll={vi.fn()}
       />
     );
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 0,
-      width: 100,
-      height: 100,
-      top: 0,
-      right: 100,
-      bottom: 100,
-      left: 0,
-      toJSON: () => ({}),
-    });
+    setTableBounds();
 
     const rows = container.querySelectorAll('tbody tr');
     const dataTransfer = { effectAllowed: '' };
@@ -143,17 +133,7 @@ describe('ReorderItems', () => {
         unselectAll={vi.fn()}
       />
     );
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 0,
-      width: 100,
-      height: 100,
-      top: 0,
-      right: 100,
-      bottom: 100,
-      left: 0,
-      toJSON: () => ({}),
-    });
+    setTableBounds();
 
     const rows = container.querySelectorAll('tbody tr');
     const dataTransfer = { effectAllowed: '' };
