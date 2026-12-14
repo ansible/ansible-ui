@@ -1,5 +1,5 @@
-import { EXCLUDED_ROLE_PERMISSIONS } from '../../teams/constants/resourceTypeConstants';
 import { useTranslation } from 'react-i18next';
+import { EXCLUDED_ROLE_PERMISSIONS } from '../../teams/constants/resourceTypeConstants';
 import { PageFormMultiSelect } from '../../../../framework/PageForm/Inputs/PageFormMultiSelect';
 import {
   groupFromRoleType,
@@ -8,8 +8,7 @@ import {
 import { usePlatformRoleMetadata } from '@ansible/common-ui/access/components/usePlatformRoleMetadata';
 
 const isAllowedRolePermission = (permission: string): boolean => {
-  if (EXCLUDED_ROLE_PERMISSIONS.includes(permission)) return false;
-  return true;
+  return !EXCLUDED_ROLE_PERMISSIONS.includes(permission);
 };
 
 export function PageFormRolePermissionsSelect(props: {
