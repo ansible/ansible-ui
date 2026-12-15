@@ -55,7 +55,7 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: npm ci
       - name: Checks
-        run: npm run checks
+        run: npm run check
 
   vitest-awx:
     name: Vitest (awx)
