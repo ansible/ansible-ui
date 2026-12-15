@@ -77,6 +77,8 @@ export interface IAutomationDashboardCollectionStatus {
   last_sync?: string | null;
   show_dashboard: boolean | null;
   show_leaderboard: boolean | null;
+  scope?: 'global' | 'organization' | 'none';
+  organizations?: { id: number; name: string | null; can_edit: boolean }[];
 }
 
 // ─── Toolbar ─────────────────────────────────────────────────────────────────
