@@ -250,9 +250,22 @@ Match validation to the diff:
 - **Code changes:** use checks scoped to changed paths. Review guardrail warnings
   on changed TypeScript files against the base branch when CI does not provide
   that comparison; do not accept added warnings or new ESLint suppressions.
-- **Browser behavior:** use Playwright or manual browser validation only when the
-  change affects a user flow and current CI does not already provide sufficient
-  evidence. Do not trigger E2E for unrelated or documentation-only changes.
+- **Browser behavior:** use the affected browser flow as scoped validation when
+  the change affects user-visible behavior. The hosted trigger section below
+  determines the required merge evidence; do not trigger E2E for unrelated or
+  documentation-only changes.
+- **Hosted PR E2E trigger:** For merge recommendations on UI PRs, require hosted Playwright for changes to
+  user-visible UI features or browser behavior, or to the Playwright tests and
+  helpers covering those flows. Include dependency or configuration changes
+  that affect those UI flows. After preliminary checks pass, request
+  `/run-playwright` and verify the completed Currents run matches the current
+  head before recommending merge. Reuse an existing current-head run instead
+  of posting a duplicate. A missing or incomplete required run leaves E2E
+  pending. Documentation-only, Vitest-only, and unit-test setup/configuration
+  changes do not require hosted E2E when UI behavior is unchanged; use the
+  relevant scoped checks. Local Playwright validation remains scoped to the
+  affected browser flow. Never post the comment without explicit user
+  authorization.
 
 If relevant CI evidence is incomplete, state that clearly rather than assuming
 success or running an unrelated suite. Ask for manual confirmation only when a
