@@ -16,6 +16,11 @@ import {
 
 // ─── Hoisted mocks ────────────────────────────────────────────────────────────
 
+const { mockStatus } = vi.hoisted(() => ({ mockStatus: vi.fn() }));
+vi.mock('../common/useAutomationDashboardCollectionStatus', () => ({
+  useAutomationDashboardCollectionStatus: mockStatus,
+}));
+
 const { mockUseAwxActiveUser } = vi.hoisted(() => ({
   mockUseAwxActiveUser: vi.fn(),
 }));
@@ -60,6 +65,7 @@ describe('DashboardMainTableCard', () => {
     vi.clearAllMocks();
     mockRefresh.mockResolvedValue(undefined);
     mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: true } });
+    mockStatus.mockReturnValue({ collectionStatus: { scope: 'global' } });
   });
 
   // --- Value cards grid (AAP-85026) ---
@@ -395,6 +401,22 @@ describe('DashboardMainTableCard', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Summary' }));
 
     await waitFor(() => expect(exportCsv).toHaveBeenCalledWith('summary'));
+  });
+
+  test('lets an organization viewer export a CSV without access to cost settings', async () => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: false } });
+    mockStatus.mockReturnValue({
+      collectionStatus: {
+        scope: 'organization',
+        organizations: [{ id: 1, name: 'Default', can_edit: false }],
+      },
+    });
+    const user = userEvent.setup();
+    const exportCsv = vi.fn().mockResolvedValue(undefined);
+    renderCard(buildProps({ costState: undefined, exportCsv }));
+    await user.click(screen.getByTestId('export-as-csv'));
+    await user.click(screen.getByRole('menuitem', { name: 'Summary' }));
+    expect(exportCsv).toHaveBeenCalledWith('summary');
   });
 
   // --- Empty state ---

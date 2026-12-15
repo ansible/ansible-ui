@@ -17,6 +17,11 @@ import {
 
 type Dropdown = IPageActionDropdown<IJobTemplate>;
 
+const { mockStatus } = vi.hoisted(() => ({ mockStatus: vi.fn() }));
+vi.mock('./useAutomationDashboardCollectionStatus', () => ({
+  useAutomationDashboardCollectionStatus: mockStatus,
+}));
+
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
 const { mockCreateFn, mockUpdateFn, mockRemoveFn, mockActiveAwxUser } = vi.hoisted(() => ({
@@ -118,6 +123,58 @@ describe('useAutomationDashboardToolbarActions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockActiveAwxUser.is_superuser = true;
+    mockStatus.mockReturnValue({ collectionStatus: {} });
+  });
+
+  test.each([
+    { name: 'viewer', editA: false, saved: ['1'], current: ['1'], enabled: [false, false, false] },
+    {
+      name: 'editor within A',
+      editA: true,
+      saved: ['1'],
+      current: ['1'],
+      enabled: [true, true, true],
+    },
+    {
+      name: 'narrow A+B to A',
+      editA: true,
+      saved: ['1', '2'],
+      current: ['1'],
+      enabled: [true, false, false],
+    },
+    {
+      name: 'widen A to A+B',
+      editA: true,
+      saved: ['1'],
+      current: ['1', '2'],
+      enabled: [false, false, true],
+    },
+    {
+      name: 'unfiltered mixed scope',
+      editA: true,
+      saved: [],
+      current: [],
+      enabled: [false, false, false],
+    },
+  ])('$name: gates create, update and delete separately', ({ editA, saved, current, enabled }) => {
+    mockActiveAwxUser.is_superuser = false;
+    mockStatus.mockReturnValue({
+      collectionStatus: {
+        scope: 'organization',
+        organizations: [
+          { id: 1, name: 'A', can_edit: editA },
+          { id: 2, name: 'B', can_edit: false },
+        ],
+      },
+    });
+    const [dropdown] = renderActions(
+      { ...nonDefaultFilterState, organization: current },
+      { ...filterSet, filters: JSON.stringify({ organization: saved }) }
+    );
+    const labels = ['Create new report', 'Update report', 'Delete report'];
+    expect(
+      labels.map((label) => !getDropdownSubAction(dropdown as Dropdown, label).isDisabled)
+    ).toEqual(enabled);
   });
 
   describe('when no selectedFilterSet', () => {
