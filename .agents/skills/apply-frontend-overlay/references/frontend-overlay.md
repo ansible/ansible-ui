@@ -1,4 +1,3 @@
-
 # Overlay — ansible-ui
 
 ## Stack
@@ -21,7 +20,7 @@
 - Mock API handlers: MSW in Vitest. Playwright also has a mock project
 - E2E: `playwright/` (`playwright.config.ts`, `commands/`, `tests/`, `utils/`)
 - Storybook command and port: N/A — no Storybook
-- Check command: `npm test` (eslint + tsc + prettier + vitest). There is no `npm run check`
+- Check command: `npm run check` (Vitest + Prettier + TypeScript + ESLint). `npm test` runs the Vitest unit suite only.
 - Also `npm run eslint:guardrails` on touched `frontend/` / `platform/` / `framework/` `.ts`/`.tsx`. Advisory in CI; its scoped flat config is `eslint.guardrails.config.mjs` (primary config: `eslint.config.mjs`). Do not add new warnings (see coding-standards §15)
 - Test command: `npm run vitest` (unit); Playwright from `playwright/`
 - Dev server: `npm start` (from `platform/`)
