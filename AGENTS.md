@@ -58,9 +58,11 @@ This repo has no Storybook. Do not use `@latest` for MCP packages.
 - New code: zero new ESLint warnings, including `npm run eslint:guardrails`. Guardrail rules live in `eslint.guardrails.config.mjs`; the primary project config is `eslint.config.mjs`. No `eslint-disable` in new or modified code.
 - Accessibility is part of every UI change.
 - For code changes, run checks scoped to the changed paths: relevant lint,
-  type, unit, and guardrail checks. Run Playwright only when the change affects
-  browser behavior and the relevant flow is not already covered by current CI.
-  Documentation-only changes do not require application tests or Playwright.
+  type, unit, and guardrail checks. For browser behavior or its Playwright
+  tests/helpers, use the hosted `/run-playwright` workflow and verify a
+  completed Currents run matches the current head before recommending merge;
+  reuse an existing same-head run instead of duplicating it. Documentation-only
+  changes do not require application tests or Playwright.
 - Never remove existing features, routes, or components without explicit instruction.
 
 ### Shared framework delivery
