@@ -61,5 +61,7 @@ Assess any newly added dependencies.
   do not require hosted E2E when UI behavior is unchanged; run the relevant
   scoped checks. Local Playwright runs remain scoped to affected browser flows
   not covered by current CI.
+- When hosted E2E is required, name the current-head Currents run and include
+  the tested commit SHA in the validation evidence.
 - Include before-and-after screenshots for visual changes, or explain why they
   are not applicable.
