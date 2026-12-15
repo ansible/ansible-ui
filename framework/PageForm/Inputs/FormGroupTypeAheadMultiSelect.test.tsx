@@ -387,6 +387,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
   it('converts a non-string option label before selecting it', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
+    // Intentionally exercise a non-string label received at runtime.
     const options = [{ value: 'numeric-label', label: 42 as unknown as string }];
     renderComponent({ options, onHandleSelection });
 
@@ -411,6 +412,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
   it('does not select an option with an undefined value on Enter', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
+    // Intentionally exercise an undefined value received at runtime.
     const options = [{ value: undefined as unknown as string, label: 'Undefined value' }];
     renderComponent({ options, onHandleSelection });
     const input = screen.getByRole('textbox');
