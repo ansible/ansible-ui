@@ -1,18 +1,24 @@
-import { Skeleton } from '@patternfly/react-core';
-import { Table /* data-codemods */, Tbody, Td, Tr } from '@patternfly/react-table';
+import { SkeletonTable } from '@patternfly/react-component-groups';
+import skeletonStyles from '@patternfly/react-styles/css/components/Skeleton/skeleton';
+import { useTranslation } from 'react-i18next';
+import styled from 'styled-components';
+
+const LoadingSkeletonTable = styled(SkeletonTable)`
+  .${skeletonStyles.skeleton} {
+    --pf-v6-c-skeleton--Height: 27px;
+  }
+`;
 
 export function PageLoadingTable({ rows = 10 }: { rows?: number }) {
+  const { t } = useTranslation();
   return (
-    <Table gridBreakPoint="" className="page-table">
-      <Tbody>
-        {new Array(rows).fill(0).map((_, index) => (
-          <Tr key={index}>
-            <Td>
-              <Skeleton height="27px" />
-            </Td>
-          </Tr>
-        ))}
-      </Tbody>
-    </Table>
+    <LoadingSkeletonTable
+      aria-label={t('Loading')}
+      className="page-table"
+      gridBreakPoint=""
+      rowsCount={rows}
+      columnsCount={1}
+      hasHeader={false}
+    />
   );
 }
