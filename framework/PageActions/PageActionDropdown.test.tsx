@@ -124,7 +124,7 @@ describe('PageActionDropdown component', () => {
         />
       </MemoryRouter>
     );
-    expect(screen.getByRole('button', { name: 'kebab dropdown toggle' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Actions' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
@@ -135,7 +135,7 @@ describe('PageActionDropdown component', () => {
         <PageActionDropdown label="Actions" onOpen={onOpen} actions={actions} />
       </MemoryRouter>
     );
-    const toggle = screen.getByRole('button', { name: 'kebab dropdown toggle' });
+    const toggle = screen.getByRole('button', { name: 'Actions' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
