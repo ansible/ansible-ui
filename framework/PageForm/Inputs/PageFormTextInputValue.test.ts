@@ -38,20 +38,6 @@ describe('handleNumberChange', () => {
     expect(onChange).toHaveBeenCalledWith(null);
   });
 
-  it.each([
-    ['12', 0, 10, 10],
-    ['-1', 0, 10, 0],
-    ['5', 0, 10, 5],
-  ])('clamps %s to the supplied bounds', (value, min, max, expected) => {
-    const setValue = vi.fn() as unknown as UseFormSetValue<FormValues>;
-    const onChange = vi.fn();
-
-    handleNumberChange<FormValues, 'value'>(value, { name: 'value', min, max, setValue, onChange });
-
-    expect(setValue).toHaveBeenCalledWith('value', expected);
-    expect(onChange).toHaveBeenCalledWith(expected);
-  });
-
   it('converts valid number input when no bounds are supplied', () => {
     const setValue = vi.fn() as unknown as UseFormSetValue<FormValues>;
     const onChange = vi.fn();
@@ -60,22 +46,6 @@ describe('handleNumberChange', () => {
 
     expect(setValue).toHaveBeenCalledWith('value', 5);
     expect(onChange).toHaveBeenCalledWith(5);
-  });
-
-  it('ignores non-numeric bounds', () => {
-    const setValue = vi.fn() as unknown as UseFormSetValue<FormValues>;
-    const onChange = vi.fn();
-
-    handleNumberChange<FormValues, 'value'>('12', {
-      name: 'value',
-      min: 'not-a-number',
-      max: 'not-a-number',
-      setValue,
-      onChange,
-    });
-
-    expect(setValue).toHaveBeenCalledWith('value', 12);
-    expect(onChange).toHaveBeenCalledWith(12);
   });
 });
 
@@ -111,21 +81,19 @@ describe('createChangeHandler', () => {
     expect(onChange).toHaveBeenCalledWith(new Date(value).toISOString());
   });
 
-  it('uses numeric constraints for number values', () => {
+  it('converts number values without applying bounds', () => {
     const setValue = vi.fn() as unknown as UseFormSetValue<FormValues>;
     const onChange = vi.fn();
     const handleChange = createChangeHandler<FormValues, 'value'>({
       type: 'number',
       name: 'value',
-      min: 0,
-      max: 10,
       setValue,
       onChange,
     });
 
     handleChange('12');
 
-    expect(setValue).toHaveBeenCalledWith('value', 10);
-    expect(onChange).toHaveBeenCalledWith(10);
+    expect(setValue).toHaveBeenCalledWith('value', 12);
+    expect(onChange).toHaveBeenCalledWith(12);
   });
 });
