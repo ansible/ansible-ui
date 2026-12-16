@@ -6,7 +6,7 @@ import {
 import { EmptyStateError } from '@ansible/ansible-ui-framework/components/EmptyStateError';
 import { usePageChartColors } from '@ansible/ansible-ui-framework/PageDashboard/usePageChartColors';
 import { useGetPageUrl } from '@ansible/ansible-ui-framework/PageNavigation/useGetPageUrl';
-import { Bullseye, Spinner } from '@patternfly/react-core';
+import { Alert, Bullseye, Spinner } from '@patternfly/react-core';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { awxAPI } from '../../common/api/awx-utils';
@@ -74,39 +74,42 @@ export function JobsChart(props: {
       </Bullseye>
     );
 
-  if (requestError) return <EmptyStateError message={requestError.message} />;
+  if (!data && requestError) return <EmptyStateError message={requestError.message} />;
 
   return (
-    <PageDashboardChart
-      yLabel={t('Job count')}
-      variant={props.variant ?? PageDashboardChartVariantE.stackedAreaChart}
-      groups={[
-        {
-          label: t('Success'),
-          color: successfulColor,
-          values: successful,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=successful',
-        },
-        {
-          label: t('Error'),
-          color: errorColor,
-          values: errorSeries,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=error',
-        },
-        {
-          label: t('Failed'),
-          color: failedColor,
-          values: failed,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=failed',
-        },
-        {
-          label: t('Canceled'),
-          color: canceledColor,
-          values: canceled,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=canceled',
-        },
-      ]}
-      height={props.height}
-    />
+    <>
+      {requestError && <Alert variant="warning" isInline title={requestError.message} />}
+      <PageDashboardChart
+        yLabel={t('Job count')}
+        variant={props.variant ?? PageDashboardChartVariantE.stackedAreaChart}
+        groups={[
+          {
+            label: t('Success'),
+            color: successfulColor,
+            values: successful,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=successful',
+          },
+          {
+            label: t('Error'),
+            color: errorColor,
+            values: errorSeries,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=error',
+          },
+          {
+            label: t('Failed'),
+            color: failedColor,
+            values: failed,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=failed',
+          },
+          {
+            label: t('Canceled'),
+            color: canceledColor,
+            values: canceled,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=canceled',
+          },
+        ]}
+        height={props.height}
+      />
+    </>
   );
 }

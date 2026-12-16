@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { SWRConfig } from 'swr';
+import { SWRConfig, useSWRConfig } from 'swr';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { awxAPI } from '../../common/api/awx-utils';
 import { SubscriptionUsageChart } from './SubscriptionUsageChart';
@@ -42,7 +42,23 @@ function renderChart(period: string) {
   return render(
     <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
       <SubscriptionUsageChart period={{ dateRange: [period] }} />
+      <RefreshSubscriptionChartButton />
     </SWRConfig>
+  );
+}
+
+function RefreshSubscriptionChartButton() {
+  const { mutate } = useSWRConfig();
+  return (
+    <button
+      onClick={() =>
+        void mutate(
+          (key) => typeof key === 'string' && key.includes('/host_metric_summary_monthly/')
+        )
+      }
+    >
+      Refresh subscription chart
+    </button>
   );
 }
 
@@ -61,6 +77,19 @@ describe('SubscriptionUsageChart', () => {
 
     expect(await screen.findByText('Subscription usage request failed: 500')).toBeInTheDocument();
     expect(screen.queryByTestId('usage-chart')).not.toBeInTheDocument();
+  });
+
+  it('keeps the chart when a refresh fails after data loaded', async () => {
+    renderChart('year');
+    await waitFor(() => expect(screen.getByTestId('usage-chart')).toBeInTheDocument());
+
+    server.use(
+      http.get(awxAPI`/host_metric_summary_monthly/*`, () => HttpResponse.json({}, { status: 500 }))
+    );
+    screen.getByRole('button', { name: 'Refresh subscription chart' }).click();
+
+    expect(await screen.findByText('Subscription usage request failed: 500')).toBeInTheDocument();
+    expect(screen.getByTestId('usage-chart')).toBeInTheDocument();
   });
 
   it('supports alternate date range filters', async () => {

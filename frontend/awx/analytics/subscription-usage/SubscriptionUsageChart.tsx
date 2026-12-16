@@ -2,7 +2,7 @@ import { IFilterState } from '@ansible/ansible-ui-framework';
 import { PageDashboardChart } from '@ansible/ansible-ui-framework/PageDashboard/PageDashboardChart';
 import { usePageChartColors } from '@ansible/ansible-ui-framework/PageDashboard/usePageChartColors';
 import { EmptyStateError } from '@ansible/ansible-ui-framework/components/EmptyStateError';
-import { Bullseye, Spinner } from '@patternfly/react-core';
+import { Alert, Bullseye, Spinner } from '@patternfly/react-core';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { awxAPI } from '../../common/api/awx-utils';
@@ -104,21 +104,24 @@ export function SubscriptionUsageChart(props: { period: IFilterState }) {
       </Bullseye>
     );
 
-  if (error) return <EmptyStateError message={error.message} />;
+  if (!data && error) return <EmptyStateError message={error.message} />;
 
   return (
-    <PageDashboardChart
-      groups={[
-        { label: 'Subscriptions consumed ', color: blueColor, values: consumed },
-        { label: 'Subscription capacity', color: redColor, values: capacity },
-      ]}
-      xLabel="Month"
-      yLabel="Unique hosts"
-      variant="lineChart"
-      allowZero
-      onlyIntegerTicks
-      padding={{ right: 15 }}
-      showLegendCount={false}
-    />
+    <>
+      {error && <Alert variant="warning" isInline title={error.message} />}
+      <PageDashboardChart
+        groups={[
+          { label: 'Subscriptions consumed ', color: blueColor, values: consumed },
+          { label: 'Subscription capacity', color: redColor, values: capacity },
+        ]}
+        xLabel="Month"
+        yLabel="Unique hosts"
+        variant="lineChart"
+        allowZero
+        onlyIntegerTicks
+        padding={{ right: 15 }}
+        showLegendCount={false}
+      />
+    </>
   );
 }
