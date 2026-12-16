@@ -67,6 +67,23 @@ describe('ToolbarDateRangeFilter', () => {
     expect(setterFn()).toEqual(['last30days']);
   });
 
+  it('should use the first option when a required filter has no defaultValue', () => {
+    const setFilterValues = vi.fn();
+
+    render(
+      <ToolbarDateRangeFilter
+        placeholder="Select range"
+        options={defaultOptions}
+        setFilterValues={setFilterValues}
+        isRequired={true}
+      />
+    );
+
+    expect(setFilterValues).toHaveBeenCalled();
+    const setterFn = setFilterValues.mock.calls[0][0] as () => string[];
+    expect(setterFn()).toEqual(['last7days']);
+  });
+
   it('should render DateRange pickers when custom option selected', () => {
     render(
       <ToolbarDateRangeFilter
