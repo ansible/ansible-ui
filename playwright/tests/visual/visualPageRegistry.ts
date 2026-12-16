@@ -32,7 +32,7 @@ export const visualPageRegistry: readonly VisualPageEntry[] = [
   {
     spec: 'inventory-details-visual.spec.ts',
     baselineDirectory: 'inventory-details-visual.spec.ts-snapshots',
-    routePath: '/execution/infrastructure/inventories/1',
+    routePath: '/execution/infrastructure/inventories/inventory/1/details',
     routeSource: 'frontend/awx/main/routes/useAwxInventoryRoutes.tsx',
     routeToken: 'id: AwxRoute.InventoryDetails',
     screenshots: ['inventory-details-full-page', 'inventory-details-panel'],
