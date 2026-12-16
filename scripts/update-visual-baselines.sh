@@ -46,7 +46,20 @@ echo ""
 
 mkdir -p "$PROJECT_ROOT/playwright/test-results" "$PROJECT_ROOT/playwright/playwright/html-report"
 
+container_user_args=()
+case "$CONTAINER_RUNTIME" in
+  docker)
+    # Rootful Docker otherwise writes generated snapshots as root on the host.
+    container_user_args=(--user "$(id -u):$(id -g)")
+    ;;
+  podman)
+    # Keep the invoking host user for rootless and rootful Podman.
+    container_user_args=(--userns=keep-id)
+    ;;
+esac
+
 $CONTAINER_RUNTIME run --rm \
+  "${container_user_args[@]}" \
   -e VISUAL_TEST_PATH="$TEST_ARG" \
   -e SKIP_COVERAGE=true \
   -v "$PROJECT_ROOT/playwright/tests/visual:/work/playwright/tests/visual:z" \
