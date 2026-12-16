@@ -61,6 +61,22 @@ describe('handleNumberChange', () => {
     expect(setValue).toHaveBeenCalledWith('value', 5);
     expect(onChange).toHaveBeenCalledWith(5);
   });
+
+  it('ignores non-numeric bounds', () => {
+    const setValue = vi.fn() as unknown as UseFormSetValue<FormValues>;
+    const onChange = vi.fn();
+
+    handleNumberChange<FormValues, 'value'>('12', {
+      name: 'value',
+      min: 'not-a-number',
+      max: 'not-a-number',
+      setValue,
+      onChange,
+    });
+
+    expect(setValue).toHaveBeenCalledWith('value', 12);
+    expect(onChange).toHaveBeenCalledWith(12);
+  });
 });
 
 describe('createChangeHandler', () => {

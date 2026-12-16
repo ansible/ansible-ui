@@ -29,11 +29,13 @@ export function handleNumberChange<
     onChange(null);
     return;
   }
-  if (max !== undefined && numberValue > Number(max)) {
-    numberValue = Number(max);
+  const maxValue = max === undefined ? undefined : Number(max);
+  const minValue = min === undefined ? undefined : Number(min);
+  if (maxValue !== undefined && Number.isFinite(maxValue) && numberValue > maxValue) {
+    numberValue = maxValue;
   }
-  if (min !== undefined && numberValue < Number(min)) {
-    numberValue = Number(min);
+  if (minValue !== undefined && Number.isFinite(minValue) && numberValue < minValue) {
+    numberValue = minValue;
   }
   setValue(name, numberValue as unknown as PathValue<TFieldValues, TFieldName>);
   onChange(numberValue);
