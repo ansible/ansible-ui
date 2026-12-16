@@ -12,7 +12,8 @@ import {
 } from '@patternfly/react-core';
 import { CircleIcon, EllipsisVIcon } from '@patternfly/react-icons';
 import { TableContext } from '@patternfly/react-table';
-import { ComponentClass, FunctionComponent, useContext, useMemo, useRef, useState } from 'react';
+import type { ComponentClass, FunctionComponent } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
@@ -106,19 +107,23 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       ) !== undefined,
     [actions]
   );
-
+  const wasDisabledRef = useRef(Boolean(isDisabled));
+  useLayoutEffect(() => {
+    if (!wasDisabledRef.current && isDisabled) {
+      onOpen?.(label ?? 'default', false);
+    }
+    wasDisabledRef.current = Boolean(isDisabled);
+  }, [isDisabled, label, onOpen]);
   if (isDisabled && dropdownOpen) {
     dropdownOpenRef.current = false;
     setDropdownOpen(false);
   }
-
   const id = getID(props.label ?? 'actions-dropdown');
   if (actions.length === 0) return <></>;
   const hasSelections = Boolean(selectedItems?.length);
   const toggleVariant = getDropdownToggleVariant(variant, iconOnly, hasBulkActions, hasSelections);
   const isKebab = Boolean(!label && !icon);
   const CustomIcon = icon;
-
   const getToolTipContent = () => {
     if (isDisabled) {
       return isDisabled;
@@ -130,13 +135,10 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       return undefined;
     }
   };
-
   const tooltipContent = getToolTipContent();
-
   const dropdownMenuLabel: string | JSX.Element | undefined = iconOnly ? undefined : label;
   const toggleAriaLabel =
     props.ariaLabel || label || (isKebab ? 'kebab dropdown toggle' : 'dropdown toggle');
-  // Keep focusable for tooltip a11y: aria-disabled + pf-m-disabled, not native disabled.
   const toggleClassName = [
     isKebab ? 'toggle-kebab' : 'toggle-dropdown',
     isDisabled ? 'pf-m-disabled' : undefined,
@@ -186,8 +188,6 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       {dropdownMenuLabel ?? (CustomIcon ? null : <EllipsisVIcon />)}
     </MenuToggle>
   );
-
-  // Keep the toggle mounted when disabled to avoid a remount flash.
   return (
     <Tooltip content={tooltipContent} trigger={tooltipContent ? undefined : 'manual'}>
       <Dropdown
