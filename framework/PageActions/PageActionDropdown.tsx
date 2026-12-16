@@ -12,7 +12,7 @@ import {
 } from '@patternfly/react-core';
 import { CircleIcon, EllipsisVIcon } from '@patternfly/react-icons';
 import { TableContext } from '@patternfly/react-table';
-import { ComponentClass, FunctionComponent, useContext, useEffect, useMemo, useState } from 'react';
+import { ComponentClass, FunctionComponent, useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
@@ -83,6 +83,7 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
   actions = filterActionSeperators(actions);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownOpenRef = useRef(false);
   const hasBulkActions = useMemo(
     () =>
       !actions.every(
@@ -106,17 +107,12 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
     [actions]
   );
 
-  useEffect(() => {
-    onOpen?.(label ?? 'default', dropdownOpen);
-  }, [dropdownOpen, label, onOpen, props]);
-
-  // Clear state before committing a disabled render without remounting the toggle.
   if (isDisabled && dropdownOpen) {
+    dropdownOpenRef.current = false;
     setDropdownOpen(false);
   }
 
   const id = getID(props.label ?? 'actions-dropdown');
-
   if (actions.length === 0) return <></>;
   const hasSelections = Boolean(selectedItems?.length);
   const toggleVariant = getDropdownToggleVariant(variant, iconOnly, hasBulkActions, hasSelections);
@@ -150,19 +146,25 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
   const toggleStyle = isDisabled
     ? ({ pointerEvents: 'unset', cursor: 'not-allowed' } as const)
     : undefined;
+  const updateDropdownOpen = (isOpen: boolean) => {
+    if (dropdownOpenRef.current === isOpen) return;
+    dropdownOpenRef.current = isOpen;
+    setDropdownOpen(isOpen);
+    onOpen?.(label ?? 'default', isOpen);
+  };
   const closeDropdown = () => {
     if (!isDisabled) {
-      setDropdownOpen(false);
+      updateDropdownOpen(false);
     }
   };
   const setDropdownOpenIfEnabled = (isOpen: boolean) => {
     if (!isDisabled) {
-      setDropdownOpen(isOpen);
+      updateDropdownOpen(isOpen);
     }
   };
   const toggleDropdown = () => {
     if (!isDisabled) {
-      setDropdownOpen(!dropdownOpen);
+      updateDropdownOpen(!dropdownOpenRef.current);
     }
   };
   const renderToggle = (toggleRef: React.Ref<MenuToggleElement>) => (
@@ -185,8 +187,7 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
     </MenuToggle>
   );
 
-  // Keep a single MenuToggle mounted as isDisabled changes; swapping toggle types
-  // remounts the control and flashes adjacent pinned actions.
+  // Keep the toggle mounted when disabled to avoid a remount flash.
   return (
     <Tooltip content={tooltipContent} trigger={tooltipContent ? undefined : 'manual'}>
       <Dropdown

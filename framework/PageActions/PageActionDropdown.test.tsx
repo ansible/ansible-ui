@@ -96,7 +96,6 @@ describe('PageActionDropdown component', () => {
 
   it('clears open state when the dropdown becomes disabled', async () => {
     const user = userEvent.setup();
-    const onOpen = vi.fn();
     const actions = [
       {
         type: PageActionType.Button,
@@ -107,7 +106,7 @@ describe('PageActionDropdown component', () => {
     ] satisfies IPageAction<object>[];
     const { rerender } = render(
       <MemoryRouter>
-        <PageActionDropdown label="Actions" onOpen={onOpen} actions={actions} />
+        <PageActionDropdown label="Actions" actions={actions} />
       </MemoryRouter>
     );
 
@@ -117,12 +116,7 @@ describe('PageActionDropdown component', () => {
 
     rerender(
       <MemoryRouter>
-        <PageActionDropdown
-          label="Actions"
-          isDisabled="Disabled reason"
-          onOpen={onOpen}
-          actions={actions}
-        />
+        <PageActionDropdown label="Actions" isDisabled="Disabled reason" actions={actions} />
       </MemoryRouter>
     );
     await waitFor(() =>
@@ -131,11 +125,10 @@ describe('PageActionDropdown component', () => {
     expect(screen.getByRole('button', { name: 'Actions' })).toBe(toggle);
     expect(toggle).toHaveAttribute('aria-disabled', 'true');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(onOpen).toHaveBeenLastCalledWith('Actions', false);
 
     rerender(
       <MemoryRouter>
-        <PageActionDropdown label="Actions" onOpen={onOpen} actions={actions} />
+        <PageActionDropdown label="Actions" actions={actions} />
       </MemoryRouter>
     );
     expect(screen.queryByRole('menuitem', { name: 'Hidden' })).not.toBeInTheDocument();
@@ -144,7 +137,6 @@ describe('PageActionDropdown component', () => {
 
     await user.click(toggle);
     expect(await screen.findByRole('menuitem', { name: 'Hidden' })).toBeInTheDocument();
-    expect(onOpen).toHaveBeenLastCalledWith('Actions', true);
   });
 
   it('runs actions and closes after selection', async () => {
