@@ -85,13 +85,25 @@ Playwright tests use additional variables; see [`playwright/Playwright.md`](play
 
 ### From the repository root
 
-| Script                                  | Description                                                    |
-| --------------------------------------- | -------------------------------------------------------------- |
-| `npm start`                             | Start the Platform UI dev server (`platform/`)                 |
-| `npm test`                              | Run eslint, TypeScript, Prettier, and Vitest across workspaces |
-| `npm run tsc`                           | TypeScript checks                                              |
-| `npm run eslint` / `npm run eslint:fix` | Lint (all workspaces via nx)                                   |
-| `npm run build`                         | Production builds                                              |
+| Script                                  | Description                                                     |
+| --------------------------------------- | --------------------------------------------------------------- |
+| `npm start`                             | Start the Platform UI dev server (`platform/`)                  |
+| `npm test`                              | Run Vitest across workspaces                                    |
+| `npm run check`                         | Run Vitest, Prettier, TypeScript, and ESLint across workspaces  |
+| `npm run prettier`                      | Run Prettier checks across workspaces                           |
+| `npm run test:force`                    | Run ESLint, TypeScript, and Prettier without Vitest or Nx cache |
+| `npm run tsc`                           | TypeScript checks                                               |
+| `npm run eslint` / `npm run eslint:fix` | Lint (all workspaces via nx)                                    |
+| `npm run build`                         | Production builds                                               |
+
+Run one check in one workspace with Nx, for example:
+
+```bash
+npx nx run framework:vitest
+npx nx run framework:prettier
+npx nx run framework:tsc
+npx nx run framework:eslint
+```
 
 ### From `platform/`
 

@@ -39,7 +39,8 @@
     "reinstall": "nx exec -- rm -rf node_modules && npm ci",
     "clean": "nx exec -- rm -rf dist build coverage test-results && rm -rf dist build coverage test-results && nx run-many --target=clean",
     "build": "nx run-many --target=build",
-    "test": "nx run-many --target=eslint,tsc,prettier,vitest",
+    "test": "nx run-many --target=vitest",
+    "check": "nx run-many --target=vitest,prettier,tsc,eslint",
     "test:force": "nx run-many --target=eslint,tsc,prettier --skip-nx-cache",
     "vitest": "nx run-many --target=vitest",
     "vitest-preview": "vitest-preview",
@@ -56,7 +57,7 @@
     "eslint:fix": "nx run-many --target=eslint:fix",
     "visual:check-baselines": "node --import tsx scripts/check-visual-baselines.ts",
     "fix": "nx run-many --target=eslint:fix,prettier:fix",
-    "upgrade": "npx npm-check-updates -u --workspaces && npm npm-check-updates -u && npm i && npm test",
+    "upgrade": "npx npm-check-updates -u --workspaces && npm npm-check-updates -u && npm i && npm run check",
     "prepare": "husky",
     "i18n": "npx i18next-parser --config i18next-parser.config.cjs && npm run prettier:fix",
     "insights:ci-build": "cd frontend/hub/insights && npm ci --legacy-peer-deps && npm run build && cd /opt/app-root/src && rm -f package-lock.json"
