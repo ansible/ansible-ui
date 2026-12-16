@@ -423,7 +423,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Current option' });
   });
 
-  it('opens while typing and creates a new option for an unmatched value', async () => {
+  it('opens while typing and creates an unmatched option', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     renderComponent({ onHandleSelection });
@@ -438,7 +438,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'New team' });
   });
 
-  it('offers creation alongside partial matches', async () => {
+  it('shows a create option alongside partial matches', async () => {
     const user = userEvent.setup();
     renderComponent();
 
@@ -478,7 +478,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Custom label' });
   });
 
-  it('ignores an empty-valued option and renders it with a stable label key', async () => {
+  it('ignores empty-valued options with stable label keys', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     renderComponent({
@@ -492,7 +492,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).not.toHaveBeenCalled();
   });
 
-  it('handles Enter with no options and supports arrow navigation and Escape', async () => {
+  it('handles empty options with keyboard navigation and Escape', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     const { rerender } = renderComponent({ options: [], onHandleSelection });
@@ -545,7 +545,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Option 2' });
   });
 
-  it('opens and closes from the menu toggle and outside click', async () => {
+  it('opens and closes the refreshed menu from the toggle and outside click', async () => {
     const user = userEvent.setup();
     renderComponent();
     const input = screen.getByRole('textbox');
@@ -558,13 +558,13 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(input).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('does not render chips for empty selection names', () => {
+  it('does not render chips for empty names after options refresh', () => {
     renderComponent({ value: [{ name: '' }] });
 
     expect(screen.queryByTestId('selected-chip')).not.toBeInTheDocument();
   });
 
-  it('clears all selections from the label group close control', async () => {
+  it('clears refreshed selections from the label group close control', async () => {
     const user = userEvent.setup();
     const onHandleClear = vi.fn();
     renderComponent({ value: [{ name: 'Read only', isReadOnly: true }], onHandleClear });
@@ -574,7 +574,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleClear).toHaveBeenCalledWith();
   });
 
-  it('converts a non-string option label before selecting it', async () => {
+  it('converts a non-string refreshed option label before selecting it', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     // Intentionally exercise a non-string label received at runtime.
@@ -587,7 +587,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: '42' });
   });
 
-  it('selects options whose value is an object', async () => {
+  it('selects refreshed options whose value is an object', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     const options = [{ value: { name: 'Team object' }, label: 'Team object' }];
@@ -599,7 +599,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Team object' });
   });
 
-  it('does not select an option with an undefined value on Enter', async () => {
+  it('does not select a refreshed option with an undefined value on Enter', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     // Intentionally exercise an undefined value received at runtime.
