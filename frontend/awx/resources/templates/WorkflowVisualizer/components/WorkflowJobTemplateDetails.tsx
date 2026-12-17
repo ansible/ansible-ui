@@ -38,6 +38,11 @@ export function WorkflowJobTemplateDetails({
     promptValues?.inventory ??
     nodeValues.summary_fields.inventory ??
     template.summary_fields.inventory;
+  const inventoryUrlPaths: Record<string, string> = {
+    '': 'inventory',
+    smart: 'smart_inventory',
+    constructed: 'constructed_inventory',
+  };
   let variables =
     promptValues?.extra_vars ??
     (nodeValues?.extra_data ? jsonToYaml(JSON.stringify(nodeValues.extra_data)) : undefined) ??
@@ -81,7 +86,13 @@ export function WorkflowJobTemplateDetails({
         <TextCell
           text={inventory?.name}
           to={getPageUrl(AwxRoute.InventoryDetails, {
-            params: { id: inventory?.id },
+            params: {
+              id: inventory?.id,
+              inventory_type:
+                inventoryUrlPaths[
+                  (inventory && 'kind' in inventory ? inventory.kind : '') ?? ''
+                ] ?? 'inventory',
+            },
           })}
         />
       </PromptDetail>
