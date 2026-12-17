@@ -68,4 +68,29 @@ describe('getAddedAndRemovedCollections', () => {
       removed: [],
     });
   });
+
+  it('treats nullish list arguments as empty arrays', () => {
+    const current = [mockCollection('ns', 'new')];
+    expect(
+      getAddedAndRemovedCollections(
+        undefined as unknown as CollectionVersionSearch[],
+        undefined as unknown as CollectionVersionSearch[]
+      )
+    ).toEqual({ added: [], removed: [] });
+    expect(
+      getAddedAndRemovedCollections(null as unknown as CollectionVersionSearch[], current)
+    ).toEqual({ added: current, removed: [] });
+    expect(
+      getAddedAndRemovedCollections(current, null as unknown as CollectionVersionSearch[])
+    ).toEqual({ added: [], removed: current });
+  });
+
+  it('matches collections by repository name and pulp href', () => {
+    const original = [mockCollection('ns', 'a', 'published', '/pulp/a/')];
+    const renamedRepo = mockCollection('ns', 'a', 'community', '/pulp/a/');
+    const { added, removed } = getAddedAndRemovedCollections(original, [renamedRepo]);
+
+    expect(removed).toHaveLength(1);
+    expect(added).toHaveLength(1);
+  });
 });
