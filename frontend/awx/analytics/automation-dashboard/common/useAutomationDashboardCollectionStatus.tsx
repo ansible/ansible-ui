@@ -28,7 +28,7 @@ export function useAutomationDashboardCollectionStatus(): {
   isLoading: boolean;
   /** Only the collection_status request itself is loading (ignores the pending user role). */
   isRequestLoading: boolean;
-  /** Superuser, system auditor or platform auditor, and show_dashboard is true. */
+  /** Dashboard is enabled for this caller's read scope (or legacy admin/auditor role). */
   canSeeDashboard: boolean;
   canSeeLeaderboard: boolean;
   /** Fetch error when there is no data to fall back on; a 404 (no metrics service) is not an error. */
@@ -71,17 +71,22 @@ export function useAutomationDashboardCollectionStatus(): {
     // dashboard or flip the nav; the error only surfaces when there is no data at all
     const isNotFound = hasStatusCode(error, 404);
     const collectionStatus = isNotFound ? DEFAULT_STATUS : (data ?? DEFAULT_STATUS);
-    const canSeeDashboard =
-      !!(
-        activeAwxUser?.is_superuser ||
-        activeAwxUser?.is_system_auditor ||
-        activePlatformUser?.is_platform_auditor
-      ) && !!collectionStatus.show_dashboard;
+    const { scope } = collectionStatus;
+    const hasDashboardReadAccess =
+      scope === undefined
+        ? !!(
+            activeAwxUser?.is_superuser ||
+            activeAwxUser?.is_system_auditor ||
+            activePlatformUser?.is_platform_auditor
+          )
+        : scope === 'global' || scope === 'organization';
+    const canSeeDashboard = !!collectionStatus.show_dashboard && hasDashboardReadAccess;
     const canSeeLeaderboard = !!collectionStatus.show_leaderboard;
     // If collection_status answers before /me/, canSeeDashboard would be false for a moment and
     // superusers/auditors would briefly get the leaderboards-only page and nav; wait for the role.
     // Once either user grants access the other can't revoke it, so there is nothing to wait for.
     const isRolePending =
+      scope === undefined &&
       !!collectionStatus.show_dashboard &&
       !canSeeDashboard &&
       (isAwxUserPending || isPlatformUserPending);

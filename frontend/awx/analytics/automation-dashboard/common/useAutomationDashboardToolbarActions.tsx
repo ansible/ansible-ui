@@ -18,6 +18,8 @@ import { useUpdateToolbarFilterSet } from './useUpdateToolbarFilterSet';
 import { useAwxActiveUser } from '../../../common/useAwxActiveUser';
 import { getSelectionFilterKeys, normalizeSelectionState } from '../utils/filterSelection';
 import { hasValidRequiredFilters } from '../utils/queryString';
+import { canEditSavedReport } from '../utils/canEditSavedReport';
+import { useAutomationDashboardCollectionStatus } from './useAutomationDashboardCollectionStatus';
 
 /**
  * A report action rendered in the dashboard's own report actions dropdown, which can show
@@ -74,6 +76,7 @@ export function useAutomationDashboardToolbarActions(props: {
 }) {
   const { t } = useTranslation();
   const { activeAwxUser } = useAwxActiveUser();
+  const { collectionStatus } = useAutomationDashboardCollectionStatus();
   const { toolbarFilters, isStartDateIncomplete, selectedFilterSet, onDelete, onSave } = props;
   // Values that select nothing (e.g. an exclusion without a selection, the mark of an earlier
   // version) are neither saved nor counted as modified filters.
@@ -91,16 +94,24 @@ export function useAutomationDashboardToolbarActions(props: {
   const validFilters =
     !isStartDateIncomplete && hasValidRequiredFilters(toolbarFilters, filterState);
 
-  const superuserDisabledReason = activeAwxUser?.is_superuser
-    ? undefined
-    : t('Only administrators can save reports');
-
-  const superuserDeleteDisabledReason = activeAwxUser?.is_superuser
-    ? undefined
-    : t('Only administrators can delete reports');
+  const isSuperuser = !!activeAwxUser?.is_superuser;
+  const canSaveCurrent = canEditSavedReport(collectionStatus, isSuperuser, filterState);
+  const canManageSelected = canEditSavedReport(
+    collectionStatus,
+    isSuperuser,
+    selectedFilterSet?.filters
+  );
+  const saveDenied =
+    collectionStatus.scope === 'organization'
+      ? t('You need edit access to every organization covered by these filters.')
+      : t('Only administrators can save reports');
+  const deleteDenied =
+    collectionStatus.scope === 'organization'
+      ? t('You need edit access to every organization covered by this report.')
+      : t('Only administrators can delete reports');
 
   const saveDisabledReason = getSaveDisabledReason(
-    superuserDisabledReason,
+    canSaveCurrent ? undefined : saveDenied,
     validFilters,
     filterState,
     t
@@ -109,7 +120,12 @@ export function useAutomationDashboardToolbarActions(props: {
   // Editing a report's name and/or persisting the current filter state to it is
   // valid regardless of the default/non-default filter state, but the current
   // filter state must still be valid to be persisted.
-  const editDisabledReason = getEditDisabledReason(superuserDisabledReason, validFilters, t);
+  const editDisabledReason = getEditDisabledReason(
+    canSaveCurrent && canManageSelected ? undefined : saveDenied,
+    validFilters,
+    t
+  );
+  const deleteDisabledReason = canManageSelected ? undefined : deleteDenied;
 
   return useMemo<IPageAction<IJobTemplate>[]>(() => {
     const createAction: IDashboardReportAction = {
@@ -157,7 +173,7 @@ export function useAutomationDashboardToolbarActions(props: {
             label: t('Delete report'),
             onClick: () => removeToolbarFilterSet(selectedFilterSet),
             icon: TrashIcon,
-            isDisabled: superuserDeleteDisabledReason,
+            isDisabled: deleteDisabledReason,
             isDanger: true,
           },
         ],
@@ -168,7 +184,7 @@ export function useAutomationDashboardToolbarActions(props: {
     t,
     saveDisabledReason,
     editDisabledReason,
-    superuserDeleteDisabledReason,
+    deleteDisabledReason,
     filterState,
     createToolbarFilterSet,
     updateToolbarFilterSet,
