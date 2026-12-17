@@ -1,9 +1,7 @@
 import { Button, Icon, Popover, Stack, StackItem } from '@patternfly/react-core';
 import { ExternalLinkAltIcon, OutlinedQuestionCircleIcon } from '@patternfly/react-icons';
 import { ReactNode } from 'react';
-import styled from 'styled-components';
 import { useFrameworkTranslations } from '../useFrameworkTranslations';
-import { IconButton } from './IconButton';
 
 export function Help(props: {
   title?: string;
@@ -40,24 +38,25 @@ export function Help(props: {
         </Stack>
       }
     >
-      <IconButtonStyled type="button">
-        <Icon
-          size="sm"
-          status="custom"
-          style={
-            {
-              '--pf-v6-c-icon__content--m-custom--Color':
-                'var(--pf-t--global--text--color--link--default)',
-            } as React.CSSProperties
-          }
-        >
-          <OutlinedQuestionCircleIcon />
-        </Icon>
-      </IconButtonStyled>
+      <Button
+        variant="plain"
+        type="button"
+        style={{ marginLeft: 'var(--pf-t--global--spacer--xs)' }}
+        icon={
+          <Icon
+            size="sm"
+            status="custom"
+            style={
+              {
+                '--pf-v6-c-icon__content--m-custom--Color':
+                  'var(--pf-t--global--text--color--link--default)',
+              } as React.CSSProperties
+            }
+          >
+            <OutlinedQuestionCircleIcon />
+          </Icon>
+        }
+      />
     </Popover>
   );
 }
-
-const IconButtonStyled = styled(IconButton)`
-  margin-left: 4px;
-`;
