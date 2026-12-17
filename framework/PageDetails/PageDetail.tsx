@@ -24,14 +24,22 @@ export function PageDetail(props: {
   if (isEmpty) {
     return <></>;
   }
+  if (!label) {
+    // Without a label there is no term to pair with a description. Render a
+    // plain block instead of a DescriptionListGroup so the parent <dl> never
+    // ends up with an orphaned <dd> (axe: definition-list, dlitem).
+    return (
+      <PlainDetailStyled $fullWidth={fullWidth} id={id} data-cy={id} data-testid={id}>
+        {children}
+      </PlainDetailStyled>
+    );
+  }
   return (
     <DescriptionListGroupStyled $fullWidth={fullWidth}>
-      {label && (
-        <DescriptionListTerm data-cy={`label-${id}`} data-testid={`label-${id}`}>
-          {label}
-          {helpText ? <Help title={label} help={helpText} /> : null}
-        </DescriptionListTerm>
-      )}
+      <DescriptionListTerm data-cy={`label-${id}`} data-testid={`label-${id}`}>
+        {label}
+        {helpText ? <Help title={label} help={helpText} /> : null}
+      </DescriptionListTerm>
       <DescriptionListDescriptionStyled id={id} data-cy={id} data-testid={id}>
         {children}
       </DescriptionListDescriptionStyled>
@@ -45,4 +53,8 @@ const DescriptionListGroupStyled = styled(DescriptionListGroup)<{ $fullWidth?: b
 
 const DescriptionListDescriptionStyled = styled(DescriptionListDescription)`
   opacity: 0.8;
+`;
+
+const PlainDetailStyled = styled.div<{ $fullWidth?: boolean }>`
+  grid-column: ${(props: { $fullWidth?: boolean }) => (props.$fullWidth ? '1 / -1' : 'span 1')};
 `;
