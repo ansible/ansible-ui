@@ -20,12 +20,16 @@ export const useProcessInstanceGroups = () => {
       instance_groups: PromptFormValues['instance_groups'],
       launch_config: LaunchConfiguration | null
     ) => {
-      const hasInstanceGroupsPrompt = launch_config?.ask_instance_groups_on_launch;
+      // Unknown launch config: do not associate/disassociate (avoids wiping groups).
+      if (!launch_config) {
+        return;
+      }
+
       const existingScheduleInstanceGroups = await requestGet<AwxItemsResponse<InstanceGroup>>(
         awxAPI`/schedules/${scheduleId.toString()}/instance_groups/`
       );
 
-      if (hasInstanceGroupsPrompt) {
+      if (launch_config.ask_instance_groups_on_launch === true) {
         const { added, removed } = getAddedAndRemoved(
           existingScheduleInstanceGroups.results || [],
           instance_groups || ([] as InstanceGroup[])
@@ -53,7 +57,10 @@ export const useProcessInstanceGroups = () => {
         );
 
         await Promise.all([...disassociationPromises, ...associationPromises]);
-      } else if (existingScheduleInstanceGroups.results?.length) {
+      } else if (
+        launch_config.ask_instance_groups_on_launch === false &&
+        existingScheduleInstanceGroups.results?.length
+      ) {
         const disassociationPromises = existingScheduleInstanceGroups.results.map(
           (group: { id: number }) =>
             postDisassociate(
