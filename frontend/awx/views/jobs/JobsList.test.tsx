@@ -5,6 +5,7 @@ import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { awxAPI } from '../../common/api/awx-utils';
+import { useDomainsStore } from '../../common/domains/useDomains';
 import { jobsFixture } from './jobs.fixture';
 import { Jobs } from './Jobs';
 import { getWsAction } from './JobsList';
@@ -79,6 +80,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
 afterEach(() => {
   server.resetHandlers();
   capturedOnMessage = undefined;
+  useDomainsStore.getState().clearActiveDomains();
 });
 afterAll(() => server.close());
 
@@ -809,5 +811,110 @@ describe('JobsList WebSocket handler integration', () => {
 
     expect(fetchedIdIn).toBeNull();
     server.events.removeAllListeners();
+  }, 15000);
+});
+
+describe('JobsList Domain label query params (AAP-80299)', () => {
+  test('uses labels__name__in when Domains are active (not or__labels__name)', async () => {
+    let seenSearch = '';
+    server.use(
+      http.get('*/unified_jobs/', ({ request }) => {
+        seenSearch = new URL(request.url).search;
+        return HttpResponse.json(jobsFixture);
+      })
+    );
+
+    useDomainsStore
+      .getState()
+      .setActiveDomains([{ name: 'prod', labels: [{ name: 'production' }] }]);
+
+    render(
+      <MemoryRouter>
+        <Jobs />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(seenSearch).toContain('labels__name__in=production');
+      expect(seenSearch).not.toContain('or__labels__name');
+    });
+  }, 15000);
+
+  test('joins multiple Domain labels as CSV in labels__name__in', async () => {
+    let seenSearch = '';
+    server.use(
+      http.get('*/unified_jobs/', ({ request }) => {
+        seenSearch = new URL(request.url).search;
+        return HttpResponse.json(jobsFixture);
+      })
+    );
+
+    useDomainsStore.getState().setActiveDomains([
+      {
+        name: 'Network',
+        labels: [{ name: 'network' }, { name: 'network.backup' }, { name: 'network.restore' }],
+      },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <Jobs />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(seenSearch).toContain('labels__name__in=network%2Cnetwork.backup%2Cnetwork.restore');
+      expect(seenSearch).not.toContain('or__labels__name');
+    });
+  }, 15000);
+
+  test('ANDs Domain labels__name__in with Status (outside the or__ pool)', async () => {
+    let seenSearch = '';
+    server.use(
+      http.get('*/unified_jobs/', ({ request }) => {
+        seenSearch = new URL(request.url).search;
+        return HttpResponse.json(jobsFixture);
+      })
+    );
+
+    useDomainsStore
+      .getState()
+      .setActiveDomains([{ name: 'prod', labels: [{ name: 'production' }] }]);
+
+    // Deep-link status is passed as a non-or__ query param; Domains must AND with it
+    // via labels__name__in (not or__labels__name, which would OR into a shared pool).
+    render(
+      <MemoryRouter initialEntries={['/?status=failed']}>
+        <Jobs />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(seenSearch).toContain('labels__name__in=production');
+      expect(seenSearch).toContain('status=failed');
+      expect(seenSearch).not.toContain('or__labels__name');
+    });
+  }, 15000);
+
+  test('omits label filter when no Domains are active', async () => {
+    let seenSearch = '';
+    server.use(
+      http.get('*/unified_jobs/', ({ request }) => {
+        seenSearch = new URL(request.url).search;
+        return HttpResponse.json(jobsFixture);
+      })
+    );
+
+    render(
+      <MemoryRouter>
+        <Jobs />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(seenSearch).toContain('page=');
+      expect(seenSearch).not.toContain('labels__name__in');
+      expect(seenSearch).not.toContain('or__labels__name');
+    });
   }, 15000);
 });
