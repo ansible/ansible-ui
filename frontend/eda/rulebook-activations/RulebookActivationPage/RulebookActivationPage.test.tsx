@@ -24,6 +24,12 @@ vi.mock('../../common/useEdaBulkConfirmation', () => ({
   useEdaBulkConfirmation: () => mockBulkAction,
 }));
 
+const mockDeleteLogs = vi.hoisted(() => vi.fn());
+vi.mock('../hooks/useDeleteLogs', () => ({ useDeleteLogs: () => mockDeleteLogs }));
+
+const mockActiveUser = vi.hoisted(() => ({ activeEdaUser: { is_superuser: true } }));
+vi.mock('../../common/useEdaActiveUser', () => ({ useEdaActiveUser: () => mockActiveUser }));
+
 const mockWorkersOfflineActivation: EdaRulebookActivation = {
   id: 9,
   name: 'Demo Activation',
@@ -554,4 +560,40 @@ describe('RulebookActivationPage', () => {
 
   // Note: Test for tab-specific action rendering removed as it's testing
   // routing/navigation details rather than core business logic.
+  describe('Delete logs', () => {
+    afterEach(() => {
+      mockActiveUser.activeEdaUser.is_superuser = true;
+    });
+
+    async function openKebab() {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/rulebook-activations/1/details']}>
+          <Routes>
+            <Route path="/rulebook-activations/:id/details" element={<RulebookActivationPage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Demo Activation' })).toBeInTheDocument();
+      });
+      await user.click(screen.getByRole('button', { name: 'kebab dropdown toggle' }));
+      return user;
+    }
+
+    it('deletes the logs of this activation for a superuser', async () => {
+      const user = await openKebab();
+      await user.click(screen.getByText('Delete logs'));
+      expect(mockDeleteLogs).toHaveBeenCalledWith([
+        { id: 9, name: 'Demo Activation', scope: 'activation' },
+      ]);
+    });
+
+    it('is hidden for non-superusers', async () => {
+      mockActiveUser.activeEdaUser.is_superuser = false;
+      await openKebab();
+      expect(screen.getByText('Delete rulebook activation')).toBeInTheDocument();
+      expect(screen.queryByText('Delete logs')).not.toBeInTheDocument();
+    });
+  });
 });

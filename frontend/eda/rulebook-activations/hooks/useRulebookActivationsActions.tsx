@@ -13,6 +13,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { edaAPI, hasCopyNamePattern } from '../../common/eda-utils';
 import { useEdaErrorMessageParser } from '../../common/edaErrorAdapter';
+import { useEdaActiveUser } from '../../common/useEdaActiveUser';
 import { IEdaView } from '../../common/useEventDrivenView';
 import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
 import { ActionsResponse, OptionsResponse } from '../../interfaces/OptionsResponse';
@@ -28,6 +29,7 @@ import {
   useDeleteRulebookActivations,
   useDeleteRulebookActivationsWithWarning,
 } from './useDeleteRulebookActivations';
+import { useDeleteLogs } from './useDeleteLogs';
 import { StatusEnum } from '../../interfaces/generated/eda-api';
 
 export function useRulebookActivationsActions(view: IEdaView<EdaRulebookActivation>) {
@@ -52,6 +54,9 @@ export function useRulebookActivationsActions(view: IEdaView<EdaRulebookActivati
     view.unselectItemsAndRefresh
   );
   const getPageUrl = useGetPageUrl();
+  const deleteLogs = useDeleteLogs();
+  const { activeEdaUser } = useEdaActiveUser();
+  const isSuperuser = activeEdaUser?.is_superuser === true;
   const enableRulebookActivation: (activation: EdaRulebookActivation) => Promise<void> =
     useCallback(
       async (activation) => {
@@ -168,6 +173,26 @@ export function useRulebookActivationsActions(view: IEdaView<EdaRulebookActivati
       {
         type: PageActionType.Seperator,
       },
+      // multi-select actions cannot be hidden, so only superusers get this one
+      ...(isSuperuser
+        ? [
+            {
+              type: PageActionType.Button,
+              selection: PageActionSelection.Multiple,
+              icon: TrashIcon,
+              label: t('Delete logs'),
+              onClick: (rulebookActivations: EdaRulebookActivation[]) =>
+                deleteLogs(
+                  rulebookActivations.map(({ id, name }) => ({
+                    id,
+                    name,
+                    scope: 'activation' as const,
+                  }))
+                ),
+              isDanger: true,
+            } as IPageAction<EdaRulebookActivation>,
+          ]
+        : []),
       {
         type: PageActionType.Button,
         selection: PageActionSelection.Multiple,
@@ -186,6 +211,8 @@ export function useRulebookActivationsActions(view: IEdaView<EdaRulebookActivati
     disableRulebookActivations,
     restartRulebookActivations,
     deleteRulebookActivations,
+    deleteLogs,
+    isSuperuser,
     getPageUrl,
   ]);
 }
