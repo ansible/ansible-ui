@@ -1,5 +1,5 @@
 import { randomUUID } from '@ansible/ansible-ui-framework/utils/randomUUID';
-import { ChartData, ChartDataSerie } from '@ansible/react-json-chart-builder';
+import type { ChartData, ChartDataSerie } from '../../chartBuilder';
 import { ApiReturnType, ApiType, GroupedApi } from './types';
 
 export const convertGroupedByData = (data: GroupedApi): ChartDataSerie[] => {

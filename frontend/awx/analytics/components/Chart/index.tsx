@@ -1,37 +1,45 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-
-import ChartBuilder, {
+import { ChartRenderer, functions } from '../../chartBuilder';
+import type {
   ChartData,
+  ChartDataSerie,
   ChartFunctions,
   ChartSchemaElement,
-  functions,
-} from '@ansible/react-json-chart-builder';
-import { ChartDataSerie } from '@ansible/react-json-chart-builder/dist/cjs';
+} from '../../chartBuilder';
 import { ExclamationCircleIcon } from '@patternfly/react-icons';
-import { FC, useEffect, useState } from 'react';
-import { AnyType } from '../../AnalyticsReportBuilder/AnalyticsReportBuilder';
+import type { ComponentProps, FC, SVGProps } from 'react';
+import { useState } from 'react';
 import { convertApiToData } from './convertApi';
 import { ApiReturnType } from './types';
 
-interface Props {
+interface ChartProps {
   schema: ChartSchemaElement[];
   data: ApiReturnType;
   specificFunctions?: ChartFunctions;
   namespace?: string;
 }
 
-interface Props {
+type CustomPointProps = Omit<ComponentProps<typeof ExclamationCircleIcon>, 'x' | 'y'> & {
   x?: number;
   y?: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [key: string]: any;
-}
-// eslint-disable-next-line react/prop-types
-const CustomPoint: FC<Props> = ({ x, y, disableInlineStyles, ...props }) => {
-  return x !== undefined && y !== undefined ? (
-    // eslint-disable-next-line react/prop-types
-    <ExclamationCircleIcon x={x - 8} y={y - 8} {...props} {...props.events}></ExclamationCircleIcon>
-  ) : null;
+  disableInlineStyles?: boolean;
+  events?: SVGProps<SVGGElement>;
+};
+
+const CustomPoint: FC<Readonly<CustomPointProps>> = ({
+  x,
+  y,
+  disableInlineStyles,
+  events,
+  ...iconProps
+}) => {
+  void disableInlineStyles;
+  if (x === undefined || y === undefined) return null;
+
+  return (
+    <g transform={`translate(${x - 8}, ${y - 8})`} {...events}>
+      <ExclamationCircleIcon {...iconProps} />
+    </g>
+  );
 };
 
 export const customFunctions = (specificFunctions?: ChartFunctions) => {
@@ -72,25 +80,21 @@ const applyHiddenFilter = (chartData: ChartData, chartSeriesHidden: string[] = [
   })),
 });
 
-export const Chart: FC<Props> = ({ schema, data, specificFunctions }) => {
-  const chartSeriesHiddenProps: string[] = [];
-
-  const [chartData, setChartData] = useState<ChartData>({
-    series: [],
-    legend: [],
-  });
-  const setChartDataHook = (newChartData: ChartData) => {
-    setChartData(newChartData);
-  };
-
-  useEffect(() => {
-    setChartData(applyHiddenFilter(convertApiToData(data), chartSeriesHiddenProps));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+export const Chart: FC<Readonly<ChartProps>> = ({ schema, data, specificFunctions }) => {
+  const [chartDataState, setChartDataState] = useState<{
+    source: ApiReturnType;
+    data: ChartData;
+  } | null>(null);
+  const chartData =
+    chartDataState?.source === data
+      ? chartDataState.data
+      : applyHiddenFilter(convertApiToData(data));
+  const setChartDataHook = (newChartData: ChartData) =>
+    setChartDataState({ source: data, data: newChartData });
 
   return (
-    <ChartBuilder
-      schema={schema as AnyType}
+    <ChartRenderer
+      schema={schema}
       functions={{
         ...customFunctions(specificFunctions),
       }}

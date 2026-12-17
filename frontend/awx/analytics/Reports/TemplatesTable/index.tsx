@@ -1,4 +1,4 @@
-import { ChartLegendEntry } from '@ansible/react-json-chart-builder';
+import type { TemplateChartLegendEntry } from '../types';
 import {
   Table /* data-codemods */,
   TableVariant,
@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Row } from './Row';
 
 interface Props {
-  data: ChartLegendEntry[];
+  data: TemplateChartLegendEntry[];
   readOnly: boolean;
   variableRow: { key: string; value: string };
   getSortParams?: {
