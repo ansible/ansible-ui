@@ -217,6 +217,17 @@ variable2: value2`;
         expect(formatEditorDisplayValue({ count: 2 }, 'json', false)).toContain('count');
       });
 
+      test('does not insert line breaks into long single-line values', () => {
+        const longItem =
+          'wppsswvo03@@JPSSIC3293@@powershell.exe C:\\Unyo\\OS\\bin\\chk_winsrv_base.ps1;exit $LASTEXITCODE@@0001@@5';
+        const extraVars = `JOBS:\n  - ${longItem}`;
+
+        const displayed = formatEditorDisplayValue(extraVars, 'yaml', false);
+
+        expect(displayed).not.toContain('>-');
+        expect(displayed).toContain(longItem);
+      });
+
       test('getValueToObjectParseError returns undefined for empty values', () => {
         expect(getValueToObjectParseError(undefined, false)).toBeUndefined();
         expect(getValueToObjectParseError(null, false)).toBeUndefined();
