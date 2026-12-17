@@ -29,11 +29,12 @@ results.xml
 .agents/*
 !.agents/skills/
 !.agents/skills/**
-# Keep local agent runtime files out; allow the Claude review adapter only
+# Keep local agent runtime files out; allow Claude command adapters only
 .claude/*
 !.claude/commands/
 .claude/commands/*
 !.claude/commands/review-pr.md
+!.claude/commands/ux-guide.md
 .cursor/
 .gemini/
 CLAUDE.local.md

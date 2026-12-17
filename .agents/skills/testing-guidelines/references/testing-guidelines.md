@@ -287,7 +287,7 @@ Use `exact: true` when similar text exists (e.g., "Name" vs "Name @ timestamp").
 
 ## User Interaction
 
-Always use `userEvent.setup()` — never `fireEvent`:
+Prefer `userEvent.setup()` for **new or substantially changed** interaction tests — not `fireEvent` (exception: `fireEvent.submit` when no submit button exists; many legacy tests still use `fireEvent`):
 
 ```typescript
 import { userEvent } from '@testing-library/user-event';
