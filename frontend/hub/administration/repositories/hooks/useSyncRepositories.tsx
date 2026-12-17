@@ -103,9 +103,9 @@ export function useSyncRepositories() {
               name="optimize"
               label={t`Optimize`}
               labelHelp={t(
-                'Only perform the sync if no changes are reported by the remote server. To force a sync to happen, deselect this option.'
+                'Only perform the sync if changes are reported by the remote server. To force a sync to happen, deselect this option.'
               )}
-              labelOn={t`Only perform the sync if no changes are reported by the remote server.`}
+              labelOn={t`Only perform the sync if changes are reported by the remote server.`}
             />
             <br />
           </HubPageForm>
