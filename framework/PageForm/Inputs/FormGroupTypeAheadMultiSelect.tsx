@@ -16,7 +16,7 @@ import {
 
 import TimesIcon from '@patternfly/react-icons/dist/esm/icons/times-icon';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useID } from '../../hooks/useID';
 import { PageFormGroup } from './PageFormGroup';
@@ -69,7 +69,6 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState<string>('');
   const [filterValue, setFilterValue] = useState<string>('');
-  const [selectOptions, setSelectOptions] = useState<SelectOptionProps[]>([]);
   const [focusedItemIndex, setFocusedItemIndex] = useState<number | null>(null);
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
@@ -81,8 +80,8 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
     [t]
   );
 
-  useEffect(() => {
-    let newSelectOptions = options.map((option) => ({
+  const selectOptions: SelectOptionProps[] = useMemo(() => {
+    let newSelectOptions: SelectOptionProps[] = options.map((option) => ({
       value: option.value,
       children: option.label,
     }));
@@ -110,15 +109,10 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
           },
         ];
       }
-
-      // Open the dropdown if it's not already open
-      if (!isOpen) {
-        setIsOpen(true);
-      }
     }
 
-    setSelectOptions(newSelectOptions);
-  }, [filterValue, options, isOpen, getCreateNewLabel]);
+    return newSelectOptions;
+  }, [filterValue, options, getCreateNewLabel]);
 
   const onToggleClick = useCallback(() => {
     setIsOpen((prevIsOpen) => !prevIsOpen);
@@ -157,6 +151,7 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
     (_event: React.FormEvent<HTMLInputElement>, value: string) => {
       setInputValue(value);
       setFilterValue(value);
+      if (value) setIsOpen(true);
       setFocusedItemIndex(null);
       setActiveItemId(null);
     },
