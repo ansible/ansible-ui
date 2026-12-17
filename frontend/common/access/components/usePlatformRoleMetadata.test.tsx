@@ -233,4 +233,16 @@ describe('usePlatformRoleMetadata', () => {
       'Can push new containers'
     );
   });
+
+  it('should include metrics-service automation dashboard permissions', () => {
+    const { result } = renderHook(() => usePlatformRoleMetadata());
+    const orgMeta = result.current.content_types[PlatformContentTypeEnum.Organization];
+
+    expect(orgMeta.permissions['shared.view_automation_dashboard']).toBe(
+      'Can view automation dashboard'
+    );
+    expect(orgMeta.permissions['shared.change_automation_dashboard']).toBe(
+      'Can change automation dashboard'
+    );
+  });
 });
