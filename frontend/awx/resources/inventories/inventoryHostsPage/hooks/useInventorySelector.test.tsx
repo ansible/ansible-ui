@@ -66,13 +66,13 @@ describe('useSelectInventorySingle', () => {
       viewParams: {
         url: string;
         queryParams: { organization: string[] };
-        keyFn: (item: Inventory) => string;
+        keyFn: (item: Inventory) => string | number;
       };
     };
     const titleText = Array.isArray(config.title) ? config.title.join('') : String(config.title);
     expect(titleText).toContain('Select Inventory');
     expect(config.viewParams.url).toContain('/inventories/');
     expect(config.viewParams.queryParams).toEqual({ organization: ['1'] });
-    expect(config.viewParams.keyFn({ name: 'demo' } as Inventory)).toBe('demo');
+    expect(config.viewParams.keyFn({ id: 9, name: 'demo' } as Inventory)).toBe(9);
   });
 });
