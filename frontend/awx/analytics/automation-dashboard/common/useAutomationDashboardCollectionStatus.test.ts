@@ -168,6 +168,38 @@ describe('useAutomationDashboardCollectionStatus', () => {
   });
 
   describe('canSeeDashboard / canSeeLeaderboard', () => {
+    test.each([
+      { scope: 'organization', showDashboard: true, expected: true },
+      { scope: 'organization', showDashboard: false, expected: false },
+      { scope: 'global', showDashboard: true, expected: true },
+      { scope: 'none', showDashboard: true, expected: false },
+    ] as const)(
+      'scope=$scope, show_dashboard=$showDashboard (waits for the user role only when visible)',
+      ({ scope, showDashboard, expected }) => {
+        setupPendingAwxUser();
+        setupPendingPlatformUser();
+        setupSWR({
+          ...DEFAULT_STATUS,
+          enabled: true,
+          scope,
+          show_dashboard: showDashboard,
+          show_leaderboard: true,
+        });
+        const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+        expect(result.current.isLoading).toBe(expected);
+        expect(result.current.isRequestLoading).toBe(false);
+        expect(result.current.canSeeDashboard).toBe(expected);
+        expect(result.current.canSeeLeaderboard).toBe(true);
+      }
+    );
+
+    test('does not fall back to the admin role when the server explicitly returns none', () => {
+      setupActiveUser({ is_superuser: true });
+      setupSWR({ ...DEFAULT_STATUS, enabled: true, scope: 'none', show_dashboard: true });
+      const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+      expect(result.current.canSeeDashboard).toBe(false);
+    });
+
     test('should allow a superuser to see the dashboard when show_dashboard is true', () => {
       setupActiveUser({ is_superuser: true });
       setupSWR({
@@ -208,6 +240,26 @@ describe('useAutomationDashboardCollectionStatus', () => {
 
       const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
 
+      expect(result.current.canSeeDashboard).toBe(true);
+    });
+
+    test('should allow a platform superuser to see the dashboard without a scope', () => {
+      setupActiveUser();
+      setupPlatformUser({ is_superuser: true });
+      setupSWR({ ...DEFAULT_STATUS, enabled: true, show_dashboard: true });
+
+      const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+
+      expect(result.current.canSeeDashboard).toBe(true);
+    });
+
+    test('should keep the dashboard for a scoped user while collection is disabled', () => {
+      setupActiveUser();
+      setupSWR({ ...DEFAULT_STATUS, enabled: false, scope: 'organization', show_dashboard: true });
+
+      const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+
+      expect(result.current.collectionStatus.enabled).toBe(false);
       expect(result.current.canSeeDashboard).toBe(true);
     });
 
@@ -332,6 +384,27 @@ describe('useAutomationDashboardCollectionStatus', () => {
       expect(result.current.isLoading).toBe(true);
     });
 
+    test('should stop waiting for a scoped dashboard once both users are known', () => {
+      setupActiveUser({ is_superuser: false, is_system_auditor: false });
+      setupPlatformUser({ is_superuser: false, is_platform_auditor: false });
+      setupSWR({ ...showBoth, scope: 'organization' });
+
+      const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.canSeeDashboard).toBe(true);
+    });
+
+    test('should keep waiting for the Platform user on a scoped dashboard', () => {
+      setupActiveUser({ is_superuser: true });
+      setupPendingPlatformUser();
+      setupSWR({ ...showBoth, scope: 'global' });
+
+      const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+
+      expect(result.current.isLoading).toBe(true);
+    });
+
     test('should not wait for the user role when show_dashboard is false', () => {
       setupPendingAwxUser();
       setupPendingPlatformUser();
@@ -352,6 +425,20 @@ describe('useAutomationDashboardCollectionStatus', () => {
 
       expect(result.current.isLoading).toBe(false);
       expect(result.current.canSeeDashboard).toBe(false);
+    });
+
+    test('should not wait for a user that failed to load (null) on a scoped dashboard', () => {
+      vi.mocked(useAwxActiveUser).mockReturnValue({
+        activeAwxUser: null,
+        refreshActiveAwxUser: vi.fn(),
+      });
+      setupPlatformUser({ is_superuser: false, is_platform_auditor: false });
+      setupSWR({ ...showBoth, scope: 'organization' });
+
+      const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.canSeeDashboard).toBe(true);
     });
 
     test('should not treat a user that failed to load (null) as pending', () => {
