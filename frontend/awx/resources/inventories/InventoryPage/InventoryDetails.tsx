@@ -89,6 +89,12 @@ export function InventoryDetailsInner(props: Readonly<{ inventory: InventoryWith
       />
       <PageDetail label={t('Description')}>{inventory.description}</PageDetail>
       <PageDetail label={t('Type')}>{inventoryTypes[inventory.kind]}</PageDetail>
+      {inventory.kind === 'project' && (
+        <>
+          <PageDetail label={t('Project')}>{inventory.inventory_project}</PageDetail>
+          <PageDetail label={t('Inventory file')}>{inventory.project_inventory_path}</PageDetail>
+        </>
+      )}
       <PageDetail label={t('Organization')}>
         <TextCell
           text={inventory.summary_fields?.organization?.name}
@@ -273,16 +279,18 @@ export function InventoryDetailsInner(props: Readonly<{ inventory: InventoryWith
           )}
         </Content>
       </PageDetail>
-      <PageDetailCodeEditor
-        helpText={<LabelHelp inventoryKind={inventory.kind} />}
-        label={inventory.kind === 'constructed' ? t('Source variables') : t('Variables')}
-        showCopyToClipboard
-        value={
-          inventory.kind === 'constructed'
-            ? inventory.source_vars || '---'
-            : inventory.variables || '---'
-        }
-      />
+      {inventory.kind !== 'project' && (
+        <PageDetailCodeEditor
+          helpText={<LabelHelp inventoryKind={inventory.kind} />}
+          label={inventory.kind === 'constructed' ? t('Source variables') : t('Variables')}
+          showCopyToClipboard
+          value={
+            inventory.kind === 'constructed'
+              ? inventory.source_vars || '---'
+              : inventory.variables || '---'
+          }
+        />
+      )}
     </PageDetails>
   );
 }

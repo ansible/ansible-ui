@@ -107,6 +107,7 @@ export enum AwxRoute {
   Inventories = 'awx-inventories',
   CreateInventory = 'awx-create-inventory',
   CreateSmartInventory = 'awx-create-smart-inventory',
+  CreateProjectInventory = 'awx-create-project-inventory',
   CreateConstructedInventory = 'awx-create-constructed-inventory',
   EditInventory = 'awx-edit-inventory',
   InventoryPage = 'awx-inventory-page',

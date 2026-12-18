@@ -7,6 +7,7 @@ export function useInventoryTypes() {
     () => ({
       '': t('Inventory'),
       smart: t('Smart inventory'),
+      project: t('Project inventory'),
       constructed: t('Constructed inventory'),
     }),
     [t]

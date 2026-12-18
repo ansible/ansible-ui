@@ -88,6 +88,7 @@ export function InventoryPage() {
     detail,
   });
   const getPageUrl = useGetPageUrl();
+  const isProjectInventory = inventory?.kind === 'project';
   const isSmartInventory = inventory?.kind === 'smart';
   const isConstructedInventory = inventory?.kind === 'constructed';
 
@@ -134,9 +135,11 @@ export function InventoryPage() {
           { label: t('Details'), page: AwxRoute.InventoryDetails },
           { label: t('User Access'), page: AwxRoute.InventoryUserAccess },
           { label: t('Team Access'), page: AwxRoute.InventoryTeamAccess },
-          !isSmartInventory && { label: t('Groups'), page: AwxRoute.InventoryGroups },
-          { label: t('Hosts'), page: AwxRoute.InventoryHosts },
           !isSmartInventory &&
+            !isProjectInventory && { label: t('Groups'), page: AwxRoute.InventoryGroups },
+          !isProjectInventory && { label: t('Hosts'), page: AwxRoute.InventoryHosts },
+          !isProjectInventory &&
+            !isSmartInventory &&
             !isConstructedInventory && { label: t('Sources'), page: AwxRoute.InventorySources },
           { label: t('Jobs'), page: AwxRoute.InventoryJobs },
           { label: t('Job Templates'), page: AwxRoute.InventoryJobTemplates },
