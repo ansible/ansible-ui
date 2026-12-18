@@ -77,18 +77,20 @@ export function useAutomationDashboardCollectionStatus(): {
         ? !!(
             activeAwxUser?.is_superuser ||
             activeAwxUser?.is_system_auditor ||
+            activePlatformUser?.is_superuser ||
             activePlatformUser?.is_platform_auditor
           )
         : scope === 'global' || scope === 'organization';
     const canSeeDashboard = !!collectionStatus.show_dashboard && hasDashboardReadAccess;
     const canSeeLeaderboard = !!collectionStatus.show_leaderboard;
-    // If collection_status answers before /me/, canSeeDashboard would be false for a moment and
-    // superusers/auditors would briefly get the leaderboards-only page and nav; wait for the role.
-    // Once either user grants access the other can't revoke it, so there is nothing to wait for.
+    // Without a scope (older metrics-service), access depends on the role: if collection_status
+    // answers before /me/, superusers/auditors would briefly get the leaderboards-only page and
+    // nav, so wait until either user grants access (the other can't revoke it). With a scope,
+    // access does not depend on the role but the page's actions do (saving reports, cost
+    // settings), so a visible dashboard waits for both users instead of flashing them as denied.
     const isRolePending =
-      scope === undefined &&
       !!collectionStatus.show_dashboard &&
-      !canSeeDashboard &&
+      (scope === undefined ? !canSeeDashboard : canSeeDashboard) &&
       (isAwxUserPending || isPlatformUserPending);
     return {
       collectionStatus,

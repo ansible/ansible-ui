@@ -13,15 +13,19 @@ interface IGetReportSubscriptionCosts {
 
 export const SUBSCRIPTION_COSTS_URL = metricsAPI`/dashboard_reports/subscription_costs/`;
 
-export function useGetReportSubscriptionCosts(): IGetReportSubscriptionCosts {
+export function useCanReadCostSettings(): boolean {
   const { activeAwxUser } = useAwxActiveUser();
   const { activePlatformUser } = usePlatformActiveUser();
-  const canReadCostSettings = !!(
+  return !!(
     activeAwxUser?.is_superuser ||
     activeAwxUser?.is_system_auditor ||
     activePlatformUser?.is_superuser ||
     activePlatformUser?.is_platform_auditor
   );
+}
+
+export function useGetReportSubscriptionCosts(): IGetReportSubscriptionCosts {
+  const canReadCostSettings = useCanReadCostSettings();
   const {
     data: subscriptionCosts,
     refresh,

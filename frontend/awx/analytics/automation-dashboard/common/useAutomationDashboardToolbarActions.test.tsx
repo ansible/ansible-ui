@@ -28,7 +28,7 @@ const { mockCreateFn, mockUpdateFn, mockRemoveFn, mockActiveAwxUser } = vi.hoist
   mockCreateFn: vi.fn(),
   mockUpdateFn: vi.fn(),
   mockRemoveFn: vi.fn(),
-  mockActiveAwxUser: { is_superuser: true },
+  mockActiveAwxUser: { is_superuser: true, is_system_auditor: false },
 }));
 
 vi.mock('./useCreateToolbarFilterSet', () => ({
@@ -45,6 +45,14 @@ vi.mock('./useRemoveToolbarFilterSet', () => ({
 
 vi.mock('../../../common/useAwxActiveUser', () => ({
   useAwxActiveUser: vi.fn(() => ({ activeAwxUser: mockActiveAwxUser })),
+}));
+
+const { mockActivePlatformUser } = vi.hoisted(() => ({
+  mockActivePlatformUser: { current: undefined as { is_superuser: boolean } | undefined },
+}));
+
+vi.mock('@ansible/platform-ui/main/PlatformActiveUserProvider', () => ({
+  usePlatformActiveUser: vi.fn(() => ({ activePlatformUser: mockActivePlatformUser.current })),
 }));
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -123,6 +131,8 @@ describe('useAutomationDashboardToolbarActions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockActiveAwxUser.is_superuser = true;
+    mockActiveAwxUser.is_system_auditor = false;
+    mockActivePlatformUser.current = undefined;
     mockStatus.mockReturnValue({ collectionStatus: {} });
   });
 
@@ -175,6 +185,150 @@ describe('useAutomationDashboardToolbarActions', () => {
     expect(
       labels.map((label) => !getDropdownSubAction(dropdown as Dropdown, label).isDisabled)
     ).toEqual(enabled);
+  });
+
+  test('blames the current filters when only they reach outside the editable organizations', () => {
+    mockActiveAwxUser.is_superuser = false;
+    mockStatus.mockReturnValue({
+      collectionStatus: {
+        scope: 'organization',
+        organizations: [
+          { id: 1, name: 'A', can_edit: true },
+          { id: 2, name: 'B', can_edit: false },
+        ],
+      },
+    });
+    const [dropdown] = renderActions(
+      { ...nonDefaultFilterState, organization: ['1', '2'] },
+      { ...filterSet, filters: JSON.stringify({ organization: ['1'] }) }
+    );
+    const filtersDenied = 'You need edit access to every organization covered by these filters';
+    expect(getDropdownSubAction(dropdown as Dropdown, 'Create new report').isDisabled).toBe(
+      filtersDenied
+    );
+    expect(getDropdownSubAction(dropdown as Dropdown, 'Update report').isDisabled).toBe(
+      filtersDenied
+    );
+  });
+
+  test('tells a viewer without edit access to any organization that they cannot save reports', () => {
+    mockActiveAwxUser.is_superuser = false;
+    mockStatus.mockReturnValue({
+      collectionStatus: {
+        scope: 'organization',
+        organizations: [{ id: 1, name: 'A', can_edit: false }],
+      },
+    });
+    const [dropdown] = renderActions(
+      { ...nonDefaultFilterState, organization: ['1'] },
+      { ...filterSet, filters: JSON.stringify({ organization: ['1'] }) }
+    );
+    expect(
+      ['Create new report', 'Update report', 'Delete report'].map(
+        (label) => getDropdownSubAction(dropdown as Dropdown, label).isDisabled
+      )
+    ).toEqual([
+      'You do not have permission to save reports',
+      'You do not have permission to save reports',
+      'You do not have permission to delete reports',
+    ]);
+  });
+
+  test('blames the saved report when only the report is outside the editable organizations', () => {
+    mockActiveAwxUser.is_superuser = false;
+    mockStatus.mockReturnValue({
+      collectionStatus: {
+        scope: 'organization',
+        organizations: [
+          { id: 1, name: 'A', can_edit: true },
+          { id: 2, name: 'B', can_edit: false },
+        ],
+      },
+    });
+    const [dropdown] = renderActions(
+      { ...nonDefaultFilterState, organization: ['1'] },
+      { ...filterSet, filters: JSON.stringify({ organization: ['2'] }) }
+    );
+    expect(getDropdownSubAction(dropdown as Dropdown, 'Update report').isDisabled).toBe(
+      'You need edit access to every organization covered by this report'
+    );
+  });
+
+  test('keeps an organization editor from changing a saved report stored as a raw object', () => {
+    mockActiveAwxUser.is_superuser = false;
+    mockStatus.mockReturnValue({
+      collectionStatus: {
+        scope: 'organization',
+        organizations: [{ id: 1, name: 'A', can_edit: true }],
+      },
+    });
+    const [dropdown] = renderActions(
+      { ...nonDefaultFilterState, organization: ['1'] },
+      { ...filterSet, filters: { organization: ['1'] } as unknown as string }
+    );
+    const reasons = ['Create new report', 'Update report', 'Delete report'].map(
+      (label) => getDropdownSubAction(dropdown as Dropdown, label).isDisabled
+    );
+    const reportDenied = 'You need edit access to every organization covered by this report';
+    expect(reasons).toEqual([undefined, reportDenied, reportDenied]);
+  });
+
+  test('explains that the organizations could not be loaded when the scope has none', () => {
+    mockActiveAwxUser.is_superuser = false;
+    mockStatus.mockReturnValue({ collectionStatus: { scope: 'organization', organizations: [] } });
+    const [dropdown] = renderActions(nonDefaultFilterState, filterSet);
+    expect(getDropdownSubAction(dropdown as Dropdown, 'Create new report').isDisabled).toBe(
+      'Could not load your organization access; try again later'
+    );
+  });
+
+  test.each([
+    {
+      name: 'a superuser can save and manage reports',
+      user: { is_superuser: true, is_system_auditor: false },
+      expected: [undefined, undefined, undefined],
+    },
+    {
+      name: 'an auditor cannot save or manage reports',
+      user: { is_superuser: false, is_system_auditor: true },
+      expected: [
+        'Only administrators can save reports',
+        'Only administrators can save reports',
+        'Only administrators can delete reports',
+      ],
+    },
+  ])('in global scope, $name', ({ user, expected }) => {
+    Object.assign(mockActiveAwxUser, user);
+    mockStatus.mockReturnValue({ collectionStatus: { scope: 'global', organizations: [] } });
+    const [dropdown] = renderActions(nonDefaultFilterState, filterSet);
+    expect(
+      ['Create new report', 'Update report', 'Delete report'].map(
+        (label) => getDropdownSubAction(dropdown as Dropdown, label).isDisabled
+      )
+    ).toEqual(expected);
+  });
+
+  test('lets a platform superuser without a superuser controller user save in global scope', () => {
+    mockActiveAwxUser.is_superuser = false;
+    mockActivePlatformUser.current = { is_superuser: true };
+    mockStatus.mockReturnValue({ collectionStatus: { scope: 'global', organizations: [] } });
+    const [dropdown] = renderActions(nonDefaultFilterState, filterSet);
+    expect(
+      getDropdownSubAction(dropdown as Dropdown, 'Create new report').isDisabled
+    ).toBeUndefined();
+  });
+
+  test('lets an organization editor create a report within their organizations', () => {
+    mockActiveAwxUser.is_superuser = false;
+    mockStatus.mockReturnValue({
+      collectionStatus: {
+        scope: 'organization',
+        organizations: [{ id: 1, name: 'A', can_edit: true }],
+      },
+    });
+    const [action] = renderActions({ ...nonDefaultFilterState, organization: ['1'] }, undefined);
+    expect(action.type).toBe(PageActionType.Button);
+    expect((action as IDashboardReportAction).isDisabled).toBeUndefined();
   });
 
   describe('when no selectedFilterSet', () => {

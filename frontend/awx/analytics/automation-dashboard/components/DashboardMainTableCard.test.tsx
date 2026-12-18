@@ -16,17 +16,20 @@ import {
 
 // ─── Hoisted mocks ────────────────────────────────────────────────────────────
 
-const { mockStatus } = vi.hoisted(() => ({ mockStatus: vi.fn() }));
-vi.mock('../common/useAutomationDashboardCollectionStatus', () => ({
-  useAutomationDashboardCollectionStatus: mockStatus,
-}));
-
 const { mockUseAwxActiveUser } = vi.hoisted(() => ({
   mockUseAwxActiveUser: vi.fn(),
 }));
 
 vi.mock('../../../common/useAwxActiveUser', () => ({
   useAwxActiveUser: mockUseAwxActiveUser,
+}));
+
+const { mockUsePlatformActiveUser } = vi.hoisted(() => ({
+  mockUsePlatformActiveUser: vi.fn(),
+}));
+
+vi.mock('@ansible/platform-ui/main/PlatformActiveUserProvider', () => ({
+  usePlatformActiveUser: mockUsePlatformActiveUser,
 }));
 
 // ─── MSW server ───────────────────────────────────────────────────────────────
@@ -65,7 +68,7 @@ describe('DashboardMainTableCard', () => {
     vi.clearAllMocks();
     mockRefresh.mockResolvedValue(undefined);
     mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: true } });
-    mockStatus.mockReturnValue({ collectionStatus: { scope: 'global' } });
+    mockUsePlatformActiveUser.mockReturnValue({});
   });
 
   // --- Value cards grid (AAP-85026) ---
@@ -249,6 +252,55 @@ describe('DashboardMainTableCard', () => {
     ).not.toBeInTheDocument();
   });
 
+  test('shows a viewer without access to cost settings the creation time read-only and no cost controls', () => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: false } });
+    renderCard(buildProps({ costState: undefined }));
+    expect(
+      screen.getByRole('columnheader', { name: /Time taken to create automation/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '60' })).toBeInTheDocument();
+    expect(screen.queryByTestId('time_taken_create_automation_minutes_1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('switch-time-taken-automation-toggle')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Monthly AAP cost/)).not.toBeInTheDocument();
+  });
+
+  test('keeps the cost controls while the user is still loading', () => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: undefined });
+    renderCard(buildProps({ costState: undefined }));
+    expect(screen.getByTestId('switch-time-taken-automation-toggle')).toBeInTheDocument();
+  });
+
+  test.each([
+    { name: 'no platform user', activePlatformUser: undefined },
+    { name: 'a platform administrator', activePlatformUser: { is_superuser: true } },
+  ])('keeps the cost controls disabled when the user failed to load, with $name', (access) => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: null });
+    mockUsePlatformActiveUser.mockReturnValue({ activePlatformUser: access.activePlatformUser });
+    renderCard(buildProps({ costState: undefined }));
+    expect(screen.getByTestId('switch-time-taken-automation-toggle')).toBeDisabled();
+  });
+
+  test.each([
+    {
+      name: 'a system auditor',
+      awxUser: { is_superuser: false, is_system_auditor: true },
+      platformUser: undefined,
+    },
+    {
+      name: 'a platform auditor',
+      awxUser: { is_superuser: false, is_system_auditor: false },
+      platformUser: { is_superuser: false, is_platform_auditor: true },
+    },
+  ])('shows $name the cost controls read-only, with the creation time setting', (access) => {
+    mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: access.awxUser });
+    mockUsePlatformActiveUser.mockReturnValue({ activePlatformUser: access.platformUser });
+    renderCard();
+    expect(screen.getByTestId('switch-time-taken-automation-toggle')).toBeDisabled();
+    expect(
+      screen.queryByRole('columnheader', { name: /Time taken to create automation/i })
+    ).not.toBeInTheDocument();
+  });
+
   // --- Sorting ---
 
   test('should call setSort when a sortable column header is clicked', async () => {
@@ -403,20 +455,23 @@ describe('DashboardMainTableCard', () => {
     await waitFor(() => expect(exportCsv).toHaveBeenCalledWith('summary'));
   });
 
-  test('lets an organization viewer export a CSV without access to cost settings', async () => {
+  test('lets a viewer without access to cost settings export a CSV', async () => {
     mockUseAwxActiveUser.mockReturnValue({ activeAwxUser: { is_superuser: false } });
-    mockStatus.mockReturnValue({
-      collectionStatus: {
-        scope: 'organization',
-        organizations: [{ id: 1, name: 'Default', can_edit: false }],
-      },
-    });
     const user = userEvent.setup();
     const exportCsv = vi.fn().mockResolvedValue(undefined);
     renderCard(buildProps({ costState: undefined, exportCsv }));
     await user.click(screen.getByTestId('export-as-csv'));
     await user.click(screen.getByRole('menuitem', { name: 'Summary' }));
     expect(exportCsv).toHaveBeenCalledWith('summary');
+  });
+
+  test('waits for cost settings before an administrator can export a CSV', async () => {
+    const user = userEvent.setup();
+    renderCard(buildProps({ costState: undefined }));
+    const exportButton = screen.getByTestId('export-as-csv');
+    expect(exportButton).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(exportButton);
+    expect(await screen.findByText('Cost settings are not available.')).toBeInTheDocument();
   });
 
   // --- Empty state ---

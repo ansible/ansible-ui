@@ -11,14 +11,15 @@ import { PencilAltIcon, PlusCircleIcon, TrashIcon } from '@patternfly/react-icon
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutomationDashboardDateRangeFilterPresets } from '../constants';
-import { IDashboardFilterSet, IJobTemplate } from '../types';
+import { IAutomationDashboardCollectionStatus, IDashboardFilterSet, IJobTemplate } from '../types';
 import { useCreateToolbarFilterSet } from './useCreateToolbarFilterSet';
 import { useRemoveToolbarFilterSet } from './useRemoveToolbarFilterSet';
 import { useUpdateToolbarFilterSet } from './useUpdateToolbarFilterSet';
 import { useAwxActiveUser } from '../../../common/useAwxActiveUser';
+import { usePlatformActiveUser } from '@ansible/platform-ui/main/PlatformActiveUserProvider';
 import { getSelectionFilterKeys, normalizeSelectionState } from '../utils/filterSelection';
 import { hasValidRequiredFilters } from '../utils/queryString';
-import { canEditSavedReport } from '../utils/canEditSavedReport';
+import { canEditSavedReport, canManageSavedReport } from '../utils/canEditSavedReport';
 import { useAutomationDashboardCollectionStatus } from './useAutomationDashboardCollectionStatus';
 
 /**
@@ -44,25 +45,53 @@ function isDefaultFilterState(filterState: IFilterState | undefined): boolean {
 }
 
 function getSaveDisabledReason(
-  superuserDisabledReason: string | undefined,
+  permissionDisabledReason: string | undefined,
   validFilters: boolean,
   filterState: IFilterState | undefined,
   t: (key: string) => string
 ): string | undefined {
-  if (superuserDisabledReason) return superuserDisabledReason;
+  if (permissionDisabledReason) return permissionDisabledReason;
   if (!validFilters) return t('Enter a valid custom date range before saving');
   if (isDefaultFilterState(filterState)) return t('Modify filters before saving as a report');
   return undefined;
 }
 
 function getEditDisabledReason(
-  superuserDisabledReason: string | undefined,
+  permissionDisabledReason: string | undefined,
   validFilters: boolean,
   t: (key: string) => string
 ): string | undefined {
-  if (superuserDisabledReason) return superuserDisabledReason;
+  if (permissionDisabledReason) return permissionDisabledReason;
   if (!validFilters) return t('Enter a valid custom date range before updating');
   return undefined;
+}
+
+/** Why the user may not save, update or delete a report, by their dashboard scope. */
+function getPermissionDeniedReasons(
+  status: IAutomationDashboardCollectionStatus,
+  t: (key: string) => string
+): { save: string; update: string; remove: string } {
+  if (status.scope !== 'organization') {
+    const save = t('Only administrators can save reports');
+    return { save, update: save, remove: t('Only administrators can delete reports') };
+  }
+  const organizations = status.organizations ?? [];
+  // The backend could not resolve the organizations; the next poll may.
+  if (!organizations.length) {
+    const unavailable = t('Could not load your organization access; try again later');
+    return { save: unavailable, update: unavailable, remove: unavailable };
+  }
+  // No editable organization: changing the filters would not help.
+  if (!organizations.some((org) => org.can_edit)) {
+    const save = t('You do not have permission to save reports');
+    return { save, update: save, remove: t('You do not have permission to delete reports') };
+  }
+  const report = t('You need edit access to every organization covered by this report');
+  return {
+    save: t('You need edit access to every organization covered by these filters'),
+    update: report,
+    remove: report,
+  };
 }
 
 export function useAutomationDashboardToolbarActions(props: {
@@ -76,6 +105,7 @@ export function useAutomationDashboardToolbarActions(props: {
 }) {
   const { t } = useTranslation();
   const { activeAwxUser } = useAwxActiveUser();
+  const { activePlatformUser } = usePlatformActiveUser();
   const { collectionStatus } = useAutomationDashboardCollectionStatus();
   const { toolbarFilters, isStartDateIncomplete, selectedFilterSet, onDelete, onSave } = props;
   // Values that select nothing (e.g. an exclusion without a selection, the mark of an earlier
@@ -94,24 +124,18 @@ export function useAutomationDashboardToolbarActions(props: {
   const validFilters =
     !isStartDateIncomplete && hasValidRequiredFilters(toolbarFilters, filterState);
 
-  const isSuperuser = !!activeAwxUser?.is_superuser;
+  // Like the dashboard and cost settings access, either user's superuser flag counts.
+  const isSuperuser = !!(activeAwxUser?.is_superuser || activePlatformUser?.is_superuser);
   const canSaveCurrent = canEditSavedReport(collectionStatus, isSuperuser, filterState);
-  const canManageSelected = canEditSavedReport(
+  const canManageSelected = canManageSavedReport(
     collectionStatus,
     isSuperuser,
     selectedFilterSet?.filters
   );
-  const saveDenied =
-    collectionStatus.scope === 'organization'
-      ? t('You need edit access to every organization covered by these filters.')
-      : t('Only administrators can save reports');
-  const deleteDenied =
-    collectionStatus.scope === 'organization'
-      ? t('You need edit access to every organization covered by this report.')
-      : t('Only administrators can delete reports');
+  const denied = getPermissionDeniedReasons(collectionStatus, t);
 
   const saveDisabledReason = getSaveDisabledReason(
-    canSaveCurrent ? undefined : saveDenied,
+    canSaveCurrent ? undefined : denied.save,
     validFilters,
     filterState,
     t
@@ -120,12 +144,13 @@ export function useAutomationDashboardToolbarActions(props: {
   // Editing a report's name and/or persisting the current filter state to it is
   // valid regardless of the default/non-default filter state, but the current
   // filter state must still be valid to be persisted.
+  const editDenied = canManageSelected ? undefined : denied.update;
   const editDisabledReason = getEditDisabledReason(
-    canSaveCurrent && canManageSelected ? undefined : saveDenied,
+    editDenied ?? (canSaveCurrent ? undefined : denied.save),
     validFilters,
     t
   );
-  const deleteDisabledReason = canManageSelected ? undefined : deleteDenied;
+  const deleteDisabledReason = canManageSelected ? undefined : denied.remove;
 
   return useMemo<IPageAction<IJobTemplate>[]>(() => {
     const createAction: IDashboardReportAction = {

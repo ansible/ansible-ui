@@ -26,7 +26,7 @@ import {
   useTemplateTimesSave,
 } from '../views/useTemplateTimesSave';
 import { useSetTemplateValuesDialog } from '../common/useSetTemplateValuesDialog';
-import { useAutomationDashboardCollectionStatus } from '../common/useAutomationDashboardCollectionStatus';
+import { useCanReadCostSettings } from '../views/useGetReportSubscriptionCosts';
 
 /** Fixed width (px) for time-input columns to keep editable fields consistently sized. */
 const TIME_COLUMN_WIDTH = 212;
@@ -91,7 +91,11 @@ export function DashboardMainTableCard(props: IAutomationDashboardView) {
   } = props;
   const { t } = useTranslation();
   const { activeAwxUser } = useAwxActiveUser();
-  const { collectionStatus } = useAutomationDashboardCollectionStatus();
+  const canReadCostSettings = useCanReadCostSettings();
+  // Without the cost settings it is unknown whether creation time is included in the costs, so
+  // such users see its column (read-only) and not the cost controls, which would show no values.
+  // Only a known user: a failed /me/ poll (null) must not unmount the controls mid-edit.
+  const hideCostControls = !!activeAwxUser && !canReadCostSettings;
 
   // The card spans `columns` page columns and its inner grid has the same count, taken from the
   // column count the page already measured before the first paint. Measuring the card separately
@@ -187,7 +191,7 @@ export function DashboardMainTableCard(props: IAutomationDashboardView) {
           ? tableInputField('time_taken_manually_execute_minutes', item)
           : tableCell('time_taken_manually_execute_minutes', item, TIME_COLUMN_WIDTH),
     },
-    ...(costState?.include_template_creation_time_in_costs
+    ...(hideCostControls || costState?.include_template_creation_time_in_costs
       ? [timeTakenCreateAutomationColumn]
       : []),
     {
@@ -229,7 +233,7 @@ export function DashboardMainTableCard(props: IAutomationDashboardView) {
       exportDisabledReason={getExportUnavailableReason(t, {
         loading,
         hasItems,
-        missingRequiredCostSettings: collectionStatus.scope !== 'organization' && !costState,
+        missingRequiredCostSettings: canReadCostSettings && !costState,
         filtersValid,
       })}
       onExport={exportCsv}
@@ -253,11 +257,13 @@ export function DashboardMainTableCard(props: IAutomationDashboardView) {
       headerControls={tableActions}
     >
       <CardBody>
-        <DashboardTableToolbarRow
-          costState={costState}
-          setCostState={setCostState}
-          refresh={refresh}
-        ></DashboardTableToolbarRow>
+        {!hideCostControls && (
+          <DashboardTableToolbarRow
+            costState={costState}
+            setCostState={setCostState}
+            refresh={refresh}
+          ></DashboardTableToolbarRow>
+        )}
         <div style={{ display: 'grid', gap: 16, gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
           <DashboardDetailsCard
             id="cost-manual-automation-card"
