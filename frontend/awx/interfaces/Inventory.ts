@@ -63,7 +63,14 @@ export interface SmartInventory extends CommonInventory {
   verbosity?: never;
 }
 
-export type Inventory = RegularInventory | ConstructedInventory | SmartInventory;
+export interface ProjectInventory extends CommonInventory {
+  kind: 'project';
+  inventory_project: number;
+  project_inventory_path: string;
+  verbosity?: never;
+}
+
+export type Inventory = RegularInventory | ConstructedInventory | SmartInventory | ProjectInventory;
 
 export interface RunCommandWizard {
   module_name: string;

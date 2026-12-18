@@ -1,3 +1,4 @@
+import { INVENTORYURLPATHS } from './constants';
 import {
   LoadingPage,
   PageFormCheckbox,
@@ -39,6 +40,7 @@ import { ConstructedInventoryHint } from './components/ConstructedInventoryHint'
 import { LabelHelp } from './components/LabelHelp';
 import { useInventoriesColumns } from './hooks/useInventoriesColumns';
 import { useInventoriesFilters } from './hooks/useInventoriesFilters';
+import { PageFormProjectSelect } from '../projects/components/PageFormProjectSelect';
 import jsyaml from 'js-yaml';
 
 export type InventoryCreate = Inventory & {
@@ -48,13 +50,7 @@ export type InventoryCreate = Inventory & {
   inputInventories?: InputInventory[];
 };
 
-const kinds: { [key: string]: string } = {
-  '': 'inventory',
-  smart: 'smart_inventory',
-  constructed: 'constructed_inventory',
-};
-
-export function CreateInventory(props: { inventoryKind: '' | 'constructed' | 'smart' }) {
+export function CreateInventory(props: { inventoryKind: Inventory['kind'] }) {
   const { t } = useTranslation();
   const { inventoryKind } = props;
   const pageNavigate = usePageNavigate();
@@ -94,17 +90,17 @@ export function CreateInventory(props: { inventoryKind: '' | 'constructed' | 'sm
     await Promise.all(promises);
 
     pageNavigate(AwxRoute.InventoryDetails, {
-      params: { inventory_type: kinds[newInventory.kind], id: newInventory.id },
+      params: { inventory_type: INVENTORYURLPATHS[newInventory.kind], id: newInventory.id },
     });
   };
 
   const getPageUrl = useGetPageUrl();
-  const title =
-    inventoryKind === ''
-      ? t('Create inventory')
-      : inventoryKind === 'smart'
-        ? t('Create smart inventory')
-        : t('Create constructed inventory');
+  const title = {
+    '': t('Create inventory'),
+    smart: t('Create smart inventory'),
+    project: t('Create project inventory'),
+    constructed: t('Create constructed inventory'),
+  }[inventoryKind];
 
   const defaultValue =
     inventoryKind === 'smart'
@@ -134,7 +130,7 @@ export function CreateInventory(props: { inventoryKind: '' | 'constructed' | 'sm
             description: '',
             instanceGroups: [],
             labels: [],
-            variables: '---\n',
+            variables: inventoryKind === 'project' ? '' : '---\n',
             prevent_instance_group_fallback: false,
           };
 
@@ -214,11 +210,8 @@ export function EditInventory() {
       submitInstanceGroups(updatedInventory, instanceGroups ?? [], originalInstanceGroups ?? [])
     );
 
-    if (
-      params.inventory_type === 'inventory' ||
-      params.inventory_type === 'constructed_inventory'
-    ) {
-      promises.push(submitLabels(inventory as Inventory, labels || []));
+    if (inventory && inventory.kind !== 'smart') {
+      promises.push(submitLabels(inventory, labels || []));
     }
 
     // Update new inventory with selected input inventories
@@ -303,7 +296,7 @@ export function EditInventory() {
         disableSubmitOnEnter={true}
         onCancel={() =>
           pageNavigate(AwxRoute.InventoryDetails, {
-            params: { id, inventory_type: kinds[inventory.kind] },
+            params: { id, inventory_type: INVENTORYURLPATHS[inventory.kind] },
           })
         }
         defaultValue={defaultValue}
@@ -371,6 +364,20 @@ function InventoryInputs(props: { inventoryKind: string }) {
         placeholder={t('Enter description')}
       />
       <PageFormSelectOrganization<InventoryCreate> name="organization" isRequired />
+      {inventoryKind === 'project' && (
+        <>
+          <PageFormProjectSelect<InventoryCreate> name="inventory_project" isRequired />
+          <PageFormTextInput<InventoryCreate>
+            name="project_inventory_path"
+            label={t('Inventory file')}
+            labelHelp={t(
+              'Path in the Git project. Each job reads this file from the same commit as its playbook.'
+            )}
+            placeholder={t('inventories/qat/hosts')}
+            isRequired
+          />
+        </>
+      )}
       {inventoryKind === 'smart' && (
         <PageFormTextInput<InventoryCreate>
           name="host_filter"
@@ -457,41 +464,46 @@ function InventoryInputs(props: { inventoryKind: string }) {
         labelHelp={inventoryFormDetailLabels.policy_enforcement}
         placeholder={t('Enter policy enforcement')}
       />
-      <PageFormSection singleColumn>
-        <PageFormDataEditor<InventoryCreate>
-          name={inventoryKind === 'constructed' ? 'source_vars' : 'variables'}
-          label={inventoryKind === 'constructed' ? t('Source variables') : t('Variables')}
-          format="yaml"
-          isRequired={inventoryKind === 'constructed' ? true : false}
-          labelHelp={<LabelHelp inventoryKind={inventoryKind} />}
-          validate={(item) => {
-            if (inventoryKind !== 'constructed') {
-              return undefined;
-            }
-            const parseError = getValueToObjectParseError(item);
-            if (parseError) {
-              return parseError;
-            }
-            const obj = valueToObject(item) as { plugin?: unknown; __preserveYamlString?: string };
-            if (obj.__preserveYamlString) {
-              // check if yaml string has plugin parameter
-              const yamlString = obj.__preserveYamlString;
-              const varsObject = jsyaml.load(yamlString) as { plugin?: unknown };
+      {inventoryKind !== 'project' && (
+        <PageFormSection singleColumn>
+          <PageFormDataEditor<InventoryCreate>
+            name={inventoryKind === 'constructed' ? 'source_vars' : 'variables'}
+            label={inventoryKind === 'constructed' ? t('Source variables') : t('Variables')}
+            format="yaml"
+            isRequired={inventoryKind === 'constructed' ? true : false}
+            labelHelp={<LabelHelp inventoryKind={inventoryKind} />}
+            validate={(item) => {
+              if (inventoryKind !== 'constructed') {
+                return undefined;
+              }
+              const parseError = getValueToObjectParseError(item);
+              if (parseError) {
+                return parseError;
+              }
+              const obj = valueToObject(item) as {
+                plugin?: unknown;
+                __preserveYamlString?: string;
+              };
+              if (obj.__preserveYamlString) {
+                // check if yaml string has plugin parameter
+                const yamlString = obj.__preserveYamlString;
+                const varsObject = jsyaml.load(yamlString) as { plugin?: unknown };
 
-              if (varsObject.plugin) {
+                if (varsObject.plugin) {
+                  return undefined;
+                } else {
+                  return t(`The plugin parameter is required.`);
+                }
+              }
+              if (obj.plugin) {
                 return undefined;
               } else {
                 return t(`The plugin parameter is required.`);
               }
-            }
-            if (obj.plugin) {
-              return undefined;
-            } else {
-              return t(`The plugin parameter is required.`);
-            }
-          }}
-        />
-      </PageFormSection>
+            }}
+          />
+        </PageFormSection>
+      )}
       {inventoryKind === '' && (
         <PageFormGroup label={t('Options')}>
           <PageFormCheckbox<InventoryCreate>

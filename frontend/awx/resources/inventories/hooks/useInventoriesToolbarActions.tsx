@@ -21,6 +21,7 @@ export function useInventoriesToolbarActions(view: IAwxView<Inventory>) {
   const pageNavigate = usePageNavigate();
   const deleteInventories = useDeleteInventories(view.unselectItemsAndRefresh);
   const { data } = useOptions<OptionsResponse<ActionsResponse>>(awxAPI`/inventories/`);
+  const supportsProjectInventory = Boolean(data?.actions?.['POST']?.project_inventory_path);
   const canCreateInventory = Boolean(data?.actions?.['POST']);
 
   return useMemo<IPageAction<Inventory>[]>(() => {
@@ -54,6 +55,13 @@ export function useInventoriesToolbarActions(view: IAwxView<Inventory>) {
           {
             type: PageActionType.Button,
             selection: PageActionSelection.None,
+            isHidden: () => !supportsProjectInventory,
+            label: t('Create project inventory'),
+            onClick: () => pageNavigate(AwxRoute.CreateProjectInventory),
+          },
+          {
+            type: PageActionType.Button,
+            selection: PageActionSelection.None,
             label: t('Create constructed inventory'),
             onClick: () => pageNavigate(AwxRoute.CreateConstructedInventory),
           },
@@ -71,5 +79,5 @@ export function useInventoriesToolbarActions(view: IAwxView<Inventory>) {
     ];
 
     return actions;
-  }, [canCreateInventory, deleteInventories, pageNavigate, t]);
+  }, [canCreateInventory, deleteInventories, pageNavigate, supportsProjectInventory, t]);
 }
