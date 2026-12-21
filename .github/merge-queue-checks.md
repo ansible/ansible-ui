@@ -36,7 +36,8 @@ Supporting PR-only jobs inside the same workflow:
 | **codecov/project** | Codecov PR project status; upload in **Vitest Coverage** is PR-oriented. Not required for merge-group reruns. |
 | Label / automation workflows (`pr-size-label`, `pr-workspace-label`, `pr-community-label`, `pr-waiting-on-author-*`, `pr-risk-analysis-automation`, `sonar_pr` listeners) | Already gated with `workflow_run.event == 'pull_request'`. |
 | **Platform PR** | Referenced by waiting-on-author automation only; no workflow by that name in this repository. |
-| E2E (Currents, Cypress, `/run-playwright`) | On-demand or comment-driven; not part of default merge gates. |
+| **E2E Required** (`pr-e2e-required.yml`) | Yes for PRs that change non–Vitest-only paths. Vitest-only PRs waive hosted E2E (see `docs/dev/pr-checklist.md`). |
+| Hosted Playwright pipeline (`/run-playwright`, Currents) | Required when **E2E Required** fails; triggered by comment, tracked via `e2e:*` labels. |
 | **post-merge.yml**, schedules, `workflow_dispatch` | Post-merge or manual; not merge-queue gates. |
 | **trigger-packaging.yml** | Packaging dispatch; not a PR gate. |
 

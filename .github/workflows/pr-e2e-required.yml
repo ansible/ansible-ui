@@ -1,0 +1,117 @@
+name: PR E2E Required
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  pull-requests: read
+  issues: read
+  contents: read
+
+jobs:
+  e2e-required:
+    name: E2E Required
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'pull_request'
+        && github.event.pull_request.user.login != 'dependabot[bot]'
+        && github.event.pull_request.user.login != 'app/red-hat-konflux'
+        && github.event.pull_request.user.login != 'red-hat-konflux[bot]')
+      || (github.event_name == 'issue_comment'
+        && github.event.issue.pull_request
+        && (
+          github.event.comment.body == '/run-playwright'
+          || (github.event.comment.user.login == 'aap-pde-ci-bot'
+              && contains(github.event.comment.body, 'Currents dashboard'))
+        ))
+    steps:
+      - name: Resolve pull request number
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: .github/scripts/pr-e2e-scope.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Classify changed files
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: bash .github/scripts/pr-e2e-scope.sh
+
+      - name: Waive hosted E2E for vitest-only pull requests
+        if: steps.scope.outputs.e2e_required != 'true'
+        run: |
+          {
+            echo "### E2E Required — waived"
+            echo
+            echo "Only Vitest/unit-test paths changed. Hosted Playwright E2E is not required for this PR."
+            echo
+            echo "See [pr-checklist.md](../blob/devel/docs/dev/pr-checklist.md#tests)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require hosted E2E for broader changes
+        if: steps.scope.outputs.e2e_required == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+
+          label_count() {
+            local name=$1
+            gh api "repos/$REPO/issues/$PR_NUMBER/labels" \
+              --jq "[.[] | select(.name == \"$name\")] | length"
+          }
+
+          DONE=$(label_count 'e2e: done')
+          FAILED=$(label_count 'e2e: failed')
+          RUNNING=$(label_count 'e2e: running')
+
+          HAS_CURRENTS=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq '[.[] | select(.user.login == "aap-pde-ci-bot" and (.body | contains("Currents dashboard")))] | length')
+
+          if [ "$DONE" -gt 0 ] || [ "$HAS_CURRENTS" -gt 0 ]; then
+            {
+              echo "### E2E Required — satisfied"
+              echo
+              echo "Hosted Playwright E2E completed for this PR."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ "$FAILED" -gt 0 ]; then
+            echo "::error::Hosted E2E failed. Fix the pipeline and re-trigger with \`/run-playwright\`."
+            exit 1
+          fi
+
+          if [ "$RUNNING" -gt 0 ]; then
+            echo "::error::Hosted E2E is still running. This check passes after the Currents run completes (aap-pde-ci-bot comment)."
+            exit 1
+          fi
+
+          {
+            echo "### E2E Required — not yet run"
+            echo
+            echo "This PR changes files outside Vitest-only scope. Post \`/run-playwright\` on the PR after unit checks pass."
+            echo
+            echo "E2E is mandatory; it is not optional for this diff."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::error::Hosted Playwright E2E is required. Comment /run-playwright on this PR (see docs/dev/pr-checklist.md)."
+          exit 1

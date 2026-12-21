@@ -34,9 +34,9 @@
 
 ### Ephemeral E2E Tests
 
-Once PR is ready and preliminary checks pass, trigger tests by posting a comment `/run-playwright` on this PR.
+When this PR is **not** Vitest-only (see `docs/dev/pr-checklist.md`), the **E2E Required** check blocks merge until hosted Playwright completes. After unit checks pass, post `/run-playwright` on this PR.
 
-> Tests run against a fresh AAP instance (version based on branch).
+> Tests run against a fresh AAP instance (version based on branch). Vitest-only changes (e.g. `*.test.ts(x)` only) waive hosted E2E.
 
 ### External Server E2E Runs
 

@@ -22,7 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          sparse-checkout: .github/scripts/resolve-workflow-run-pr.sh
+          sparse-checkout: |
+            .github/scripts/resolve-workflow-run-pr.sh
+            .github/scripts/pr-e2e-scope.sh
           sparse-checkout-cone-mode: false
 
       - name: Resolve pull request number
@@ -123,6 +125,18 @@ jobs:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           IS_BOT: ${{ steps.author.outputs.is_bot }}
         run: |
+          set -euo pipefail
+
+          # Vitest-only PRs do not need hosted E2E (see docs/dev/pr-checklist.md).
+          bash .github/scripts/pr-e2e-scope.sh
+          E2E_REQUIRED=$(grep '^e2e_required=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-)
+          if [ "$E2E_REQUIRED" != "true" ]; then
+            gh api "repos/$REPO/issues/$PR_NUMBER/labels/e2e:%20pending" -X DELETE 2>/dev/null || true
+            gh api "repos/$REPO/issues/$PR_NUMBER/labels/e2e:%20running" -X DELETE 2>/dev/null || true
+            gh api "repos/$REPO/issues/$PR_NUMBER/labels/e2e:%20failed" -X DELETE 2>/dev/null || true
+            exit 0
+          fi
+
           # Add e2e: pending if /run-playwright hasn't been commented yet
           RUN_PW=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
             --jq '[.[] | select(.body == "/run-playwright")] | length')
