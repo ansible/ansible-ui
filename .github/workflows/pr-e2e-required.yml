@@ -53,15 +53,25 @@ jobs:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: bash .github/scripts/pr-e2e-scope.sh
 
-      - name: Waive hosted E2E for vitest-only pull requests
+      - name: Waive hosted E2E
         if: steps.scope.outputs.e2e_required != 'true'
         run: |
           {
             echo "### E2E Required — waived"
             echo
-            echo "Only Vitest/unit-test paths changed. Hosted Playwright E2E is not required for this PR."
+            case "${{ steps.scope.outputs.e2e_waiver }}" in
+              vitest_only)
+                echo "Only Vitest/unit-test paths changed. Hosted Playwright E2E is not required."
+                ;;
+              ci_docs_only)
+                echo "Only CI, GitHub automation, or documentation paths changed. Hosted Playwright E2E is not required."
+                ;;
+              *)
+                echo "Hosted Playwright E2E is not required for this diff scope."
+                ;;
+            esac
             echo
-            echo "See [pr-checklist.md](../blob/devel/docs/dev/pr-checklist.md#tests)."
+            echo "See \`docs/dev/pr-checklist.md\` (Tests / PR evidence)."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Require hosted E2E for broader changes
