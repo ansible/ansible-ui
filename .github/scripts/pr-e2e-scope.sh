@@ -13,12 +13,23 @@ set -euo pipefail
 REPO="${REPO:?REPO is required}"
 PR_NUMBER="${PR_NUMBER:?PR_NUMBER is required}"
 
+if [ -z "${GITHUB_OUTPUT:-}" ]; then
+  echo "::error::GITHUB_OUTPUT is not set."
+  exit 1
+fi
+
+write_outputs() {
+  {
+    echo "e2e_required=$1"
+    echo "vitest_only=$2"
+    echo "e2e_waiver=$3"
+  } >> "$GITHUB_OUTPUT"
+}
+
 mapfile -t FILES < <(gh pr diff "$PR_NUMBER" --repo "$REPO" --name-only)
 
 if ((${#FILES[@]} == 0)); then
-  echo "e2e_required=false" >> "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
-  echo "vitest_only=true" >> "${GITHUB_OUTPUT}"
-  echo "e2e_waiver=vitest_only" >> "${GITHUB_OUTPUT}"
+  write_outputs false true vitest_only
   echo "No changed files; hosted E2E not required."
   exit 0
 fi
@@ -71,25 +82,18 @@ for file in "${FILES[@]}"; do
 done
 
 if [[ "$all_vitest" == true ]]; then
-  echo "e2e_required=false" >> "${GITHUB_OUTPUT}"
-  echo "vitest_only=true" >> "${GITHUB_OUTPUT}"
-  echo "e2e_waiver=vitest_only" >> "${GITHUB_OUTPUT}"
+  write_outputs false true vitest_only
   echo "All ${#FILES[@]} changed file(s) are vitest/unit-test-only; hosted E2E not required."
   exit 0
 fi
 
 if [[ "$all_waived" == true ]]; then
-  echo "e2e_required=false" >> "${GITHUB_OUTPUT}"
-  echo "vitest_only=false" >> "${GITHUB_OUTPUT}"
-  echo "e2e_waiver=ci_docs_only" >> "${GITHUB_OUTPUT}"
+  write_outputs false false ci_docs_only
   echo "All ${#FILES[@]} changed file(s) are CI/docs-only; hosted E2E not required."
   exit 0
 fi
 
-{
-  echo "e2e_required=true" >> "${GITHUB_OUTPUT}"
-  echo "vitest_only=false" >> "${GITHUB_OUTPUT}"
-  echo "e2e_waiver=none" >> "${GITHUB_OUTPUT}"
-  echo "Product or cross-cutting changes detected; hosted E2E is required (${#outside[@]} file(s)):"
-  printf '  - %s\n' "${outside[@]}"
-} >&2
+write_outputs true false none
+echo "Product or cross-cutting changes detected; hosted E2E is required (${#outside[@]} file(s)):" >&2
+printf '  - %s\n' "${outside[@]}" >&2
+exit 0
