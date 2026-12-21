@@ -29,22 +29,22 @@ const Panel = styled(PFPanel)`
   bottom: 60px;
 `;
 
+function LegendDescription(props: { label: string; icon: ReactElement }) {
+  const { label, icon } = props;
+  return (
+    <div>
+      <span style={{ marginRight: '10px' }}>{icon}</span>
+      <span>{label}</span>
+    </div>
+  );
+}
+
 export const Legend = () => {
   const { t } = useTranslation();
   const ControlNodeIcon = getNodeIcon('control');
   const ExecutionNodeIcon = getNodeIcon('execution');
   const HybridNodeIcon = getNodeIcon('hybrid');
   const HopNodeIcon = getNodeIcon('hop');
-
-  const LegendDescription = (props: { label: string; icon: ReactElement }) => {
-    const { label, icon } = props;
-    return (
-      <div>
-        <span style={{ marginRight: '10px' }}>{icon}</span>
-        <span>{label}</span>
-      </div>
-    );
-  };
 
   return (
     <Panel data-cy="mesh-viz-legend" data-testid="mesh-viz-legend" variant="raised">

@@ -117,6 +117,101 @@ export interface PageSingleSelectProps<ValueT> {
   noResultsMessage?: ReactNode;
 }
 
+function PageSingleSelectToggle(props: {
+  toggleRef: React.Ref<MenuToggleElement>;
+  id?: string;
+  isDisabled?: string;
+  isRequired?: boolean;
+  icon?: ReactNode;
+  selectedOptionIcon?: ReactNode;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  setSearchValue: (searchValue: string) => void;
+  searchRef: React.RefObject<HTMLInputElement | null>;
+  selectedLabel: ReactNode;
+  placeholder: ReactNode;
+  onClearSelection: () => void;
+}) {
+  const {
+    toggleRef,
+    id,
+    isDisabled,
+    isRequired,
+    icon,
+    selectedOptionIcon,
+    open,
+    setOpen,
+    setSearchValue,
+    searchRef,
+    selectedLabel,
+    placeholder,
+    onClearSelection,
+  } = props;
+
+  return (
+    <Tooltip content={isDisabled} trigger={isDisabled ? undefined : 'manual'}>
+      <Flex flexWrap={{ default: 'nowrap' }}>
+        <MenuToggle
+          id={id}
+          data-cy={id}
+          data-testid={id}
+          ref={toggleRef}
+          icon={icon ?? selectedOptionIcon}
+          onClick={() => setOpen(!open)}
+          isExpanded={open}
+          isDisabled={!!isDisabled}
+          style={{
+            pointerEvents: isDisabled ? 'unset' : undefined,
+            cursor: isDisabled ? 'not-allowed' : undefined,
+          }}
+          onKeyDown={(event) => {
+            switch (event.key) {
+              case 'Tab':
+              case 'Shift':
+                break;
+              default:
+                event.preventDefault();
+                if (event.key.length === 1) {
+                  setSearchValue(event.key);
+                }
+                setOpen(true);
+                setTimeout(() => {
+                  if (searchRef.current) {
+                    if (event.key.length === 1) {
+                      searchRef.current.value = event.key + searchRef.current.value;
+                    }
+                  }
+                }, 1);
+                break;
+            }
+          }}
+          isFullWidth
+        >
+          {selectedLabel ? selectedLabel : <span style={{ opacity: 0.7 }}>{placeholder}</span>}
+        </MenuToggle>
+        {!isRequired && selectedLabel && !isDisabled && (
+          <Button
+            icon={
+              <Icon size="md" style={{ opacity: 0.7 }}>
+                <TimesIcon aria-hidden style={{ padding: 0, margin: 0 }} />
+              </Icon>
+            }
+            variant="control"
+            data-cy="reset"
+            data-testid="reset"
+            onClick={() => {
+              onClearSelection();
+              if (toggleRef !== null && 'current' in toggleRef) {
+                toggleRef.current?.focus();
+              }
+            }}
+          ></Button>
+        )}
+      </Flex>
+    </Tooltip>
+  );
+}
+
 /**
  * Select dropdown component for single selection of options.
  *
@@ -185,71 +280,6 @@ export function PageSingleSelect<
     return selectedLabel;
   }, [queryLabel, selectedOption?.label, value]);
 
-  const Toggle = (toggleRef: React.Ref<MenuToggleElement>) => (
-    <Tooltip content={props.isDisabled} trigger={props.isDisabled ? undefined : 'manual'}>
-      <Flex flexWrap={{ default: 'nowrap' }}>
-        <MenuToggle
-          id={id}
-          data-cy={id}
-          data-testid={id}
-          ref={toggleRef}
-          icon={icon ?? selectedOption?.icon}
-          onClick={() => setOpen(!open)}
-          isExpanded={open}
-          isDisabled={!!props.isDisabled}
-          style={{
-            // add style to allow for tooltip to show on disabled
-            pointerEvents: props.isDisabled ? 'unset' : undefined,
-            cursor: props.isDisabled ? 'not-allowed' : undefined,
-          }}
-          onKeyDown={(event) => {
-            switch (event.key) {
-              case 'Tab':
-              case 'Shift':
-                break;
-              default:
-                event.preventDefault();
-                if (event.key.length === 1) {
-                  setSearchValue(event.key);
-                }
-                setOpen(true);
-                setTimeout(() => {
-                  if (searchRef.current) {
-                    if (event.key.length === 1) {
-                      searchRef.current.value = event.key + searchRef.current.value;
-                    }
-                  }
-                }, 1);
-                break;
-            }
-          }}
-          isFullWidth
-        >
-          {selectedLabel ? selectedLabel : <span style={{ opacity: 0.7 }}>{placeholder}</span>}
-        </MenuToggle>
-        {!props.isRequired && selectedLabel && !props?.isDisabled && (
-          <Button
-            icon={
-              <Icon size="md" style={{ opacity: 0.7 }}>
-                <TimesIcon aria-hidden style={{ padding: 0, margin: 0 }} />
-              </Icon>
-            }
-            variant="control"
-            data-cy="reset"
-            data-testid="reset"
-            onClick={() => {
-              setOpen(false);
-              onSelect(null);
-              if (toggleRef !== null && 'current' in toggleRef) {
-                toggleRef.current?.focus();
-              }
-            }}
-          ></Button>
-        )}
-      </Flex>
-    </Tooltip>
-  );
-
   const onSelectHandler = useCallback(
     (_: unknown, itemId: string | number | undefined) => {
       const newSelectedOption: PageSelectOption<ValueT> | undefined = options.find((option) => {
@@ -270,6 +300,27 @@ export function PageSingleSelect<
       setSearchValue('');
     }
   }, [open, setSearchValue]);
+
+  const toggle = (toggleRef: React.Ref<MenuToggleElement>) => (
+    <PageSingleSelectToggle
+      toggleRef={toggleRef}
+      id={id}
+      isDisabled={props.isDisabled}
+      isRequired={props.isRequired}
+      icon={icon}
+      selectedOptionIcon={selectedOption?.icon}
+      open={open}
+      setOpen={setOpen}
+      setSearchValue={setSearchValue}
+      searchRef={searchRef}
+      selectedLabel={selectedLabel}
+      placeholder={placeholder}
+      onClearSelection={() => {
+        setOpen(false);
+        onSelect(null);
+      }}
+    />
+  );
 
   useEffect(() => {
     const onlyOption = options[0];
@@ -325,7 +376,7 @@ export function PageSingleSelect<
         onSelect={onSelectHandler}
         isOpen={open}
         onOpenChange={setOpen}
-        toggle={props.toggle ?? Toggle}
+        toggle={props.toggle ?? toggle}
         popperProps={{
           appendTo: () => document.body,
           preventOverflow: true,
