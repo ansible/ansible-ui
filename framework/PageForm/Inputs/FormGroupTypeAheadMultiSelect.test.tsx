@@ -231,6 +231,24 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
         expect(screen.getByTestId('select-option-Label 3')).toBeInTheDocument();
       });
     });
+
+    it('does not allow removing a read-only value through its dropdown option', async () => {
+      const user = userEvent.setup();
+      const onHandleSelection = vi.fn();
+      renderComponent({
+        options: [{ value: 'label-2', label: 'Label 2' }],
+        value: [{ name: 'Label 2', isReadOnly: true }],
+        onHandleSelection,
+      });
+
+      await user.click(screen.getByRole('textbox'));
+      const readOnlyOption = await screen.findByRole('option', { name: 'Label 2' });
+
+      expect(readOnlyOption).toBeDisabled();
+      await user.click(readOnlyOption);
+
+      expect(onHandleSelection).not.toHaveBeenCalled();
+    });
   });
 
   it('opens while typing and creates a new option for an unmatched value', async () => {
@@ -248,7 +266,179 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'New team' });
   });
 
+  it('allows creation when a read-only value matches the create option label', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    renderComponent({
+      value: [{ name: 'Create "foo"', isReadOnly: true }],
+      onHandleSelection,
+    });
+
+    await user.type(screen.getByRole('textbox'), 'foo');
+    const createOption = await screen.findByRole('option', { name: 'Create "foo"' });
+
+    expect(createOption).toBeEnabled();
+    await user.click(createOption);
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'foo' });
+    expect(screen.getByText('Create "foo"')).toBeInTheDocument();
+  });
+
   it('offers creation alongside partial matches', async () => {
+    const user = userEvent.setup();
+    renderComponent();
+
+    const input = screen.getByRole('textbox');
+    await user.click(input);
+    await user.type(input, 'Team');
+
+    expect(screen.getByRole('option', { name: 'Team 1' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Create "Team"' })).toBeInTheDocument();
+  });
+
+  it('ignores an empty-valued option and renders it with a stable label key', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    renderComponent({
+      onHandleSelection,
+      options: [{ value: '', label: 'Empty value option' }],
+    });
+
+    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('option', { name: 'Empty value option' }));
+
+    expect(onHandleSelection).not.toHaveBeenCalled();
+  });
+
+  it('handles Enter with no options and supports arrow navigation and Escape', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    const { rerender } = renderComponent({ options: [], onHandleSelection });
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await user.keyboard('{Enter}');
+    expect(onHandleSelection).not.toHaveBeenCalled();
+
+    rerender(
+      <FormGroupTypeAheadMultiSelect {...defaultProps} onHandleSelection={onHandleSelection} />
+    );
+    await user.click(input);
+    await user.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', 'option-0');
+
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveAttribute('aria-activedescendant', 'option-2');
+
+    await user.keyboard('{Escape}');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+  });
+
+  it('opens and closes from the menu toggle and outside click', async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    const input = screen.getByRole('textbox');
+    const toggle = screen.getByRole('button', { name: 'Menu toggle' });
+
+    await user.click(toggle);
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(screen.getByText('Select Teams'));
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('does not render chips for empty selection names', () => {
+    renderComponent({ value: [{ name: '' }] });
+
+    expect(screen.queryByTestId('selected-chip')).not.toBeInTheDocument();
+  });
+
+  it('clears all selections from the label group close control', async () => {
+    const user = userEvent.setup();
+    const onHandleClear = vi.fn();
+    renderComponent({ value: [{ name: 'Read only', isReadOnly: true }], onHandleClear });
+
+    await user.click(screen.getByRole('button', { name: 'Close label group' }));
+
+    expect(onHandleClear).toHaveBeenCalledWith();
+  });
+
+  it('converts a non-string option label before selecting it', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    const options = [{ value: 'numeric-label', label: 42 as unknown as string }];
+    renderComponent({ options, onHandleSelection });
+
+    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('option', { name: '42' }));
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: '42' });
+  });
+
+  it('selects options whose value is an object', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    const options = [{ value: { name: 'Team object' }, label: 'Team object' }];
+    renderComponent({ options, onHandleSelection });
+
+    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('option', { name: 'Team object' }));
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Team object' });
+  });
+
+  it('does not select an option with an undefined value on Enter', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    const options = [{ value: undefined as unknown as string, label: 'Undefined value' }];
+    renderComponent({ options, onHandleSelection });
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await screen.findByRole('option', { name: 'Undefined value' });
+    await user.keyboard('{Enter}');
+
+    expect(onHandleSelection).not.toHaveBeenCalled();
+  });
+
+  it('updates selectable options when props change while the menu is open', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    const options = [{ value: 'stale', label: 'Stale option' }];
+    const { rerender } = renderComponent({ options, onHandleSelection });
+
+    await user.click(screen.getByRole('textbox'));
+    expect(screen.getByRole('option', { name: 'Stale option' })).toBeInTheDocument();
+    rerender(
+      <FormGroupTypeAheadMultiSelect
+        {...defaultProps}
+        options={[{ value: 'current', label: 'Current option' }]}
+        onHandleSelection={onHandleSelection}
+      />
+    );
+    expect(screen.queryByRole('option', { name: 'Stale option' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Current option' }));
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Current option' });
+  });
+
+  it('opens while typing and creates an unmatched option', async () => {
+    const user = userEvent.setup();
+    const onHandleSelection = vi.fn();
+    renderComponent({ onHandleSelection });
+
+    const input = screen.getByRole('textbox');
+    await user.type(input, 'New team');
+
+    const createOption = await screen.findByRole('option', { name: 'Create "New team"' });
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    await user.click(createOption);
+
+    expect(onHandleSelection).toHaveBeenCalledWith({ name: 'New team' });
+  });
+
+  it('shows a create option alongside partial matches', async () => {
     const user = userEvent.setup();
     renderComponent();
 
@@ -288,7 +478,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Custom label' });
   });
 
-  it('ignores an empty-valued option and renders it with a stable label key', async () => {
+  it('ignores empty-valued options with stable label keys', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     renderComponent({
@@ -302,7 +492,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).not.toHaveBeenCalled();
   });
 
-  it('handles Enter with no options and supports arrow navigation and Escape', async () => {
+  it('handles empty options with keyboard navigation and Escape', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     const { rerender } = renderComponent({ options: [], onHandleSelection });
@@ -355,7 +545,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Option 2' });
   });
 
-  it('opens and closes from the menu toggle and outside click', async () => {
+  it('opens and closes the refreshed menu from the toggle and outside click', async () => {
     const user = userEvent.setup();
     renderComponent();
     const input = screen.getByRole('textbox');
@@ -368,13 +558,13 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(input).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('does not render chips for empty selection names', () => {
+  it('does not render chips for empty names after options refresh', () => {
     renderComponent({ value: [{ name: '' }] });
 
     expect(screen.queryByTestId('selected-chip')).not.toBeInTheDocument();
   });
 
-  it('clears all selections from the label group close control', async () => {
+  it('clears refreshed selections from the label group close control', async () => {
     const user = userEvent.setup();
     const onHandleClear = vi.fn();
     renderComponent({ value: [{ name: 'Read only', isReadOnly: true }], onHandleClear });
@@ -384,7 +574,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleClear).toHaveBeenCalledWith();
   });
 
-  it('converts a non-string option label before selecting it', async () => {
+  it('converts a non-string refreshed option label before selecting it', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     // Intentionally exercise a non-string label received at runtime.
@@ -397,7 +587,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: '42' });
   });
 
-  it('selects options whose value is an object', async () => {
+  it('selects refreshed options whose value is an object', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     const options = [{ value: { name: 'Team object' }, label: 'Team object' }];
@@ -409,7 +599,7 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
     expect(onHandleSelection).toHaveBeenCalledWith({ name: 'Team object' });
   });
 
-  it('does not select an option with an undefined value on Enter', async () => {
+  it('does not select a refreshed option with an undefined value on Enter', async () => {
     const user = userEvent.setup();
     const onHandleSelection = vi.fn();
     // Intentionally exercise an undefined value received at runtime.
