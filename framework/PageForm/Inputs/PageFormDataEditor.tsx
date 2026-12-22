@@ -296,10 +296,10 @@ export function PageFormDataEditor<
                   const preservedObj = valueAsObject as { __preserveYamlString: string };
                   const actualObject = jsyaml.load(preservedObj.__preserveYamlString) as object;
                   onChange(actualObject);
-                  return;
+                  break;
                 }
                 onChange(valueAsObject);
-                return;
+                break;
               case 'yaml':
                 if (
                   typeof valueAsObject === 'object' &&
@@ -308,7 +308,7 @@ export function PageFormDataEditor<
                 ) {
                   const preservedObj = valueAsObject as { __preserveYamlString: string };
                   onChange(preservedObj.__preserveYamlString);
-                  return;
+                  break;
                 }
                 onChange(objectToString(valueAsObject, valueFormat));
                 break;
