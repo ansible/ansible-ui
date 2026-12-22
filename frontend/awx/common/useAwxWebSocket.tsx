@@ -6,6 +6,7 @@ import {
   SetStateAction,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import useReactWebSocket, { ReadyState } from 'react-use-websocket';
@@ -121,9 +122,17 @@ export function useAwxWebSocketSubscription(
     };
   }, [evts, setSubscriptions]);
 
+  // Keep the latest handler in a ref. Depending on `onMessage` here replays the
+  // same socket message whenever the callback identity changes, which makes the
+  // job output page re-render in a loop (AAP-72154).
+  const onMessageRef = useRef(onMessage);
   useEffect(() => {
-    onMessage(lastJsonMessage);
-  }, [lastJsonMessage, onMessage]);
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
+
+  useEffect(() => {
+    onMessageRef.current(lastJsonMessage);
+  }, [lastJsonMessage]);
 
   const [connected, setConnected] = useState(false);
   useEffect(() => {

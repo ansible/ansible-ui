@@ -8,7 +8,7 @@ export function JobOutputLoadingRow(props: {
 }) {
   useEffect(() => {
     props.queryJobOutputEvent(props.counter);
-  }, [props]);
+  }, [props.counter, props.queryJobOutputEvent]);
 
   return (
     <div className="output-grid-row">
