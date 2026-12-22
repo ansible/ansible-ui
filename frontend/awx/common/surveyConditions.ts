@@ -51,9 +51,9 @@ export function evaluateSingleCondition(
     case 'gte':
     case 'lte': {
       if (Array.isArray(actual)) return false;
-      const a = parseFloat(String(actual));
-      const b = parseFloat(String(expected));
-      if (isNaN(a) || isNaN(b)) return false;
+      const a = Number.parseFloat(String(actual));
+      const b = Number.parseFloat(String(expected));
+      if (Number.isNaN(a) || Number.isNaN(b)) return false;
       if (operator === 'gt') return a > b;
       if (operator === 'lt') return a < b;
       if (operator === 'gte') return a >= b;
@@ -108,8 +108,11 @@ export function pruneSurveyByConditions<T = unknown>(
   ) as Record<string, T>;
 }
 
-const LIST_OPERATORS: SurveyCondition['operator'][] = ['in', 'notin'];
-const VALUELESS_OPERATORS: SurveyCondition['operator'][] = ['is_set', 'is_not_set'];
+const LIST_OPERATORS: ReadonlySet<SurveyCondition['operator']> = new Set(['in', 'notin']);
+const VALUELESS_OPERATORS: ReadonlySet<SurveyCondition['operator']> = new Set([
+  'is_set',
+  'is_not_set',
+]);
 
 /** Convert a stored condition value into the text shown in the question editor. */
 export function conditionValueToText(value: SurveyCondition['value']): string {
@@ -125,10 +128,10 @@ export function textToConditionValue(
   operator: SurveyCondition['operator'],
   text: string | undefined
 ): SurveyCondition['value'] {
-  if (VALUELESS_OPERATORS.includes(operator)) return undefined;
+  if (VALUELESS_OPERATORS.has(operator)) return undefined;
   const trimmed = text?.trim() ?? '';
   if (trimmed === '') return undefined;
-  if (LIST_OPERATORS.includes(operator)) {
+  if (LIST_OPERATORS.has(operator)) {
     return trimmed
       .split(',')
       .map((item) => item.trim())
