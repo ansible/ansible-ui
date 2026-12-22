@@ -53,7 +53,7 @@ export function paramsToSearchObj(queryParams: QueryParams) {
 function shouldAppendFilterValue(
   toolbarFilter: IToolbarFilter | undefined,
   value: string | string[] | undefined
-): boolean {
+): value is string | string[] {
   if (value === undefined || value === null) return false;
   if (Array.isArray(value)) return value.length > 0;
   if (value !== '') return true;
