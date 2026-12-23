@@ -20,6 +20,7 @@ import { useVerbosityString } from '../../../common/useVerbosityString';
 import { InstanceGroup } from '../../../interfaces/InstanceGroup';
 import { JobTemplate } from '../../../interfaces/JobTemplate';
 import { AwxRoute } from '../../../main/AwxRoutes';
+import { INVENTORYURLPATHS } from '../../inventories/constants';
 import { WebhookService } from '../components/WebhookService';
 
 const DangerText = styled.span`
@@ -61,12 +62,6 @@ export function TemplateDetails(props: { templateId?: string; disableScroll?: bo
     template.use_fact_cache ||
     template.webhook_service ||
     template.prevent_instance_group_fallback;
-
-  const inventoryUrlPaths: { [key: string]: string } = {
-    '': 'inventory',
-    smart: 'smart_inventory',
-    constructed: 'constructed_inventory',
-  };
 
   return (
     <PageDetails disableScroll={props.disableScroll}>
@@ -113,7 +108,7 @@ export function TemplateDetails(props: { templateId?: string; disableScroll?: bo
             to={getPageUrl(AwxRoute.InventoryDetails, {
               params: {
                 id: summaryFields.inventory?.id,
-                inventory_type: inventoryUrlPaths[summaryFields.inventory?.kind],
+                inventory_type: INVENTORYURLPATHS[summaryFields.inventory?.kind],
               },
             })}
           >

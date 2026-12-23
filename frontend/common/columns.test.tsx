@@ -170,7 +170,12 @@ describe('shared column hooks', () => {
     expect(screen.getByTestId('ee-minimal-status')).toBeInTheDocument();
   });
 
-  it('useInventoryNameColumn should render inventory link', () => {
+  it.each([
+    ['', 'inventory'],
+    ['smart', 'smart_inventory'],
+    ['constructed', 'constructed_inventory'],
+    ['project', 'project_inventory'],
+  ])('links to the correct inventory route for kind "%s"', (kind, inventoryType) => {
     const { result } = renderHook(() => useInventoryNameColumn('inventory-details'));
     const { cell } = result.current as unknown as {
       cell: (item: {
@@ -180,12 +185,14 @@ describe('shared column hooks', () => {
     renderWithRouter(
       <>
         {cell({
-          summary_fields: { inventory: { id: 5, name: 'Local', kind: 'smart' } },
+          summary_fields: { inventory: { id: 5, name: 'Local', kind } },
         })}
       </>
     );
     expect(screen.getByTestId('local-status')).toBeInTheDocument();
-    expect(mockGetPageUrl).toHaveBeenCalled();
+    expect(mockGetPageUrl).toHaveBeenLastCalledWith('inventory-details', {
+      params: { id: 5, inventory_type: inventoryType },
+    });
   });
 
   it('useProjectNameColumn should render project name', () => {

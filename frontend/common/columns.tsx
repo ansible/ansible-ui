@@ -12,6 +12,7 @@ import {
 import { CredentialLabel } from '@ansible/awx-ui/common/CredentialLabel';
 import { SummaryFieldCredential } from '@ansible/awx-ui/interfaces/summary-fields/summary-fields';
 import { AwxRoute } from '@ansible/awx-ui/main/AwxRoutes';
+import { INVENTORYURLPATHS } from '@ansible/awx-ui/resources/inventories/constants';
 import { LabelGroup } from '@patternfly/react-core';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -418,7 +419,7 @@ export function useInventoryNameColumn<
           to={getPageUrl(inventoryDetailsRoute, {
             params: {
               id: item.summary_fields?.inventory?.id,
-              inventory_type: inventoryUrlPaths[item.summary_fields?.inventory?.kind ?? ''],
+              inventory_type: INVENTORYURLPATHS[item.summary_fields?.inventory?.kind ?? ''],
             },
           })}
           disableLinks={options?.disableLinks}
@@ -545,12 +546,6 @@ export function useExpiresColumn<T extends { expires?: string }>(options?: {
   );
   return column;
 }
-
-const inventoryUrlPaths: { [key: string]: string } = {
-  '': 'inventory',
-  smart: 'smart_inventory',
-  constructed: 'constructed_inventory',
-};
 
 export function useAddressColumn<
   T extends {

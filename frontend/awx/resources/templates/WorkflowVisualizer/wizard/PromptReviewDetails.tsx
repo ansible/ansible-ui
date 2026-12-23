@@ -13,6 +13,7 @@ import type { JobTemplate } from '../../../../interfaces/JobTemplate';
 import type { Survey } from '../../../../interfaces/Survey';
 import type { WorkflowJobTemplate } from '../../../../interfaces/WorkflowJobTemplate';
 import { AwxRoute } from '../../../../main/AwxRoutes';
+import { INVENTORYURLPATHS } from '../../../inventories/constants';
 import { parseStringToTagArray } from '../../JobTemplateFormHelpers';
 import { CredentialDetail } from '../../TemplatePage/steps/TemplateLaunchReviewStep';
 import type { WizardFormValues } from '../types';
@@ -76,12 +77,6 @@ export function PromptReviewDetails() {
   const jobTags = typeof job_tags === 'string' ? parseStringToTagArray(job_tags) : job_tags;
   const skipTags = typeof skip_tags === 'string' ? parseStringToTagArray(skip_tags) : skip_tags;
   const verbosityString = useVerbosityString(Number(verbosity));
-  const inventoryUrlPaths: { [key: string]: string } = {
-    '': 'inventory',
-    smart: 'smart_inventory',
-    constructed: 'constructed_inventory',
-  };
-
   let extraVarDetails = extra_vars ?? '{}';
   if (survey) {
     extraVarDetails = processSurvey(extra_vars ?? '', survey, surveyConfig ?? null);
@@ -110,7 +105,7 @@ export function PromptReviewDetails() {
           to={getPageUrl(AwxRoute.InventoryDetails, {
             params: {
               id: inventory?.id?.toString(),
-              inventory_type: inventoryUrlPaths[inventory?.kind ?? ''],
+              inventory_type: INVENTORYURLPATHS[inventory?.kind ?? ''],
             },
           })}
         >
