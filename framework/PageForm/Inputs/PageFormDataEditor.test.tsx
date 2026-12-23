@@ -761,6 +761,45 @@ debug_mode: true         # Enable debugging`;
     });
   });
 
+  // Regression for AAP-106785: format="object" used to return early on successful
+  // parse without clearErrors/parseErrorRef reset, leaving a stale error.
+  test('should clear parse error after correcting invalid YAML with format="object" (AAP-106785)', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    render(
+      <TestWrapper defaultValue={{ data: {} }} onSubmit={onSubmit}>
+        <PageFormDataEditor<WithObject> label="Input configuration" name="data" format="object" />
+      </TestWrapper>
+    );
+
+    fireEvent.change(screen.getByTestId('data-editor'), {
+      target: { value: 'fields: [' },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/unexpected end of the stream within a flow collection/i)
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByTestId('data-editor'), {
+      target: { value: 'fields: []' },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/unexpected end of the stream within a flow collection/i)
+      ).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith({ data: { fields: [] } }, expect.any(Object));
+    });
+  });
+
   test('should apply custom validate function together with parseFormat rule', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
