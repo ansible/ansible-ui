@@ -68,6 +68,34 @@ describe('useAwxWebSocket', () => {
     expect(payload.groups.jobs).toContain('status_changed');
   });
 
+  it('does not replay the last message when onMessage is replaced', async () => {
+    readyState = ReadyState.OPEN;
+    lastJsonMessage = { group: 'jobs', message: 'update' };
+    const first = vi.fn();
+    const second = vi.fn();
+
+    const { rerender } = render(
+      <WebSocketProvider>
+        <SubscriptionProbe onMessage={first} />
+      </WebSocketProvider>
+    );
+
+    await waitFor(() => {
+      expect(first).toHaveBeenCalledTimes(1);
+    });
+
+    rerender(
+      <WebSocketProvider>
+        <SubscriptionProbe onMessage={second} />
+      </WebSocketProvider>
+    );
+
+    await waitFor(() => {
+      expect(first).toHaveBeenCalledTimes(1);
+    });
+    expect(second).not.toHaveBeenCalled();
+  });
+
   it('useAwxWebSocketSubscription invokes onMessage for json messages', async () => {
     readyState = ReadyState.OPEN;
     const onMessage = vi.fn();

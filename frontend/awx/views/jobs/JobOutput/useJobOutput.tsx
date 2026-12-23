@@ -150,21 +150,26 @@ export function useJobOutput(
 
   const batchedEvents = useRef([] as JobEvent[]);
   const batchTimeout = useRef(undefined as ReturnType<typeof setTimeout> | undefined);
+  const jobEventCountRef = useRef(jobEventCount);
+  jobEventCountRef.current = jobEventCount;
   const addBatchedEvents = useCallback(() => {
     if (isFiltered) {
       return;
     }
-    const maxCounter = batchedEvents.current.reduce(
+    const events = batchedEvents.current;
+    if (events.length === 0) {
+      return;
+    }
+    // Copy the batch out before updating state. Clearing the ref inside the
+    // setState updater drops events when React runs that updater twice.
+    batchedEvents.current = [];
+    const maxCounter = events.reduce(
       (max, event) => Math.max(max, event.counter),
-      jobEventCount
+      jobEventCountRef.current
     );
-    setJobEvents((jobEvents) => {
-      const updated = applyBatchedEvents(jobEvents, batchedEvents.current);
-      batchedEvents.current = [];
-      return updated;
-    });
-    setJobEventCount(maxCounter);
-  }, [isFiltered, jobEventCount]);
+    setJobEvents((current) => applyBatchedEvents(current, events));
+    setJobEventCount((current) => Math.max(current, maxCounter));
+  }, [isFiltered]);
 
   const eventGroup = `${job.type}_events`;
   const handleWebSocketMessage = useCallback(
