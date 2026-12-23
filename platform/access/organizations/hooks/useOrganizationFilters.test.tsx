@@ -16,15 +16,9 @@ vi.mock('../../../common/useQueryPlatformOptions', () => ({
 }));
 
 vi.mock('@ansible/common-ui/AsyncQueryLabel', () => ({
-  AsyncQueryLabel: ({
-    id,
-    field,
-    url,
-  }: {
-    id: string;
-    field?: string;
-    url?: string;
-  }) => <div data-testid="async-query-label" data-id={id} data-field={field} data-url={url} />,
+  AsyncQueryLabel: ({ id, field, url }: { id: string; field?: string; url?: string }) => (
+    <div data-testid="async-query-label" data-id={id} data-field={field} data-url={url} />
+  ),
 }));
 
 describe('useOrganizationFilters', () => {
