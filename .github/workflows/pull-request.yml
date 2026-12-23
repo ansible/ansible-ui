@@ -2,12 +2,20 @@ name: PR Checks
 
 on:
   pull_request:
+  merge_group:
+    branches: [devel]
+    types: [checks_requested]
 
 env:
   IS_GITHUB_ACTION: true
 
 concurrency:
-  group: pr-${{ github.ref }}
+  group: >-
+    ${{
+      github.event_name == 'merge_group'
+        && format('merge-group-{0}', github.ref)
+        || format('pr-{0}', github.ref)
+    }}
   cancel-in-progress: true
 
 jobs:
@@ -23,6 +31,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Verify all PR commits are signed
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -68,6 +77,52 @@ jobs:
             echo "### Signed commits — passed"
             echo
             echo "All $TOTAL commit(s) are verified."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify merge group commits are signed
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+
+          COMMITS=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" --jq '.commits')
+          TOTAL=$(jq -r 'length' <<< "$COMMITS")
+
+          if [ "$TOTAL" -eq 0 ]; then
+            echo "::error::No commits returned for merge group $BASE_SHA...$HEAD_SHA."
+            exit 1
+          fi
+
+          UNVERIFIED=$(jq -r '
+            map(select(.commit.verification.verified != true))
+            | .[]
+            | "- `\(.sha[0:12])` (\(.commit.verification.reason // "unverified")) — \(.commit.message | split("\n")[0])"
+          ' <<< "$COMMITS")
+
+          if [ -n "$UNVERIFIED" ]; then
+            COUNT=$(printf '%s\n' "$UNVERIFIED" | wc -l | tr -d ' ')
+            {
+              echo "### Signed commits — failed"
+              echo
+              echo "$COUNT of $TOTAL commit(s) in this merge group are not verified by GitHub:"
+              echo
+              printf '%s\n' "$UNVERIFIED"
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            echo "::error::$COUNT of $TOTAL commit(s) in this merge group are not verified by GitHub."
+            printf '%s\n' "$UNVERIFIED"
+            exit 1
+          fi
+
+          echo "All $TOTAL commit(s) in merge group are verified by GitHub."
+          {
+            echo "### Signed commits — passed"
+            echo
+            echo "All $TOTAL commit(s) in the merge group are verified."
           } >> "$GITHUB_STEP_SUMMARY"
 
   workflow-lint:
@@ -155,7 +210,17 @@ jobs:
       - run: npm ci
         if: steps.cache.outputs.cache-hit != 'true'
       - uses: nrwl/nx-set-shas@v4
+        if: github.event_name == 'pull_request'
       - run: npx nx affected -t ${{ matrix.script }} --base=origin/main --head=HEAD --verbose
+        if: github.event_name == 'pull_request'
+        env:
+          NODE_OPTIONS: ${{ matrix.script == 'eslint' && '--max-old-space-size=4096' || '' }}
+      - run: >-
+          npx nx affected -t ${{ matrix.script }}
+          --base=${{ github.event.merge_group.base_sha }}
+          --head=${{ github.event.merge_group.head_sha }}
+          --verbose
+        if: github.event_name == 'merge_group'
         env:
           NODE_OPTIONS: ${{ matrix.script == 'eslint' && '--max-old-space-size=4096' || '' }}
 
@@ -353,7 +418,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Upload coverage to Codecov (OIDC)
-        if: ${{ !vars.CODECOV_URL && needs.vitest-awx.result == 'success' && needs.vitest.result == 'success' }}
+        if: >-
+          github.event_name == 'pull_request'
+          && !vars.CODECOV_URL && needs.vitest-awx.result == 'success' && needs.vitest.result == 'success'
         uses: codecov/codecov-action@v5
         with:
           use_oidc: true
@@ -362,7 +429,9 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
       - name: Upload coverage to Codecov (Token)
-        if: ${{ vars.CODECOV_URL && needs.vitest-awx.result == 'success' && needs.vitest.result == 'success' }}
+        if: >-
+          github.event_name == 'pull_request'
+          && vars.CODECOV_URL && needs.vitest-awx.result == 'success' && needs.vitest.result == 'success'
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -376,8 +445,10 @@ jobs:
         if: ${{ needs.vitest-awx.result != 'success' || needs.vitest.result != 'success' }}
         run: echo "::warning::Skipping Codecov upload — one or more test shards failed. Codecov will carry forward the last complete upload."
       - name: Save off PR Number
+        if: github.event_name == 'pull_request'
         run: echo "PR ${{ github.event.number }}" > pr_number.txt
       - name: Upload PR Number
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: pr_number
