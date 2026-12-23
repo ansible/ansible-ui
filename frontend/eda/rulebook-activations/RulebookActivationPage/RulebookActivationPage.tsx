@@ -1,5 +1,3 @@
-import { AlertProps } from '@patternfly/react-core';
-
 import {
   IPageAction,
   PageActionSelection,
@@ -8,43 +6,27 @@ import {
   PageHeader,
   PageLayout,
   useGetPageUrl,
-  usePageAlertToaster,
   usePageNavigate,
 } from '@ansible/ansible-ui-framework';
 import { PageRoutedTabs } from '@ansible/common-ui/PageRoutedTabs';
-import { postRequest } from '@ansible/common-ui/crud/Data';
 import { useGet } from '@ansible/common-ui/crud/useGet';
 import { useOptions } from '@ansible/common-ui/crud/useOptions';
 import { CopyIcon, PencilAltIcon, RedoIcon, TrashIcon } from '@patternfly/react-icons';
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { edaAPI, hasCopyNamePattern } from '../../common/eda-utils';
-import { useEdaErrorMessageParser } from '../../common/edaErrorAdapter';
+import { edaAPI } from '../../common/eda-utils';
 import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
 import { ActionsResponse, OptionsResponse } from '../../interfaces/OptionsResponse';
 import { StatusEnum } from '../../interfaces/generated/eda-api';
 import { EdaRoute } from '../../main/EdaRoutes';
-import {
-  useDisableRulebookActivations,
-  useDisableRulebookActivationsWithWarning,
-  useEnableRulebookActivationsWithWarning,
-  useRestartRulebookActivations,
-  useRestartRulebookActivationsWithWarning,
-} from '../hooks/useControlRulebookActivations';
-import { useCopyRulebookActivation } from '../hooks/useCopyRulebookactivation';
-import {
-  useDeleteRulebookActivations,
-  useDeleteRulebookActivationsWithWarning,
-} from '../hooks/useDeleteRulebookActivations';
+import { useRulebookActivationPageHandlers } from '../hooks/useRulebookActivationPageHandlers';
 
 export function RulebookActivationPage() {
   const { t } = useTranslation();
   const params = useParams<{ id: string }>();
   const pageNavigate = usePageNavigate();
   const getPageUrl = useGetPageUrl();
-  const alertToaster = usePageAlertToaster();
-  const parseError = useEdaErrorMessageParser();
 
   const { data } = useOptions<OptionsResponse<ActionsResponse>>(
     edaAPI`/activations/${params.id ?? ''}/`
@@ -59,114 +41,14 @@ export function RulebookActivationPage() {
     data?.actions?.['PATCH'] && !rulebookActivation?.is_enabled
   );
 
-  const disableActivations = useDisableRulebookActivations((disabled) => {
-    if (disabled.length > 0) {
-      refresh();
-    }
-  });
-
-  const disableActivationsWithWarning = useDisableRulebookActivationsWithWarning((disabled) => {
-    if (disabled.length > 0) {
-      refresh();
-    }
-  });
-
-  const restartActivations = useRestartRulebookActivations((restarted) => {
-    if (restarted.length > 0) {
-      refresh();
-    }
-  });
-
-  const copyRulebookActivation = useCopyRulebookActivation();
-  const enableActivationsWithWarning = useEnableRulebookActivationsWithWarning(refresh);
-
-  const deleteActivations = useDeleteRulebookActivations((deleted) => {
-    if (deleted.length > 0) {
-      pageNavigate(EdaRoute.RulebookActivations);
-    }
-  });
-
-  const deleteActivationsWithWarning = useDeleteRulebookActivationsWithWarning((deleted) => {
-    if (deleted.length > 0) {
-      pageNavigate(EdaRoute.RulebookActivations);
-    }
-  });
-
-  const enableRulebookActivation: (activation: EdaRulebookActivation) => Promise<void> =
-    useCallback(
-      async (activation) => {
-        const alert: AlertProps = {
-          variant: 'success',
-          title: `${activation.name} ${t('enabled')}.`,
-          timeout: 5000,
-        };
-        if (!activation.is_enabled && hasCopyNamePattern(activation?.name)) {
-          // Dialog handles enable and refresh via onComplete callback
-          enableActivationsWithWarning([activation]);
-          return;
-        } else {
-          await postRequest(edaAPI`/activations/${activation.id.toString()}/enable/`, undefined)
-            .then(() => alertToaster.addAlert(alert))
-            .catch((err: Error) => {
-              const errorResults = parseError(err);
-              alertToaster.addAlert({
-                variant: 'danger',
-                title: `${t('Failed to enable')} ${activation.name}`,
-                children: (
-                  <>{errorResults.parsedErrors.map((errorResult) => errorResult.message)}</>
-                ),
-                timeout: 5000,
-              });
-            });
-          refresh();
-        }
-      },
-      [t, enableActivationsWithWarning, refresh, alertToaster, parseError]
-    );
-
-  const restartActivationsWithWarning = useRestartRulebookActivationsWithWarning(refresh);
-
-  const restartRulebookActivation: (activation: EdaRulebookActivation) => Promise<void> =
-    useCallback(
-      async (activation: EdaRulebookActivation) => {
-        if (activation.status === StatusEnum.WorkersOffline) {
-          restartActivationsWithWarning([activation]);
-        } else {
-          await restartActivations([activation]);
-        }
-      },
-      [restartActivationsWithWarning, restartActivations]
-    );
-
-  const disableRulebookActivation: (activation: EdaRulebookActivation) => void = useCallback(
-    (activation) => {
-      if (activation.status === StatusEnum.WorkersOffline) {
-        disableActivationsWithWarning([activation]);
-      } else {
-        disableActivations([activation]);
-      }
-    },
-    [disableActivationsWithWarning, disableActivations]
-  );
-
-  const handleToggleActivation = useCallback(
-    (activation: EdaRulebookActivation, enabled: boolean) => {
-      const toggleAction = enabled ? enableRulebookActivation : disableRulebookActivation;
-      toggleAction(activation);
-    },
-    [enableRulebookActivation, disableRulebookActivation]
-  );
-
-  const deleteRulebookActivations: (activation: EdaRulebookActivation) => void = useCallback(
-    (activation) => {
-      if (activation.status === StatusEnum.WorkersOffline) {
-        deleteActivationsWithWarning([activation]);
-      } else {
-        deleteActivations([activation]);
-      }
-    },
-    [deleteActivationsWithWarning, deleteActivations]
-  );
+  const {
+    handleToggleActivation,
+    restartRulebookActivation,
+    copyRulebookActivation,
+    deleteRulebookActivations,
+    deleteLogs,
+    isSuperuser,
+  } = useRulebookActivationPageHandlers(refresh);
 
   const isActionTab = location.href.includes(
     getPageUrl(EdaRoute.RulebookActivationDetails, { params: { id: rulebookActivation?.id } })
@@ -232,6 +114,17 @@ export function RulebookActivationPage() {
             type: PageActionType.Button,
             selection: PageActionSelection.Single,
             icon: TrashIcon,
+            label: t('Delete logs'),
+            isHidden: (activation: EdaRulebookActivation) =>
+              !isSuperuser || activation?.status === StatusEnum.Deleting,
+            onClick: (activation: EdaRulebookActivation) =>
+              deleteLogs([{ id: activation.id, name: activation.name, scope: 'activation' }]),
+            isDanger: true,
+          },
+          {
+            type: PageActionType.Button,
+            selection: PageActionSelection.Single,
+            icon: TrashIcon,
             label: t('Delete rulebook activation'),
             onClick: (rulebookActivation: EdaRulebookActivation) =>
               deleteRulebookActivations(rulebookActivation),
@@ -255,6 +148,8 @@ export function RulebookActivationPage() {
     copyRulebookActivation,
     canPatchActivation,
     deleteRulebookActivations,
+    deleteLogs,
+    isSuperuser,
   ]);
 
   return (

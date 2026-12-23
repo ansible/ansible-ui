@@ -62,4 +62,17 @@ describe('RulebookActivationToolbar', () => {
     await user.click(screen.getByRole('button', { name: /Unfollow/i }));
     expect(setIsFollowModeEnabled).toHaveBeenCalledWith(false);
   });
+
+  it('should not render Delete logs without a handler', () => {
+    render(<RulebookActivationToolbar {...defaultProps} />);
+    expect(screen.queryByRole('button', { name: 'Delete logs' })).not.toBeInTheDocument();
+  });
+
+  it('should call onDeleteLogs when Delete logs is clicked', async () => {
+    const user = userEvent.setup();
+    const onDeleteLogs = vi.fn();
+    render(<RulebookActivationToolbar {...defaultProps} onDeleteLogs={onDeleteLogs} />);
+    await user.click(screen.getByRole('button', { name: 'Delete logs' }));
+    expect(onDeleteLogs).toHaveBeenCalledTimes(1);
+  });
 });
