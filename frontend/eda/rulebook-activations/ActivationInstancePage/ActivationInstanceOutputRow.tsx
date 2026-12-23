@@ -33,17 +33,18 @@ const TimestampColumn = styled.div`
 
 export function ActivationInstanceOutputRow(props: {
   index: number;
+  lineNumber: number;
   row: EdaActivationInstanceLog;
   setHeight: (index: number, height: number) => void;
 }) {
-  const { index, row } = props;
+  const { index, lineNumber, row } = props;
   const ref = useRef<HTMLTableRowElement>(null);
   useResizeObserver(ref, () => props.setHeight(index, ref.current?.clientHeight ?? 0));
 
   return (
     <div className="output-grid-row" style={{ cursor: 'auto' }} ref={ref}>
       <LineNumberGutter>
-        <LineNumber>{index + 1}</LineNumber>
+        <LineNumber>{lineNumber}</LineNumber>
       </LineNumberGutter>
       <StdOutColumn>
         <Ansi input={row.log} />
