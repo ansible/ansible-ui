@@ -91,9 +91,6 @@ export function WorkflowJobTemplateDetails({
               inventory_type:
                 inventoryUrlPaths[(inventory && 'kind' in inventory ? inventory.kind : '') ?? ''] ??
                 'inventory',
-                inventoryUrlPaths[
-                  (inventory && 'kind' in inventory ? inventory.kind : '') ?? ''
-                ] ?? 'inventory',
             },
           })}
         />
