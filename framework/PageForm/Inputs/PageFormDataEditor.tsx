@@ -1,4 +1,4 @@
-import { Flex, FlexItem, Icon, ToggleGroup, ToggleGroupItem } from '@patternfly/react-core';
+import { Button, Flex, FlexItem, Icon, ToggleGroup, ToggleGroupItem } from '@patternfly/react-core';
 import { CopyIcon, DownloadIcon, UploadIcon } from '@patternfly/react-icons';
 import isDeepEqual from 'fast-deep-equal';
 import { getByPath } from '../../utils/getByPath';
@@ -26,7 +26,6 @@ import {
 } from '../..';
 import { DataEditor, DataEditorLanguages } from '../../components/DataEditor';
 import { DropZone } from '../../components/DropZone';
-import { IconButton } from '../../components/IconButton';
 import { ExpandIcon } from '../../components/icons/ExpandIcon';
 import { useClipboard } from '../../hooks/useClipboard';
 import { useID } from '../../hooks/useID';
@@ -476,50 +475,56 @@ export function DataEditorButtons(props: {
     <Flex spaceItems={{ default: 'spaceItemsMd' }}>
       {handleCopy && (
         <FlexItem>
-          <IconButton
+          <Button
             id="copy-button"
             data-cy="copy-button"
             data-testid="copy-button"
             aria-label={t('Copy to clipboard')}
             type="button"
+            variant="plain"
             onClick={handleCopy}
-          >
-            <Icon size="md">
-              <CopyIcon />
-            </Icon>
-          </IconButton>
+            icon={
+              <Icon size="md">
+                <CopyIcon />
+              </Icon>
+            }
+          />
         </FlexItem>
       )}
       {handleUpload && (
         <FlexItem>
-          <IconButton
+          <Button
             id="upload-button"
             data-cy="upload-button"
             data-testid="upload-button"
             aria-label={t('Upload from file')}
             type="button"
+            variant="plain"
             onClick={handleUpload}
-          >
-            <Icon size="md">
-              <UploadIcon />
-            </Icon>
-          </IconButton>
+            icon={
+              <Icon size="md">
+                <UploadIcon />
+              </Icon>
+            }
+          />
         </FlexItem>
       )}
       {handleDownload && (
         <FlexItem>
-          <IconButton
+          <Button
             id="download-button"
             data-cy="download-button"
             data-testid="download-button"
             aria-label={t('Download file')}
             type="button"
+            variant="plain"
             onClick={handleDownload}
-          >
-            <Icon size="md">
-              <DownloadIcon />
-            </Icon>
-          </IconButton>
+            icon={
+              <Icon size="md">
+                <DownloadIcon />
+              </Icon>
+            }
+          />
         </FlexItem>
       )}
     </Flex>
