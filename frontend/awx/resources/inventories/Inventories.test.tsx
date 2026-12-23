@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { awxAPI } from '../../common/api/awx-utils';
+import { useDomainsStore } from '../../common/domains/useDomains';
 import { Inventories } from './Inventories';
 
 const mockInventories = {
@@ -50,7 +51,10 @@ const server = setupServer(
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  useDomainsStore.getState().clearActiveDomains();
+});
 afterAll(() => server.close());
 
 describe('Inventories', () => {
@@ -107,6 +111,31 @@ describe('Inventories', () => {
     await waitFor(() => {
       expect(screen.getByRole('grid')).toBeInTheDocument();
       expect(screen.getByText('Demo Inventory')).toBeInTheDocument();
+    });
+  });
+
+  it('uses labels__name__in when Domains are active (AAP-80299)', async () => {
+    let seenSearch = '';
+    server.use(
+      http.get(awxAPI`/inventories/`, ({ request }) => {
+        seenSearch = new URL(request.url).search;
+        return HttpResponse.json(mockInventories);
+      })
+    );
+
+    useDomainsStore
+      .getState()
+      .setActiveDomains([{ name: 'prod', labels: [{ name: 'production' }] }]);
+
+    render(
+      <MemoryRouter>
+        <Inventories />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(seenSearch).toContain('labels__name__in=production');
+      expect(seenSearch).not.toContain('or__labels__name');
     });
   });
 });

@@ -100,7 +100,7 @@ export function JobsList(props: {
     tableColumns,
     queryParams: {
       ...queryParams,
-      or__labels__name: focusLabels,
+      ...(focusLabels.length > 0 ? { labels__name__in: focusLabels.join(',') } : {}),
       exclude: 'artifacts,extra_vars',
     },
   });

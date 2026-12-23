@@ -45,7 +45,7 @@ export function Inventories() {
     url: awxAPI`/inventories/`,
     toolbarFilters,
     tableColumns,
-    queryParams: focusLabels.length > 0 ? { or__labels__name: focusLabels } : undefined,
+    queryParams: focusLabels.length > 0 ? { labels__name__in: focusLabels.join(',') } : undefined,
   });
   const { refresh, pageItems } = view;
   const toolbarActions = useInventoriesToolbarActions(view);
