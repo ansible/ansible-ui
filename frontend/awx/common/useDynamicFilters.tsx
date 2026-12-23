@@ -76,25 +76,23 @@ function craftRequestUrl(
 ) {
   let url = awxAPI`/${optionsPath}/?page_size=20&order_by=${queryKey}`;
   if (queryOptions.next) {
-    url += `&${queryKey}__gt=${queryOptions.next}`;
+    url += `&${queryKey}__gt=${encodeURIComponent(queryOptions.next)}`;
   }
   if (queryOptions.search) {
-    url += `&${labelKey}__icontains=${queryOptions.search}`;
+    url += `&${labelKey}__icontains=${encodeURIComponent(queryOptions.search)}`;
   }
   if (queryParams) {
     Object.entries(queryParams).forEach(([key, value]) => {
       if (Array.isArray(value)) {
         for (const subVal of value) {
-          url += `&${key}=${subVal}`;
+          url += `&${key}=${encodeURIComponent(subVal)}`;
         }
       } else {
-        url += `&${key}=${value}`;
+        url += `&${key}=${encodeURIComponent(value)}`;
       }
     });
   }
-  // decode the returned url
-  const decodedUrl = decodeURIComponent(url);
-  return decodedUrl;
+  return url;
 }
 
 /** Label and value fields for an async filter. Omitted keys fall back to the filter key. */
