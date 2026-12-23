@@ -82,6 +82,23 @@ function renderInventoryDetails(inventory: Inventory) {
 }
 
 describe('InventoryDetails', () => {
+  it('shows the project name and inventory path without a separate branch', async () => {
+    renderInventoryDetails({
+      ...baseInventory,
+      kind: 'project',
+      inventory_project: 8,
+      project_inventory_path: 'inventories/qat/hosts',
+      summary_fields: {
+        ...baseInventory.summary_fields,
+        inventory_project: { id: 8, name: 'Deployments' },
+      },
+    });
+
+    expect(await screen.findByText('Deployments')).toBeInTheDocument();
+    expect(screen.getByText('inventories/qat/hosts')).toBeInTheDocument();
+    expect(screen.queryByText(/source control branch/i)).not.toBeInTheDocument();
+  });
+
   it('should render and display regular inventory details', async () => {
     renderInventoryDetails(baseInventory);
 

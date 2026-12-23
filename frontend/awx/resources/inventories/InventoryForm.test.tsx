@@ -1075,6 +1075,58 @@ describe('InventoryForm', () => {
       }
     );
 
+    it(
+      'submits the project and inventory file with no branch value',
+      { timeout: 20000 },
+      async () => {
+        let submitted: Record<string, unknown> | undefined;
+        server.use(
+          http.options(
+            ({ request }) => new URL(request.url).pathname.endsWith('/projects/'),
+            () => HttpResponse.json({ actions: { GET: {}, POST: {} } })
+          ),
+          http.get(
+            ({ request }) => new URL(request.url).pathname.endsWith('/projects/'),
+            () => HttpResponse.json({ count: 1, results: [{ id: 8, name: 'Deployments' }] })
+          ),
+          http.post(
+            ({ request }) => new URL(request.url).pathname.endsWith('/inventories/'),
+            async ({ request }) => {
+              submitted = (await request.json()) as Record<string, unknown>;
+              return HttpResponse.json({ ...mockInventory, ...submitted, id: 51 });
+            }
+          )
+        );
+        const user = userEvent.setup({ delay: null });
+        render(
+          <MemoryRouter>
+            <CreateInventory inventoryKind="project" />
+          </MemoryRouter>
+        );
+        await user.type(
+          await screen.findByPlaceholderText(/enter inventory name/i),
+          'QA from job branch'
+        );
+        await user.click(screen.getByTestId('organization'));
+        await user.click(await screen.findByRole('option', { name: 'Default' }));
+        await user.click(screen.getByTestId('project-select'));
+        await user.click(await screen.findByRole('option', { name: 'Deployments' }));
+        await user.type(
+          screen.getByPlaceholderText('inventories/qat/hosts'),
+          'inventories/test/hosts'
+        );
+        await user.click(screen.getByRole('button', { name: /create inventory/i }));
+        await waitFor(() =>
+          expect(submitted).toMatchObject({
+            kind: 'project',
+            inventory_project: 8,
+            project_inventory_path: 'inventories/test/hosts',
+          })
+        );
+        expect(submitted).not.toHaveProperty('scm_branch');
+      }
+    );
+
     it('should include description in POST body', { timeout: 15000 }, async () => {
       let postPayload: Record<string, unknown> = {};
       server.use(

@@ -373,6 +373,7 @@ describe('AWX route definition hooks', () => {
       AwxRoute.InventoryHostFacts,
       AwxRoute.EditInventory,
       AwxRoute.CreateInventory,
+      AwxRoute.CreateProjectInventory,
       AwxRoute.CreateSmartInventory,
       AwxRoute.CreateConstructedInventory,
       AwxRoute.InventoryAddUsers,

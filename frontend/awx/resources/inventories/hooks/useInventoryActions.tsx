@@ -1,3 +1,4 @@
+import { INVENTORYURLPATHS } from '../constants';
 import {
   IPageAction,
   PageActionSelection,
@@ -110,12 +111,6 @@ export function useInventoryActions({
         ? ''
         : t(`The inventory cannot be synced due to insufficient permission`);
 
-    const kinds: { [key: string]: string } = {
-      '': 'inventory',
-      smart: 'smart_inventory',
-      constructed: 'constructed_inventory',
-    };
-
     return [
       {
         type: PageActionType.Button,
@@ -127,7 +122,7 @@ export function useInventoryActions({
         isDisabled: (inventory: Inventory) => cannotEditInventory(inventory),
         onClick: (inventory: Inventory) =>
           pageNavigate(AwxRoute.EditInventory, {
-            params: { inventory_type: kinds[inventory.kind], id: inventory.id },
+            params: { inventory_type: INVENTORYURLPATHS[inventory.kind], id: inventory.id },
           }),
       },
       {
