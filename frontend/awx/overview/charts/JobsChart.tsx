@@ -3,9 +3,10 @@ import {
   PageDashboardChartVariant,
   PageDashboardChartVariantE,
 } from '@ansible/ansible-ui-framework/PageDashboard/PageDashboardChart';
+import { EmptyStateError } from '@ansible/ansible-ui-framework/components/EmptyStateError';
 import { usePageChartColors } from '@ansible/ansible-ui-framework/PageDashboard/usePageChartColors';
 import { useGetPageUrl } from '@ansible/ansible-ui-framework/PageNavigation/useGetPageUrl';
-import { Bullseye, Spinner } from '@patternfly/react-core';
+import { Alert, Bullseye, Spinner } from '@patternfly/react-core';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { awxAPI } from '../../common/api/awx-utils';
@@ -42,12 +43,22 @@ export function JobsChart(props: {
   const { t } = useTranslation();
   const { period, jobType } = props;
 
-  const { data, isLoading } = useSWR<IJobChartData>(
+  const {
+    data,
+    error: requestError,
+    isLoading,
+  } = useSWR<IJobChartData, Error>(
     awxAPI`/dashboard/graphs/jobs/?job_type=${jobType ?? 'all'}&period=${period ?? 'month'}`,
-    (url: string) => fetch(url).then((r) => r.json())
+    (url: string) =>
+      fetch(url).then((response) => {
+        if (!response.ok) {
+          throw new Error(t('Jobs chart request failed: {{status}}', { status: response.status }));
+        }
+        return response.json();
+      })
   );
 
-  const [successful, error, failed, canceled] = alignJobChartSeriesByDay([
+  const [successful, errorSeries, failed, canceled] = alignJobChartSeriesByDay([
     mapJobChartTuples(data?.jobs?.successful, period),
     mapJobChartTuples(data?.jobs?.error, period),
     mapJobChartTuples(data?.jobs?.failed, period),
@@ -63,37 +74,42 @@ export function JobsChart(props: {
       </Bullseye>
     );
 
+  if (!data && requestError) return <EmptyStateError message={requestError.message} />;
+
   return (
-    <PageDashboardChart
-      yLabel={t('Job count')}
-      variant={props.variant ?? PageDashboardChartVariantE.stackedAreaChart}
-      groups={[
-        {
-          label: t('Success'),
-          color: successfulColor,
-          values: successful,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=successful',
-        },
-        {
-          label: t('Error'),
-          color: errorColor,
-          values: error,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=error',
-        },
-        {
-          label: t('Failed'),
-          color: failedColor,
-          values: failed,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=failed',
-        },
-        {
-          label: t('Canceled'),
-          color: canceledColor,
-          values: canceled,
-          link: getPageUrl(AwxRoute.Jobs) + '?status=canceled',
-        },
-      ]}
-      height={props.height}
-    />
+    <>
+      {requestError && <Alert variant="warning" isInline title={requestError.message} />}
+      <PageDashboardChart
+        yLabel={t('Job count')}
+        variant={props.variant ?? PageDashboardChartVariantE.stackedAreaChart}
+        groups={[
+          {
+            label: t('Success'),
+            color: successfulColor,
+            values: successful,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=successful',
+          },
+          {
+            label: t('Error'),
+            color: errorColor,
+            values: errorSeries,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=error',
+          },
+          {
+            label: t('Failed'),
+            color: failedColor,
+            values: failed,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=failed',
+          },
+          {
+            label: t('Canceled'),
+            color: canceledColor,
+            values: canceled,
+            link: getPageUrl(AwxRoute.Jobs) + '?status=canceled',
+          },
+        ]}
+        height={props.height}
+      />
+    </>
   );
 }
