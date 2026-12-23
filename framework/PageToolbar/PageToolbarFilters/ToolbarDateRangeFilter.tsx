@@ -118,12 +118,11 @@ export function DateRange(props: {
 
   const fromDate = from ? new Date(from) : undefined;
 
-  const toValidator = (date: Date) =>
-    fromDate
-      ? isValidDate(fromDate) && date >= fromDate
-        ? ''
-        : t('The "to" date must be after the "from" date')
-      : '';
+  const toValidator = (date: Date) => {
+    if (!fromDate) return '';
+    if (isValidDate(fromDate) && date >= fromDate) return '';
+    return t('The "to" date must be after the "from" date');
+  };
 
   return (
     <>
@@ -148,6 +147,7 @@ export function DateRange(props: {
       />
       {to !== undefined && (
         <Button
+          aria-label={t('Clear end date')}
           icon={<TimesCircleIcon />}
           variant="control"
           style={{ alignSelf: 'flex-start' }}
