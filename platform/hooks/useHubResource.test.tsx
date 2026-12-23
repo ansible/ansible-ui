@@ -3,7 +3,7 @@ import { hubAPI } from '@ansible/hub-ui/common/api/formatPath';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { useHubResource } from './useHubResource';
+import { getHubResource, useHubResource } from './useHubResource';
 
 const platformResource = {
   id: 1,
@@ -62,5 +62,41 @@ describe('useHubResource', () => {
       expect(result.current.isLoading).toBe(false);
     });
     expect(result.current.resource).toBeUndefined();
+  });
+
+  test('should fetch the first hub resource with getHubResource', async () => {
+    server.use(
+      http.get(hubAPI`/teams/`, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('resource__ansible_id')).toBe('hub-team-1');
+        return HttpResponse.json({ count: 1, results: [{ id: 9, name: 'loaded' }] });
+      })
+    );
+
+    const resource = await getHubResource<{ id: number; name: string }>('teams', platformResource);
+
+    expect(resource).toEqual({ id: 9, name: 'loaded' });
+  });
+
+  test('getHubResource should query with an empty ansible id when platform resource is omitted', async () => {
+    server.use(
+      http.get(hubAPI`/teams/`, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('resource__ansible_id')).toBe('');
+        return HttpResponse.json({ count: 0, results: [] });
+      })
+    );
+
+    const resource = await getHubResource<{ id: number }>('teams');
+
+    expect(resource).toBeUndefined();
+  });
+
+  test('getHubResource should return undefined when hub returns no matches', async () => {
+    server.use(http.get(hubAPI`/teams/`, () => HttpResponse.json({ count: 0, results: [] })));
+
+    const resource = await getHubResource<{ id: number }>('teams', platformResource);
+
+    expect(resource).toBeUndefined();
   });
 });
