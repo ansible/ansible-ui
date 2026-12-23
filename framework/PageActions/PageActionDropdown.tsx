@@ -105,16 +105,13 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
     [actions]
   );
 
-  useEffect(() => {
-    onOpen?.(label ?? 'default', dropdownOpen);
-  }, [dropdownOpen, label, onOpen, props]);
-
   // isOpen is gated by !isDisabled, so also clear state or the menu reopens on re-enable.
   useEffect(() => {
-    if (isDisabled) {
+    if (isDisabled && dropdownOpen) {
       setDropdownOpen(false);
+      onOpen?.(label ?? 'default', false);
     }
-  }, [isDisabled]);
+  }, [dropdownOpen, isDisabled, label, onOpen]);
 
   const id = getID(props.label ?? 'actions-dropdown');
 
@@ -158,16 +155,20 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
   const closeDropdown = () => {
     if (!isDisabled) {
       setDropdownOpen(false);
+      onOpen?.(label ?? 'default', false);
     }
   };
   const setDropdownOpenIfEnabled = (isOpen: boolean) => {
     if (!isDisabled) {
       setDropdownOpen(isOpen);
+      onOpen?.(label ?? 'default', isOpen);
     }
   };
   const toggleDropdown = () => {
     if (!isDisabled) {
-      setDropdownOpen(!dropdownOpen);
+      const isOpen = !dropdownOpen;
+      setDropdownOpen(isOpen);
+      onOpen?.(label ?? 'default', isOpen);
     }
   };
   const renderToggle = (toggleRef: React.Ref<MenuToggleElement>) => (
