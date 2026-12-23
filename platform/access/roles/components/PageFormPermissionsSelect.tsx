@@ -1,10 +1,15 @@
 import { useTranslation } from 'react-i18next';
+import { EXCLUDED_ROLE_PERMISSIONS } from '../../teams/constants/resourceTypeConstants';
 import { PageFormMultiSelect } from '../../../../framework/PageForm/Inputs/PageFormMultiSelect';
 import {
   groupFromRoleType,
   PlatformContentTypeEnum,
 } from '@ansible/common-ui/access/components/usePlatformRoleMetadata';
 import { usePlatformRoleMetadata } from '@ansible/common-ui/access/components/usePlatformRoleMetadata';
+
+const isAllowedRolePermission = (permission: string): boolean => {
+  return !EXCLUDED_ROLE_PERMISSIONS.includes(permission);
+};
 
 export function PageFormRolePermissionsSelect(props: {
   name: string;
@@ -21,11 +26,13 @@ export function PageFormRolePermissionsSelect(props: {
       options={Object.entries(
         platformRoleMetadata.content_types[props.contentType as PlatformContentTypeEnum]
           ?.permissions || {}
-      ).map(([key, value]) => ({
-        label: value,
-        value: key,
-        group: groupFromRoleType(key, t),
-      }))}
+      )
+        .filter(([option]) => isAllowedRolePermission(option))
+        .map(([key, value]) => ({
+          label: value,
+          value: key,
+          group: groupFromRoleType(key, t),
+        }))}
       placeholder={t('Select permissions')}
       isRequired={props.isRequired}
       isDisabled={props.isDisabled}
