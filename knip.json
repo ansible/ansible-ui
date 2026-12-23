@@ -52,7 +52,8 @@
       "entry": ["**/*.{test,spec}.{ts,tsx}"]
     },
     "frontend/awx": {
-      "entry": ["main/Awx.tsx", "**/*.{test,spec}.{ts,tsx}"]
+      "entry": ["main/Awx.tsx", "**/*.{test,spec}.{ts,tsx}"],
+      "ignoreDependencies": ["victory"]
     },
     "frontend/eda": {
       "entry": ["main/Eda.tsx", "**/*.{test,spec}.{ts,tsx}"]
