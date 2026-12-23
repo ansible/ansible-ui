@@ -243,6 +243,7 @@ export function JobTemplateDetails({
   };
 
   const inventoryKind =
+    inventoryData?.kind ?? (inventory && 'kind' in inventory ? inventory.kind : '') ?? '';
     inventoryData?.kind ??
     (inventory && 'kind' in inventory ? inventory.kind : '') ??
     '';
