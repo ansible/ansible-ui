@@ -177,4 +177,12 @@ describe('useProcessLabels', () => {
     expect(createCall).toBeDefined();
     expect((createCall?.body as Record<string, unknown>).organization).toBe(99);
   });
+
+  it('should not change labels when launch_config is null', async () => {
+    const { result } = renderHook(() => useProcessLabels());
+
+    await result.current(42, [], null);
+
+    expect(postCalls).toHaveLength(0);
+  });
 });

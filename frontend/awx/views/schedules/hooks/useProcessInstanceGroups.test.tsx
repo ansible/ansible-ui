@@ -180,4 +180,12 @@ describe('useProcessInstanceGroups', () => {
     expect(associateCalls).toHaveLength(1);
     expect((associateCalls[0].body as Record<string, unknown>).id).toBe(5);
   });
+
+  it('should not change instance groups when launch_config is null', async () => {
+    const { result } = renderHook(() => useProcessInstanceGroups());
+
+    await result.current(42, [], null);
+
+    expect(postCalls).toHaveLength(0);
+  });
 });
