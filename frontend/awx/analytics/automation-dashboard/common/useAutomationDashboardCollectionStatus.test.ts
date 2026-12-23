@@ -168,6 +168,37 @@ describe('useAutomationDashboardCollectionStatus', () => {
   });
 
   describe('canSeeDashboard / canSeeLeaderboard', () => {
+    test.each([
+      { scope: 'organization', showDashboard: true, expected: true },
+      { scope: 'organization', showDashboard: false, expected: false },
+      { scope: 'global', showDashboard: true, expected: true },
+      { scope: 'none', showDashboard: true, expected: false },
+    ] as const)(
+      'scope=$scope, show_dashboard=$showDashboard',
+      ({ scope, showDashboard, expected }) => {
+        setupPendingAwxUser();
+        setupPendingPlatformUser();
+        setupSWR({
+          ...DEFAULT_STATUS,
+          enabled: true,
+          scope,
+          show_dashboard: showDashboard,
+          show_leaderboard: true,
+        });
+        const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.canSeeDashboard).toBe(expected);
+        expect(result.current.canSeeLeaderboard).toBe(true);
+      }
+    );
+
+    test('does not fall back to the admin role when the server explicitly returns none', () => {
+      setupActiveUser({ is_superuser: true });
+      setupSWR({ ...DEFAULT_STATUS, enabled: true, scope: 'none', show_dashboard: true });
+      const { result } = renderHook(() => useAutomationDashboardCollectionStatus());
+      expect(result.current.canSeeDashboard).toBe(false);
+    });
+
     test('should allow a superuser to see the dashboard when show_dashboard is true', () => {
       setupActiveUser({ is_superuser: true });
       setupSWR({
