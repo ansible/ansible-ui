@@ -232,7 +232,7 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
             onKeyDown={onInputKeyDownHandler}
             inputId={`${id}-input`}
             aria-label={label}
-            autoComplete="off"
+            inputProps={{ autoComplete: 'off' }}
             innerRef={textInputRef}
             placeholder={placeholderText as string}
             {...(activeItemId && {
@@ -311,7 +311,7 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
 
   return (
     <PageFormGroup
-      fieldId={`${id}-input`}
+      fieldId={id}
       label={label}
       labelHelp={labelHelp}
       labelHelpTitle={labelHelpTitle ?? label}
