@@ -230,8 +230,9 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
             onClick={onToggleClick}
             onChange={onInputChangeHandler}
             onKeyDown={onInputKeyDownHandler}
-            id={`${id}-input`}
-            autoComplete="off"
+            inputId={`${id}-input`}
+            aria-label={label}
+            inputProps={{ autoComplete: 'off' }}
             innerRef={textInputRef}
             placeholder={placeholderText as string}
             {...(activeItemId && {
@@ -298,6 +299,7 @@ export function FormGroupTypeAheadMultiSelect(props: FormGroupTypeAheadMultiSele
       onInputChangeHandler,
       onInputKeyDownHandler,
       id,
+      label,
       placeholderText,
       activeItemId,
       onClearButtonClick,
