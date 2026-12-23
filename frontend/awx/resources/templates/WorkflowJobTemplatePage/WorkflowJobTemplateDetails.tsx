@@ -12,6 +12,7 @@ import { toTitleCase } from '../../../common/util/strings';
 import { awxAPI } from '../../../common/api/awx-utils';
 import { WorkflowJobTemplate } from '../../../interfaces/WorkflowJobTemplate';
 import { AwxRoute } from '../../../main/AwxRoutes';
+import { INVENTORYURLPATHS } from '../../inventories/constants';
 import { Sparkline } from '../components/Sparkline';
 import { WebhookService } from '../components/WebhookService';
 
@@ -36,12 +37,6 @@ export function WorkflowJobTemplateDetails(props: {
   const { summary_fields: summaryFields } = template;
 
   const showOptionsField = template.allow_simultaneous || template.webhook_service;
-
-  const inventoryUrlPaths: { [key: string]: string } = {
-    '': 'inventory',
-    smart: 'smart_inventory',
-    constructed: 'constructed_inventory',
-  };
 
   return (
     <PageDetails disableScroll={props.disableScroll}>
@@ -88,7 +83,7 @@ export function WorkflowJobTemplateDetails(props: {
             to={getPageUrl(AwxRoute.InventoryDetails, {
               params: {
                 id: summaryFields.inventory?.id,
-                inventory_type: inventoryUrlPaths[summaryFields.inventory.kind],
+                inventory_type: INVENTORYURLPATHS[summaryFields.inventory.kind],
               },
             })}
           >

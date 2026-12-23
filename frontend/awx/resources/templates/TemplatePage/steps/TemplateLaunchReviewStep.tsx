@@ -18,6 +18,7 @@ import { SummaryFieldCredential } from '../../../../interfaces/summary-fields/su
 import { Survey } from '../../../../interfaces/Survey';
 import { WorkflowJobTemplate } from '../../../../interfaces/WorkflowJobTemplate';
 import { AwxRoute } from '../../../../main/AwxRoutes';
+import { INVENTORYURLPATHS } from '../../../inventories/constants';
 import type { TemplateLaunch } from '../TemplateLaunchWizard';
 
 function getSurveySpecUrl(template: JobTemplate | WorkflowJobTemplate) {
@@ -93,13 +94,9 @@ export function TemplateLaunchReviewStep(
     extraVarDetails = processSurvey(prompt?.extra_vars ?? '', survey, surveyConfig ?? null);
   }
 
+  const inventory = fullInventory ?? template.summary_fields?.inventory;
   const verbosityString = useVerbosityString(prompt?.verbosity);
 
-  const inventoryUrlPaths: { [key: string]: string } = {
-    '': 'inventory',
-    smart: 'smart_inventory',
-    constructed: 'constructed_inventory',
-  };
   return (
     <PageDetails numberOfColumns="multiple">
       <PageDetail label={t('Name')}>{template.name}</PageDetail>
@@ -113,19 +110,16 @@ export function TemplateLaunchReviewStep(
           {template.summary_fields?.organization?.name}
         </Link>
       </PageDetail>
-      <PageDetail
-        label={t`Inventory`}
-        isEmpty={!fullInventory?.id && !template?.summary_fields?.inventory?.id}
-      >
+      <PageDetail label={t`Inventory`} isEmpty={!inventory?.id}>
         <Link
           to={getPageUrl(AwxRoute.InventoryDetails, {
             params: {
-              id: fullInventory?.id,
-              inventory_type: inventoryUrlPaths[fullInventory?.kind as string],
+              id: inventory?.id,
+              inventory_type: INVENTORYURLPATHS[inventory?.kind ?? ''],
             },
           })}
         >
-          {fullInventory?.name ?? template?.summary_fields?.inventory?.name}
+          {inventory?.name}
         </Link>
       </PageDetail>
       {template.type === 'job_template' && (

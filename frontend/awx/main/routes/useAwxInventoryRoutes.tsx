@@ -280,6 +280,11 @@ export function useAwxInventoryRoutes() {
           element: <CreateInventory inventoryKind="smart" />,
         },
         {
+          id: AwxRoute.CreateProjectInventory,
+          path: 'project-inventory/create',
+          element: <CreateInventory inventoryKind="project" />,
+        },
+        {
           id: AwxRoute.CreateConstructedInventory,
           path: 'constructed-inventory/create',
           element: <CreateInventory inventoryKind="constructed" />,

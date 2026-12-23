@@ -19,6 +19,7 @@ import { ActionsResponse, OptionsResponse } from '../../../interfaces/OptionsRes
 import { SummaryFieldCredential } from '../../../interfaces/summary-fields/summary-fields';
 import { UnifiedJob } from '../../../interfaces/UnifiedJob';
 import { AwxRoute } from '../../../main/AwxRoutes';
+import { INVENTORYURLPATHS } from '../../../resources/inventories/constants';
 import { useGetLaunchedByDetails, useGetScheduleUrl } from '../jobUtils';
 import { useGetJobOutputUrl } from '../useGetJobOutputUrl';
 
@@ -251,7 +252,7 @@ export function useJobsColumns(options?: { disableSort?: boolean; disableLinks?:
           <Link
             to={getPageUrl(AwxRoute.InventoryDetails, {
               params: {
-                inventory_type: inventoryUrlPaths[job.summary_fields?.inventory?.kind ?? ''],
+                inventory_type: INVENTORYURLPATHS[job.summary_fields?.inventory?.kind ?? ''],
                 id: job.summary_fields?.inventory?.id,
               },
             })}
@@ -391,9 +392,3 @@ export function useJobsColumns(options?: { disableSort?: boolean; disableLinks?:
   );
   return tableColumns;
 }
-
-const inventoryUrlPaths: { [key: string]: string } = {
-  '': 'inventory',
-  smart: 'smart_inventory',
-  constructed: 'constructed_inventory',
-};

@@ -16,6 +16,7 @@ export interface CommonInventory
   type: 'inventory';
   summary_fields: {
     organization: SummaryFieldsOrganization;
+    inventory_project?: { id: number; name: string };
     created_by: SummaryFieldsByUser;
     modified_by: SummaryFieldsByUser;
     object_roles: {
@@ -63,7 +64,14 @@ export interface SmartInventory extends CommonInventory {
   verbosity?: never;
 }
 
-export type Inventory = RegularInventory | ConstructedInventory | SmartInventory;
+export interface ProjectInventory extends CommonInventory {
+  kind: 'project';
+  inventory_project: number | null;
+  project_inventory_path: string;
+  verbosity?: never;
+}
+
+export type Inventory = RegularInventory | ConstructedInventory | SmartInventory | ProjectInventory;
 
 export interface RunCommandWizard {
   module_name: string;

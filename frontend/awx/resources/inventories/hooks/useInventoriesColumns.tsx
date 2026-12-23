@@ -1,3 +1,4 @@
+import { INVENTORYURLPATHS } from '../constants';
 import { ITableColumn, useGetPageUrl } from '@ansible/ansible-ui-framework';
 import { StatusCell } from '@ansible/common-ui/Status';
 import {
@@ -20,13 +21,8 @@ export function useInventoriesColumns(options?: { disableSort?: boolean; disable
   const { t } = useTranslation();
   const nameTo = useCallback(
     (inventory: Inventory) => {
-      const kinds: { [key: string]: string } = {
-        '': 'inventory',
-        smart: 'smart_inventory',
-        constructed: 'constructed_inventory',
-      };
       return getPageUrl(AwxRoute.InventoryDetails, {
-        params: { inventory_type: kinds[inventory.kind], id: inventory.id },
+        params: { inventory_type: INVENTORYURLPATHS[inventory.kind], id: inventory.id },
       });
     },
     [getPageUrl]
@@ -45,6 +41,8 @@ export function useInventoriesColumns(options?: { disableSort?: boolean; disable
       type: 'text',
       value: (inventory: Inventory) => {
         switch (inventory.kind) {
+          case 'project':
+            return t('Project inventory');
           case 'smart':
             return t('Smart inventory');
           case 'constructed':
