@@ -12,7 +12,8 @@ import {
 } from '@patternfly/react-core';
 import { CircleIcon, EllipsisVIcon } from '@patternfly/react-icons';
 import { TableContext } from '@patternfly/react-table';
-import { ComponentClass, FunctionComponent, useContext, useEffect, useMemo, useState } from 'react';
+import type { ComponentClass, FunctionComponent } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
@@ -30,6 +31,7 @@ import {
 } from './PageAction';
 import { PageActionSwitch } from './PageActionSwitch';
 import { isPageActionHidden, usePageActionDisabled } from './PageActionUtils';
+import { getDropdownToggleVariant } from './getDropdownToggleVariant';
 
 const StyledDropdownItem = styled.div<{ $hasSwitches: boolean; $isDanger: boolean }>`
   --pf-v6-c-dropdown__menu-item-icon--Width: ${({ $hasSwitches }) =>
@@ -82,6 +84,7 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
   actions = filterActionSeperators(actions);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownOpenRef = useRef(false);
   const hasBulkActions = useMemo(
     () =>
       !actions.every(
@@ -104,30 +107,23 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       ) !== undefined,
     [actions]
   );
-
-  useEffect(() => {
-    onOpen?.(label ?? 'default', dropdownOpen);
-  }, [dropdownOpen, label, onOpen, props]);
-
-  // isOpen is gated by !isDisabled, so also clear state or the menu reopens on re-enable.
-  useEffect(() => {
-    if (isDisabled) {
-      setDropdownOpen(false);
+  const wasDisabledRef = useRef(Boolean(isDisabled));
+  useLayoutEffect(() => {
+    if (!wasDisabledRef.current && isDisabled) {
+      onOpen?.(label ?? 'default', false);
     }
-  }, [isDisabled]);
-
+    wasDisabledRef.current = Boolean(isDisabled);
+  }, [isDisabled, label, onOpen]);
+  if (isDisabled && dropdownOpen) {
+    dropdownOpenRef.current = false;
+    setDropdownOpen(false);
+  }
   const id = getID(props.label ?? 'actions-dropdown');
-
   if (actions.length === 0) return <></>;
-  const isPrimary =
-    !props.iconOnly &&
-    (variant === ButtonVariant.primary || (hasBulkActions && !!selectedItems?.length));
-  /** Turn primary button to secondary if there are items selected */
-  const isSecondary =
-    variant === ButtonVariant.primary && !hasBulkActions && !!selectedItems?.length;
+  const hasSelections = Boolean(selectedItems?.length);
+  const toggleVariant = getDropdownToggleVariant(variant, iconOnly, hasBulkActions, hasSelections);
   const isKebab = Boolean(!label && !icon);
   const CustomIcon = icon;
-
   const getToolTipContent = () => {
     if (isDisabled) {
       return isDisabled;
@@ -139,13 +135,10 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       return undefined;
     }
   };
-
   const tooltipContent = getToolTipContent();
-
   const dropdownMenuLabel: string | JSX.Element | undefined = iconOnly ? undefined : label;
   const toggleAriaLabel =
     props.ariaLabel || label || (isKebab ? 'kebab dropdown toggle' : 'dropdown toggle');
-  // Keep focusable for tooltip a11y: aria-disabled + pf-m-disabled, not native disabled.
   const toggleClassName = [
     isKebab ? 'toggle-kebab' : 'toggle-dropdown',
     isDisabled ? 'pf-m-disabled' : undefined,
@@ -155,19 +148,25 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
   const toggleStyle = isDisabled
     ? ({ pointerEvents: 'unset', cursor: 'not-allowed' } as const)
     : undefined;
+  const updateDropdownOpen = (isOpen: boolean) => {
+    if (dropdownOpenRef.current === isOpen) return;
+    dropdownOpenRef.current = isOpen;
+    setDropdownOpen(isOpen);
+    onOpen?.(label ?? 'default', isOpen);
+  };
   const closeDropdown = () => {
     if (!isDisabled) {
-      setDropdownOpen(false);
+      updateDropdownOpen(false);
     }
   };
   const setDropdownOpenIfEnabled = (isOpen: boolean) => {
     if (!isDisabled) {
-      setDropdownOpen(isOpen);
+      updateDropdownOpen(isOpen);
     }
   };
   const toggleDropdown = () => {
     if (!isDisabled) {
-      setDropdownOpen(!dropdownOpen);
+      updateDropdownOpen(!dropdownOpenRef.current);
     }
   };
   const renderToggle = (toggleRef: React.Ref<MenuToggleElement>) => (
@@ -181,7 +180,7 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       aria-disabled={Boolean(isDisabled)}
       style={toggleStyle}
       aria-label={toggleAriaLabel}
-      variant={isSecondary ? 'secondary' : isPrimary ? 'primary' : 'plain'}
+      variant={toggleVariant}
       onClick={toggleDropdown}
       isExpanded={dropdownOpen && !isDisabled}
       icon={CustomIcon ? <CustomIcon /> : undefined}
@@ -189,9 +188,6 @@ export function PageActionDropdown<T extends object>(props: PageActionDropdownPr
       {dropdownMenuLabel ?? (CustomIcon ? null : <EllipsisVIcon />)}
     </MenuToggle>
   );
-
-  // Keep a single MenuToggle mounted as isDisabled changes; swapping toggle types
-  // remounts the control and flashes adjacent pinned actions.
   return (
     <Tooltip content={tooltipContent} trigger={tooltipContent ? undefined : 'manual'}>
       <Dropdown
