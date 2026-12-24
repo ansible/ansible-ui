@@ -3,9 +3,15 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router-dom';
 import { SWRConfig } from 'swr';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { EdaItemsResponse } from './EdaItemsResponse';
 import { edaAPI } from './eda-utils';
-import { useEdaView } from './useEventDrivenView';
+import {
+  EDA_POLL_INTERVAL_MS,
+  edaItemPollInterval,
+  edaListPollInterval,
+  useEdaView,
+} from './useEventDrivenView';
 
 const server = setupServer();
 
@@ -17,7 +23,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 
 describe('useEdaView', () => {
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-  afterEach(() => server.resetHandlers());
+  afterEach(() => {
+    server.resetHandlers();
+    vi.useRealTimers();
+  });
   afterAll(() => server.close());
 
   it('should load page items, update an item, and refresh selection', async () => {
@@ -112,5 +121,89 @@ describe('useEdaView', () => {
     await waitFor(() => {
       expect(result.current.page).toBe(1);
     });
+  });
+
+  it('should poll while a listed item is transient and stop once settled', async () => {
+    // AAP-103745: EDA views never revalidated, so a project stuck in a
+    // transient state (e.g. pending) stayed stale until a full page reload.
+    vi.useFakeTimers();
+    let fetchCount = 0;
+    server.use(
+      http.get(edaAPI`/event-streams/`, () => {
+        fetchCount++;
+        return HttpResponse.json({
+          count: 1,
+          results: [{ id: 1, state: fetchCount === 1 ? 'pending' : 'completed' }],
+        });
+      })
+    );
+
+    const { result } = renderHook(
+      () =>
+        useEdaView<{ id: number; state: string }>({
+          url: edaAPI`/event-streams/`,
+          pollWhile: (item) => item.state === 'pending',
+        }),
+      { wrapper }
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(fetchCount).toBe(1);
+    expect(result.current.pageItems?.[0]?.state).toBe('pending');
+
+    // The transient item keeps the view revalidating on the poll interval
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(EDA_POLL_INTERVAL_MS);
+    });
+    expect(fetchCount).toBe(2);
+    expect(result.current.pageItems?.[0]?.state).toBe('completed');
+
+    // Once settled the polling stops
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(EDA_POLL_INTERVAL_MS * 3);
+    });
+    expect(fetchCount).toBe(2);
+  });
+
+  it('should fetch only once when no pollWhile option is given', async () => {
+    let fetchCount = 0;
+    server.use(
+      http.get(edaAPI`/event-streams/`, () => {
+        fetchCount++;
+        return HttpResponse.json({
+          count: 1,
+          results: [{ id: 1, state: 'pending' }],
+        });
+      })
+    );
+
+    const { result } = renderHook(
+      () => useEdaView<{ id: number; state: string }>({ url: edaAPI`/event-streams/` }),
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(result.current.pageItems?.[0]?.state).toBe('pending');
+    });
+    expect(fetchCount).toBe(1);
+  });
+
+  it('edaListPollInterval returns the interval while any listed item is transient', () => {
+    const interval = edaListPollInterval<{ state: string }>((item) => item.state === 'pending');
+    const transient = { count: 2, results: [{ state: 'completed' }, { state: 'pending' }] };
+    const settled = { count: 2, results: [{ state: 'completed' }, { state: 'failed' }] };
+    expect(interval(transient as EdaItemsResponse<{ state: string }>)).toBe(EDA_POLL_INTERVAL_MS);
+    expect(interval(settled as EdaItemsResponse<{ state: string }>)).toBe(0);
+    expect(interval({ count: 0, results: [] })).toBe(0);
+    expect(interval(undefined)).toBe(0);
+  });
+
+  it('edaItemPollInterval returns the interval while the item is transient', () => {
+    const interval = edaItemPollInterval<{ state: string }>((item) => item.state === 'pending');
+    expect(interval({ state: 'pending' })).toBe(EDA_POLL_INTERVAL_MS);
+    expect(interval({ state: 'completed' })).toBe(0);
+    expect(interval(undefined)).toBe(0);
   });
 });

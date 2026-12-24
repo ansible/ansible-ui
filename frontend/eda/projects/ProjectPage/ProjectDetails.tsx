@@ -11,6 +11,8 @@ import { capitalizeFirstLetter } from '@ansible/ansible-ui-framework/utils/strin
 import { LastModifiedPageDetail } from '@ansible/common-ui/LastModifiedPageDetail';
 import { StatusCell } from '@ansible/common-ui/Status';
 import { useGetItem } from '@ansible/common-ui/crud/useGet';
+import { isProjectSyncing } from '../hooks/useSyncProject';
+import { edaItemPollInterval } from '../../common/useEventDrivenView';
 import {
   Content,
   ContentVariants,
@@ -27,7 +29,10 @@ export function ProjectDetails() {
   const { t } = useTranslation();
   const params = useParams<{ id: string }>();
   const getPageUrl = useGetPageUrl();
-  const { data: project } = useGetItem<EdaProjectRead>(edaAPI`/projects/`, params.id);
+  const { data: project } = useGetItem<EdaProjectRead>(edaAPI`/projects/`, params.id, {
+    // AAP-103745: keep the details fresh while the project sync is in flight.
+    refreshInterval: edaItemPollInterval(isProjectSyncing),
+  });
   if (!project) {
     return <LoadingPage />;
   }
