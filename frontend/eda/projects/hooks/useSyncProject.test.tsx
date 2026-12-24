@@ -5,7 +5,7 @@
 import { renderHook, act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { useSyncProject } from './useSyncProject';
+import { useSyncProject, isProjectSyncing } from './useSyncProject';
 import { EdaProject } from '../../interfaces/EdaProject';
 import { PageDialogProvider } from '../../../../framework/PageDialogs/PageDialog';
 import { FrameworkTranslationsProvider } from '../../../../framework/useFrameworkTranslations';
@@ -260,5 +260,21 @@ describe('useSyncProject hook', () => {
 
     const submitButton = screen.getByRole('button', { name: 'Sync projects' });
     expect(submitButton).toHaveClass('pf-m-danger');
+  });
+});
+
+describe('isProjectSyncing', () => {
+  it.each([
+    ['pending', true],
+    ['running', true],
+    ['completed', false],
+    ['failed', false],
+  ])('returns %s -> %s', (state, expected) => {
+    const project = { import_state: state } as EdaProject;
+    expect(isProjectSyncing(project)).toBe(expected);
+  });
+
+  it('returns false for a missing project', () => {
+    expect(isProjectSyncing(undefined)).toBe(false);
   });
 });

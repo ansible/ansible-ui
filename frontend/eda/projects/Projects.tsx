@@ -15,6 +15,7 @@ import { useProjectActions } from './hooks/useProjectActions';
 import { useProjectColumns } from './hooks/useProjectColumns';
 import { useProjectFilters } from './hooks/useProjectFilters';
 import { useProjectsActions } from './hooks/useProjectsActions';
+import { isProjectSyncing } from './hooks/useSyncProject';
 import { useEdaConfig } from '../common/useEdaConfig';
 import { useGetDocsUrl } from '@ansible/common-ui/utils/useGetDocsUrl';
 
@@ -27,6 +28,8 @@ export function Projects() {
     url: edaAPI`/projects/`,
     toolbarFilters,
     tableColumns,
+    // AAP-103745: keep the list fresh while a project sync is in flight.
+    pollWhile: isProjectSyncing,
   });
   const toolbarActions = useProjectsActions(view);
   const { data, isLoading } = useOptions<OptionsResponse<ActionsResponse>>(edaAPI`/projects/`);

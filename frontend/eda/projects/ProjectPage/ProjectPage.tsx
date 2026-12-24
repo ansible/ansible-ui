@@ -20,10 +20,10 @@ import { useParams } from 'react-router-dom';
 import { edaAPI } from '../../common/eda-utils';
 import { EdaProject } from '../../interfaces/EdaProject';
 import { ActionsResponse, OptionsResponse } from '../../interfaces/OptionsResponse';
-import { ImportStateEnum } from '../../interfaces/generated/eda-api';
 import { EdaRoute } from '../../main/EdaRoutes';
 import { useDeleteProjects } from '../hooks/useDeleteProjects';
-import { useSyncProject } from '../hooks/useSyncProject';
+import { isProjectSyncing, useSyncProject } from '../hooks/useSyncProject';
+import { edaItemPollInterval } from '../../common/useEventDrivenView';
 
 export function ProjectPage() {
   const { t } = useTranslation();
@@ -35,7 +35,12 @@ export function ProjectPage() {
   );
   const canEditProject = Boolean(data && data.actions && data.actions['PATCH']);
 
-  const { data: project, refresh } = useGet<EdaProject>(edaAPI`/projects/${params.id ?? ''}/`);
+  const { data: project, refresh } = useGet<EdaProject>(
+    edaAPI`/projects/${params.id ?? ''}/`,
+    undefined,
+    // AAP-103745: keep the page fresh while the project sync is in flight.
+    { refreshInterval: edaItemPollInterval(isProjectSyncing) }
+  );
   const deleteProjects = useDeleteProjects((deleted) => {
     if (deleted.length > 0) {
       pageNavigate(EdaRoute.Projects);
@@ -53,12 +58,7 @@ export function ProjectPage() {
         icon: SyncAltIcon,
         isPinned: true,
         label: t('Sync project'),
-        isHidden: (project: EdaProject) => {
-          return (
-            project?.import_state === ImportStateEnum.Pending ||
-            project?.import_state === ImportStateEnum.Running
-          );
-        },
+        isHidden: (project: EdaProject) => isProjectSyncing(project),
         onClick: (project: EdaProject) => syncProject([project]),
       },
       {

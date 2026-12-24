@@ -15,6 +15,25 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { EdaItemsResponse } from './EdaItemsResponse';
 
+/** Poll cadence for EDA views while a listed item is in a transient state. */
+export const EDA_POLL_INTERVAL_MS = 5000;
+
+/**
+ * Builds an SWR refreshInterval that keeps an EDA list revalidating while any
+ * listed item matches pollWhile, and stops polling once everything settled
+ * (AAP-103745: statuses used to go stale until a full page reload).
+ */
+export function edaListPollInterval<T>(
+  pollWhile: (item: T) => boolean
+): (latest?: EdaItemsResponse<T>) => number {
+  return (latest) => ((latest?.results ?? []).some(pollWhile) ? EDA_POLL_INTERVAL_MS : 0);
+}
+
+/** Single-item variant of edaListPollInterval, for detail pages. */
+export function edaItemPollInterval<T>(pollWhile: (item: T) => boolean): (latest?: T) => number {
+  return (latest) => (latest && pollWhile(latest) ? EDA_POLL_INTERVAL_MS : 0);
+}
+
 export type IEdaView<T extends { id: number | string }> = IView &
   ISelected<T> & {
     itemCount: number | undefined;
@@ -36,6 +55,8 @@ export function useEdaView<T extends { id: number | string }>(options: {
   defaultSort?: string | undefined;
   defaultSortDirection?: 'asc' | 'desc' | undefined;
   defaultSelection?: T[];
+  /** Keep revalidating while any listed item matches (opt-in, AAP-103745). */
+  pollWhile?: (item: T) => boolean;
 }): IEdaView<T> {
   let { url } = options;
   const { toolbarFilters, tableColumns, disableQueryString } = options;
@@ -71,7 +92,12 @@ export function useEdaView<T extends { id: number | string }>(options: {
     url += lastQueryString;
   }
   const fetcher = useFetcher();
-  const response = useSWR<EdaItemsResponse<T>>(url, fetcher);
+  const pollWhile = options.pollWhile;
+  const swrConfiguration = useMemo(
+    () => (pollWhile ? { refreshInterval: edaListPollInterval(pollWhile) } : undefined),
+    [pollWhile]
+  );
+  const response = useSWR<EdaItemsResponse<T>>(url, fetcher, swrConfiguration);
   const { data, mutate } = response;
   const refresh = useCallback(async () => {
     await mutate().finally(() => {});

@@ -1,6 +1,7 @@
 import { postRequest, requestGet } from '@ansible/common-ui/crud/Data';
 import { useCallback, useMemo } from 'react';
 import { EdaProject } from '../../interfaces/EdaProject';
+import { ImportStateEnum } from '../../interfaces/generated/eda-api';
 import { edaAPI } from '../../common/eda-utils';
 import { useTranslation } from 'react-i18next';
 import { useProjectColumns } from './useProjectColumns';
@@ -8,6 +9,17 @@ import { useEdaBulkConfirmation } from '../../common/useEdaBulkConfirmation';
 import { EdaItemsResponse } from '../../common/EdaItemsResponse';
 import { compareStrings, usePageAlertToaster } from '@ansible/ansible-ui-framework';
 import { EdaRulebookActivation } from '../../interfaces/EdaRulebookActivation';
+
+/**
+ * True while a project's import is in a transient state — used to keep views
+ * polling until the sync settles and to hide the Sync action meanwhile.
+ */
+export function isProjectSyncing(project?: Pick<EdaProject, 'import_state'>): boolean {
+  return (
+    project?.import_state === ImportStateEnum.Pending ||
+    project?.import_state === ImportStateEnum.Running
+  );
+}
 
 export function useSyncProject(onComplete: (projects: EdaProject[]) => void) {
   const bulkAction = useEdaBulkConfirmation<EdaProject>();
