@@ -141,11 +141,15 @@ export function PageSettingsProvider(props: {
       ...settings,
       language: isPageSettingLanguagePreference(settings.language) ? settings.language : 'browser',
     };
+    applyLanguage(settings.language ?? 'browser');
     return settings;
   });
 
   const setSettings = useCallback((settings: IPageSettings) => {
     localStorage.setItem('user-preferences', JSON.stringify(settings));
+    if (settings.language) {
+      applyLanguage(settings.language);
+    }
     setSettingsState(settings);
   }, []);
 
@@ -156,12 +160,6 @@ export function PageSettingsProvider(props: {
         : 'light'
       : settings.theme;
   }, [settings.theme]);
-
-  useEffect(() => {
-    if (settings.language) {
-      applyLanguage(settings.language);
-    }
-  }, [settings.language]);
 
   useEffect(() => {
     setSettingsState((settings) => {
