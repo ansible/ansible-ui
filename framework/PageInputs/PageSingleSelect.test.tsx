@@ -407,8 +407,8 @@ describe('PageSingleSelect', () => {
 
     expect(screen.getByRole('button', { name: 'Option 0' })).toBeInTheDocument();
   });
-  
-    it('renders a divider after options marked with dividerAfter', async () => {
+
+  it('renders a divider after options marked with dividerAfter', async () => {
     const user = userEvent.setup();
     const searchRef = { current: document.createElement('input') };
     document.body.appendChild(searchRef.current);
