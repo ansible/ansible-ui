@@ -67,7 +67,7 @@ describe('ScheduleLabelSelect', () => {
     const { user } = renderSelector();
     await readyInput();
 
-    const formGroup = screen.getByTestId(/input-form-group$/);
+    const formGroup = screen.getByTestId(/-form-group$/);
     await user.click(within(formGroup).getAllByRole('button')[0]);
 
     expect(await screen.findByText('Label availability')).toBeVisible();
