@@ -89,6 +89,20 @@ export function useLaunchedByToolbarFilter() {
   );
 }
 
+export function useScheduleNameToolbarFilter() {
+  const { t } = useTranslation();
+  return useMemo<IToolbarFilter>(
+    () => ({
+      key: 'schedule',
+      label: t('Schedule'),
+      type: ToolbarFilterType.MultiText,
+      query: 'schedule__name__icontains',
+      comparison: 'contains',
+    }),
+    [t]
+  );
+}
+
 export function useModifiedByToolbarFilter() {
   const { t } = useTranslation();
   return useMemo<IToolbarFilter>(

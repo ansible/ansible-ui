@@ -59,13 +59,13 @@ describe('useJobsFilters', () => {
     await waitFor(
       () => {
         expect(result.current).toBeDefined();
-        expect(result.current.length).toEqual(28);
+        expect(result.current.length).toEqual(29);
       },
       { timeout: 10000 }
     );
 
-    // 24 filterable fields from API + 4 additional filters (search, labels, launched-by, limit) = 28 total
-    expect(result.current).toHaveLength(28);
+    // 24 filterable fields from API + 5 additional filters (search, labels, launched-by, schedule, limit) = 29 total
+    expect(result.current).toHaveLength(29);
   });
 
   test('Includes launched-by filter', { timeout: 15000 }, async () => {
@@ -83,6 +83,22 @@ describe('useJobsFilters', () => {
     expect(launchedByFilter?.query).toBe('created_by__username__icontains');
     expect(launchedByFilter?.label).toBe('Launched by');
   });
+  test('Includes schedule filter', { timeout: 15000 }, async () => {
+    const { result } = renderHook(() => useJobsFilters());
+
+    await waitFor(
+      () => {
+        expect(result.current.length).toBeGreaterThan(0);
+      },
+      { timeout: 10000 }
+    );
+
+    const scheduleFilter = result.current.find((f) => f.key === 'schedule');
+    expect(scheduleFilter).toBeDefined();
+    expect(scheduleFilter?.query).toBe('schedule__name__icontains');
+    expect(scheduleFilter?.label).toBe('Schedule');
+  });
+
 
   test('filters jobs by a hybrid node hostname', async () => {
     server.use(
