@@ -15,10 +15,21 @@ import {
   useMappingToolbarActions,
 } from './useMappingActions';
 
-const mockPageNavigate = vi.fn();
-const mockGetPageUrl = vi.fn((route: string) => `/mock/${route}`);
-const mockDeleteMappings = vi.fn();
-const mockOpenManageMappingOrder = vi.fn();
+const {
+  mockPageNavigate,
+  mockGetPageUrl,
+  mockDeleteMappings,
+  mockOpenManageMappingOrder,
+  mockUseOptions,
+} = vi.hoisted(() => ({
+  mockPageNavigate: vi.fn(),
+  mockGetPageUrl: vi.fn((route: string) => `/mock/${route}`),
+  mockDeleteMappings: vi.fn(),
+  mockOpenManageMappingOrder: vi.fn(),
+  mockUseOptions: vi.fn((): { data: { actions: Record<string, Record<string, never>> } } => ({
+    data: { actions: { POST: {} } },
+  })),
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -49,6 +60,10 @@ vi.mock('./useManageMappings', () => ({
   useManageMappings: () => ({ openManageMappingOrder: mockOpenManageMappingOrder }),
 }));
 
+vi.mock('@ansible/common-ui/crud/useOptions', () => ({
+  useOptions: mockUseOptions,
+}));
+
 const mockView = {
   unselectItemsAndRefresh: vi.fn(),
   refresh: vi.fn(),
@@ -65,6 +80,8 @@ const mapping = {
 describe('useMappingToolbarActions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Default: the caller may create mappings (admin-like).
+    mockUseOptions.mockReturnValue({ data: { actions: { POST: {} } } });
   });
 
   test('should expose create, manage, and delete toolbar actions', () => {
@@ -91,6 +108,41 @@ describe('useMappingToolbarActions', () => {
         action.type === PageActionType.Button && action.label === 'Delete mappings'
     );
     expect(deleteAction?.selection).toBe(PageActionSelection.Multiple);
+  });
+
+  test('should enable create and manage when POST is allowed', () => {
+    const { result } = renderHook(() => useMappingToolbarActions(mockView, '12'));
+
+    const createAction = result.current.find(
+      (action): action is IPageActionLink =>
+        action.type === PageActionType.Link && action.label === 'Create mapping'
+    );
+    expect(createAction?.isDisabled).toBeUndefined();
+
+    const manageAction = result.current.find(
+      (action): action is IPageActionButtonSingle<AuthenticatorMap> =>
+        action.type === PageActionType.Button && action.label === 'Manage mappings'
+    );
+    expect(manageAction?.isDisabled).toBeUndefined();
+  });
+
+  test('should disable create and manage when POST is not allowed (AAP-67517)', () => {
+    // A Platform Auditor gets no POST action from the API's OPTIONS — the UI
+    // must not let them enter the create/manage screens.
+    mockUseOptions.mockReturnValue({ data: { actions: {} } });
+    const { result } = renderHook(() => useMappingToolbarActions(mockView, '12'));
+
+    const createAction = result.current.find(
+      (action): action is IPageActionLink =>
+        action.type === PageActionType.Link && action.label === 'Create mapping'
+    );
+    expect(createAction?.isDisabled).toBeTruthy();
+
+    const manageAction = result.current.find(
+      (action): action is IPageActionButtonSingle<AuthenticatorMap> =>
+        action.type === PageActionType.Button && action.label === 'Manage mappings'
+    );
+    expect(manageAction?.isDisabled).toBeTruthy();
   });
 });
 
