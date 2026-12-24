@@ -613,4 +613,23 @@ describe('FormGroupTypeAheadMultiSelect Component', () => {
 
     expect(onHandleSelection).not.toHaveBeenCalled();
   });
+
+  describe('Accessibility', () => {
+    it('labels the input for screen readers', () => {
+      renderComponent();
+
+      // The input must be announced with its field label, not PatternFly's
+      // default "Type to filter".
+      expect(screen.getByRole('textbox', { name: 'Select Teams' })).toBeInTheDocument();
+    });
+
+    it('has autocomplete="off" on the input element', () => {
+      renderComponent();
+
+      // PatternFly's TextInputGroupMain spreads unknown props onto the wrapper
+      // div; autocomplete must be forwarded via inputProps to reach the input.
+      const input = screen.getByPlaceholderText('Type to search...');
+      expect(input).toHaveAttribute('autocomplete', 'off');
+    });
+  });
 });
