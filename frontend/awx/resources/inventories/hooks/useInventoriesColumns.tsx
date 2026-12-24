@@ -13,7 +13,40 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Inventory } from '../../../interfaces/Inventory';
 import { AwxRoute } from '../../../main/AwxRoutes';
-import { type WebSocketInventory } from '../Inventories';
+
+export type InventoryStatusTooltipKey = 'noFailures' | 'hasFailures' | 'notConfigured';
+
+/**
+ * Computes the sync status and which tooltip message applies for the Status
+ * column of the inventories list. The tooltip must agree with the status: an
+ * inventory whose sources have sync failures must not claim "No inventory sync
+ * failures" (AAP-94051).
+ */
+export function buildInventoryStatusCellProps(inventory: {
+  has_inventory_sources: boolean;
+  inventory_sources_with_failures: number;
+  status?: string;
+}): { status: string; tooltipKey: InventoryStatusTooltipKey } {
+  let syncStatus = 'disabled';
+  if (inventory.has_inventory_sources) {
+    if (inventory.inventory_sources_with_failures) {
+      syncStatus = 'error';
+    } else {
+      syncStatus = 'successful';
+    }
+    if (typeof inventory.status === 'string') {
+      syncStatus = inventory.status;
+    }
+  }
+
+  let tooltipKey: InventoryStatusTooltipKey = 'notConfigured';
+  if (inventory.has_inventory_sources) {
+    // AAP-94051: the tooltip must agree with the status cell — an error status
+    // must not claim "No inventory sync failures".
+    tooltipKey = syncStatus === 'error' ? 'hasFailures' : 'noFailures';
+  }
+  return { status: syncStatus, tooltipKey };
+}
 
 export function useInventoriesColumns(options?: { disableSort?: boolean; disableLinks?: boolean }) {
   const getPageUrl = useGetPageUrl();
@@ -67,32 +100,19 @@ export function useInventoriesColumns(options?: { disableSort?: boolean; disable
         if (inventory.kind !== '') {
           return null;
         }
-        let syncStatus = 'disabled';
-        if (inventory.has_inventory_sources) {
-          if (inventory.inventory_sources_with_failures) {
-            syncStatus = 'error';
-          } else {
-            syncStatus = 'successful';
-          }
-          if ('status' in inventory) {
-            syncStatus = (inventory as WebSocketInventory).status;
-          }
-        }
-
+        const { status, tooltipKey } = buildInventoryStatusCellProps(inventory);
         let tooltip = '';
-        if (inventory.has_inventory_sources) {
+        if (tooltipKey === 'hasFailures') {
+          tooltip = t`Inventory sources with active failures`;
+        } else if (tooltipKey === 'noFailures') {
           tooltip = t`No inventory sync failures`;
         } else {
           tooltip = t`Not configured for inventory sync.`;
         }
 
-        if (!tooltip) {
-          return <StatusCell status={syncStatus} />;
-        }
-
         return (
           <Tooltip content={tooltip} position="top">
-            <StatusCell status={syncStatus} />
+            <StatusCell status={status} />
           </Tooltip>
         );
       },
