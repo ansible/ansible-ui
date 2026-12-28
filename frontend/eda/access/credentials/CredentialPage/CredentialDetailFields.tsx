@@ -16,24 +16,31 @@ export function CredentialDetailFields(props: {
 }) {
   const { t } = useTranslation();
   const { credential, inputSources = {} } = props;
+  const credentialInputs = credential.inputs ?? {};
 
-  if (!credential?.inputs) return <></>;
+  if (Object.keys(credentialInputs).length === 0 && Object.keys(inputSources).length === 0) {
+    return <></>;
+  }
 
   const enabledOptions: string[] = [];
-  Object.entries(credential.inputs).forEach(([label, value]) => {
+  Object.entries(credentialInputs).forEach(([label, value]) => {
     if (typeof value === 'boolean' && value === true) {
       enabledOptions.push(capitalizeFirstLetter(label));
     }
   });
 
+  const extraFieldNames = Object.keys(inputSources).filter(
+    (fieldName) => !(fieldName in credentialInputs)
+  );
+
   return (
     <>
-      {Object.entries(credential.inputs).map(([fieldName, fieldValue]) => {
+      {Object.entries(credentialInputs).map(([fieldName, fieldValue]) => {
         const inputSource = inputSources[fieldName];
         const isBoolean = typeof fieldValue === 'boolean';
 
-        if (isBoolean) {
-          return <></>;
+        if (isBoolean && !inputSource) {
+          return null;
         }
 
         if (inputSource) {
@@ -50,6 +57,19 @@ export function CredentialDetailFields(props: {
           <PageDetail key={fieldName} label={capitalizeFirstLetter(fieldName)}>
             {fieldValue === '$encrypted$' ? t('Encrypted') : String(fieldValue)}
           </PageDetail>
+        );
+      })}
+      {extraFieldNames.map((fieldName) => {
+        const inputSource = inputSources[fieldName];
+        if (!inputSource) {
+          return null;
+        }
+        return (
+          <CredentialExternalField
+            key={fieldName}
+            fieldName={fieldName}
+            inputSource={inputSource}
+          />
         );
       })}
       {enabledOptions.length > 0 && (
