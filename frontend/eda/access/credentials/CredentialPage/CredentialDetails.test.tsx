@@ -98,4 +98,59 @@ describe('CredentialDetails', () => {
       expect(screen.getByText('example.com')).toBeInTheDocument();
     });
   });
+
+  it('should render input sources that are not stored on the credential', async () => {
+    server.use(
+      http.get(edaAPI`/eda-credentials/1/`, () =>
+        HttpResponse.json({
+          ...mockCredential,
+          inputs: { username: 'admin' },
+        })
+      ),
+      http.get(edaAPI`/eda-credentials/2/`, () =>
+        HttpResponse.json({
+          id: 2,
+          name: 'Vault lookup',
+          credential_type: { id: 9, name: 'HashiCorp Vault Secret Lookup', kind: 'external' },
+        })
+      ),
+      http.get('*/credential-input-sources/*', () =>
+        HttpResponse.json({
+          count: 3,
+          next: null,
+          previous: null,
+          results: [
+            {
+              id: 10,
+              input_field_name: 'username',
+              source_credential: 2,
+              metadata: { secret_path: 'kv/user', secret_key: 'username' },
+            },
+            {
+              id: 11,
+              input_field_name: 'password',
+              source_credential: 2,
+              metadata: { secret_path: 'kv/user', secret_key: 'password' },
+            },
+            {
+              id: 12,
+              input_field_name: 'ssh_key_data',
+              source_credential: 2,
+              metadata: { secret_path: 'kv/user', secret_key: 'private_key' },
+            },
+          ],
+        })
+      )
+    );
+
+    renderCredentialDetails();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('password-*')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('username-*')).toHaveTextContent('Vault lookup');
+    expect(screen.getByTestId('password-*')).toHaveTextContent('Vault lookup');
+    expect(screen.getByTestId('ssh-key-data-*')).toHaveTextContent('Vault lookup');
+    expect(screen.getAllByText('Metadata')).toHaveLength(3);
+  });
 });
