@@ -312,7 +312,7 @@ export function JobTemplateDetails({
       </PromptDetail>
       <PromptDetail
         label={t('Forks')}
-        isEmpty={!forks}
+        isEmpty={Number.isNaN(forks)}
         isOverridden={forks !== template.forks}
         overriddenValue={template.forks}
       >
@@ -331,7 +331,7 @@ export function JobTemplateDetails({
       </PromptDetail>
       <PromptDetail
         label={t('Verbosity')}
-        isEmpty={!verbosity}
+        isEmpty={verbosity === null}
         isOverridden={verbosity !== template.verbosity}
         overriddenValue={templateVerbosityString}
       >
@@ -339,7 +339,7 @@ export function JobTemplateDetails({
       </PromptDetail>
       <PromptDetail
         label={t('Show changes')}
-        isEmpty={!diffMode}
+        isEmpty={diffMode === null}
         isOverridden={diffMode !== template.diff_mode}
         overriddenValue={template.diff_mode ? t`On` : t`Off`}
       >
@@ -347,7 +347,7 @@ export function JobTemplateDetails({
       </PromptDetail>
       <PromptDetail
         label={t('Job slicing')}
-        isEmpty={!jobSliceCount}
+        isEmpty={jobSliceCount === null}
         isOverridden={jobSliceCount !== template.job_slice_count}
         overriddenValue={template.job_slice_count}
       >
@@ -355,7 +355,7 @@ export function JobTemplateDetails({
       </PromptDetail>
       <PromptDetail
         label={t('Timeout')}
-        isEmpty={!timeout}
+        isEmpty={Number.isNaN(timeout)}
         isOverridden={timeout !== template.timeout}
         overriddenValue={templateTimeoutString}
       >

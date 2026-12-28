@@ -64,11 +64,11 @@ export interface WorkflowNode {
   job_tags: null;
   skip_tags: null;
   limit: null;
-  diff_mode: null;
-  verbosity: null;
+  diff_mode: boolean | null;
+  verbosity: 0 | 1 | 2 | 3 | 4 | 5 | null;
   execution_environment: null;
-  forks: null;
-  job_slice_count: null;
+  forks: number | null;
+  job_slice_count: number | null;
   timeout: number | null;
   workflow_job_template: number;
   unified_job_template: number;
