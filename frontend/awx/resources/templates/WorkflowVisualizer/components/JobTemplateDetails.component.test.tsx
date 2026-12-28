@@ -153,6 +153,36 @@ describe('JobTemplateDetails', () => {
     expect(screen.getByText('playbook.yml')).toBeInTheDocument();
   });
 
+  it('should show an overridden timeout of 0 instead of hiding the row (AAP-71571)', () => {
+    const node: GraphNodeData = {
+      ...mockNodeData,
+      resource: { ...mockNodeData.resource, timeout: 0 },
+    };
+    renderComponent(node);
+    expect(screen.getByText('Timeout')).toBeInTheDocument();
+    expect(screen.getByText('0 min 0 sec')).toBeInTheDocument();
+  });
+
+  it('should show an overridden forks value of 0 instead of hiding the row', () => {
+    const node: GraphNodeData = {
+      ...mockNodeData,
+      resource: { ...mockNodeData.resource, forks: 0 },
+    };
+    renderComponent(node);
+    expect(screen.getByText('Forks')).toBeInTheDocument();
+  });
+
+  it('should show verbosity 0 (Normal) instead of hiding the row', () => {
+    renderComponent();
+    expect(screen.getByText('0 (Normal)')).toBeInTheDocument();
+  });
+
+  it('should show show-changes Off instead of hiding the row', () => {
+    renderComponent();
+    expect(screen.getByText('Show changes')).toBeInTheDocument();
+    expect(screen.getAllByText('Off').length).toBeGreaterThan(0);
+  });
+
   it('should render the job type field', () => {
     renderComponent();
     expect(screen.getAllByText('run').length).toBeGreaterThan(0);
