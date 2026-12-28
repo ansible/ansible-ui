@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SWRConfiguration } from 'swr';
 import { MemoryRouter } from 'react-router-dom';
@@ -62,10 +62,25 @@ const baseJob = {
   playbook_counts: { play_count: 1, task_count: 2 },
 } as unknown as Job;
 
+function emptyJobEvents() {
+  return {
+    data: {
+      count: 0,
+      results: [],
+      next: null,
+      previous: null,
+    } as AwxItemsResponse<JobEvent>,
+    refresh: vi.fn(),
+    isLoading: false,
+    error: undefined,
+  };
+}
+
 describe('JobStatusBar polling', () => {
   beforeEach(() => {
     mockPageNavigate.mockClear();
-    mockUseGet.mockClear();
+    mockUseGet.mockReset();
+    mockUseGet.mockImplementation(() => emptyJobEvents());
     vi.useRealTimers();
   });
 
@@ -96,6 +111,11 @@ describe('JobStatusBar polling', () => {
     renderJobStatusBar(runningJob);
 
     expect(mockUseGet.mock.calls[0][0]).toContain('/jobs/1/job_events/');
+    expect(mockUseGet.mock.calls[0][1]).toEqual({
+      page_size: 1,
+      event: 'playbook_on_start',
+      count_disabled: 1,
+    });
 
     const swrConfig = mockUseGet.mock.calls[0][2] as unknown as {
       refreshInterval: (data: AwxItemsResponse<JobEvent>) => number;
@@ -151,6 +171,56 @@ describe('JobStatusBar polling', () => {
     renderJobStatusBar(inventoryUpdateJob);
 
     expect(screen.queryByTestId('waiting-label')).not.toBeInTheDocument();
+  });
+
+  it('should hide the waiting label once playbook_on_start is returned', async () => {
+    mockUseGet.mockImplementation(() => ({
+      data: {
+        count: 1,
+        results: [{ event: 'playbook_on_start' }],
+        next: null,
+        previous: null,
+      } as AwxItemsResponse<JobEvent>,
+      refresh: vi.fn(),
+      isLoading: false,
+      error: undefined,
+    }));
+
+    const runningJob = {
+      ...baseJob,
+      status: 'running',
+      started: '2023-06-06T18:22:42Z',
+    } as unknown as Job;
+
+    renderJobStatusBar(runningJob);
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('waiting-label')).not.toBeInTheDocument();
+    });
+  });
+
+  it('should keep the waiting label when a different event is returned', () => {
+    mockUseGet.mockImplementation(() => ({
+      data: {
+        count: 1,
+        results: [{ event: 'verbose' }],
+        next: null,
+        previous: null,
+      } as AwxItemsResponse<JobEvent>,
+      refresh: vi.fn(),
+      isLoading: false,
+      error: undefined,
+    }));
+
+    const runningJob = {
+      ...baseJob,
+      status: 'running',
+      started: '2023-06-06T18:22:42Z',
+    } as unknown as Job;
+
+    renderJobStatusBar(runningJob);
+
+    expect(screen.getByTestId('waiting-label')).toBeInTheDocument();
   });
 
   it('should show waiting label for running playbook jobs before playbook starts', () => {
