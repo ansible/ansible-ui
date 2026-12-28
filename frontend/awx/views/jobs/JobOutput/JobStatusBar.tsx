@@ -62,7 +62,7 @@ export function JobStatusBar(props: Readonly<{ job: Job }>) {
     shouldPoll ? awxAPI`/jobs/${job.id.toString()}/job_events/` : undefined,
     {
       page_size: 1,
-      counter: 1,
+      event: 'playbook_on_start',
       count_disabled: 1,
     },
     { refreshInterval }
