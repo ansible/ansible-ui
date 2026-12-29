@@ -473,6 +473,60 @@ describe('validationHelpers', () => {
         })
       ).toThrow(RequestError);
     });
+
+    const promptPasswordJobTemplate = {
+      type: 'job_template',
+      project: 1,
+      inventory: 1,
+      ask_inventory_on_launch: false,
+    } as unknown as WizardFormValues['resource'];
+
+    // AAP-83244: AWX blocks job templates whose credentials prompt for
+    // passwords unless the credential can be overridden at the node.
+    it('should throw when a credential prompts for a password and credentials cannot be overridden', () => {
+      expect(() =>
+        validateJobTemplateRequirements(mockSimpleT, {
+          resource: promptPasswordJobTemplate,
+          launch_config: {
+            ask_credential_on_launch: false,
+            passwords_needed_to_start: ['ssh_password'],
+          } as unknown as WizardFormValues['launch_config'],
+        })
+      ).toThrow(RequestError);
+    });
+
+    it('should not throw when credentials can be overridden on launch', () => {
+      expect(() =>
+        validateJobTemplateRequirements(mockSimpleT, {
+          resource: promptPasswordJobTemplate,
+          launch_config: {
+            ask_credential_on_launch: true,
+            passwords_needed_to_start: ['ssh_password'],
+          } as unknown as WizardFormValues['launch_config'],
+        })
+      ).not.toThrow();
+    });
+
+    it('should not throw when no credential prompts for a password', () => {
+      expect(() =>
+        validateJobTemplateRequirements(mockSimpleT, {
+          resource: promptPasswordJobTemplate,
+          launch_config: {
+            ask_credential_on_launch: false,
+            passwords_needed_to_start: [],
+          } as unknown as WizardFormValues['launch_config'],
+        })
+      ).not.toThrow();
+    });
+
+    it('should not throw when the launch config is not loaded', () => {
+      expect(() =>
+        validateJobTemplateRequirements(mockSimpleT, {
+          resource: promptPasswordJobTemplate,
+          launch_config: null,
+        })
+      ).not.toThrow();
+    });
   });
 });
 

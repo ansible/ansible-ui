@@ -131,4 +131,23 @@ export function validateJobTemplateRequirements(
       throw new RequestError('', '', 400, '', errors);
     }
   }
+  // AAP-83244: port of the AWX check — a job template whose credentials
+  // prompt for passwords cannot be used as a workflow node unless the
+  // credential can be overridden at the node (ask_credential_on_launch).
+  // The legacy message is kept verbatim for parity with AWX.
+  if (
+    wizardData.launch_config &&
+    !wizardData.launch_config.ask_credential_on_launch &&
+    wizardData.launch_config.passwords_needed_to_start?.length > 0
+  ) {
+    const errors = {
+      __all__: [
+        t(
+          'Job Templates with credentials that prompt for passwords cannot be selected when creating or editing nodes'
+        ),
+      ],
+    };
+
+    throw new RequestError('', '', 400, '', errors);
+  }
 }
