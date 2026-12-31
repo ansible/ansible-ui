@@ -14,12 +14,8 @@ Example:
   instances-list-dotted-and-unavailable.png
 ```
 
-## Capture scripts
+## Capturing locally
 
-One-off Playwright scripts may default `OUT_DIR` to that gallery path. Override with `OUT_DIR` when needed:
-
-```bash
-OUT_DIR=.cursor/pr-gallery/aap-86490 node --import tsx scripts/capture-aap-86490-screenshots.mjs
-```
+Use Playwright against a running platform/AWX preview with API mocks, and write PNGs to `.cursor/pr-gallery/<jira-key>/`. Keep one-off capture scripts local (do not commit them); they are not referenced by the app and will fail Knip while lowering Sonar new-code coverage.
 
 Tell the reviewer in chat where files landed; paste images into the PR **Screenshots** section in the GitHub UI (drag-and-drop or copy/paste). Do not embed repo-relative image paths in the PR body unless the images are committed (avoid that for UI-only PRs).

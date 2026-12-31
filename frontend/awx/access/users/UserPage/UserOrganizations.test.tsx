@@ -51,4 +51,21 @@ describe('UserOrganizations', () => {
       expect(screen.getByText('User is not a member of any organizations.')).toBeInTheDocument();
     });
   });
+
+  it('should render the organizations info alert and empty-state action label', async () => {
+    render(
+      <MemoryRouter initialEntries={['/users/1/organizations']}>
+        <Routes>
+          <Route path="/users/:id/organizations" element={<UserOrganizations />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Adding a user to an organization adds them as a member only/)
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Add users to organizations' })).toBeInTheDocument();
+    });
+  });
 });

@@ -45,6 +45,8 @@ describe('InstanceGroupDetails', () => {
     await waitFor(() => {
       expect(screen.getByText('Test Instance Group')).toBeInTheDocument();
       expect(screen.getByText('Name')).toBeInTheDocument();
+      const unavailable = screen.getByText('Unavailable');
+      expect(unavailable).toHaveClass('pf-v6-u-text-color-status-danger');
     });
   });
 });
