@@ -88,9 +88,7 @@ describe('UserTokens', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByText('Personal access tokens are shown here.')
-      ).toBeInTheDocument();
+      expect(screen.getByText('Personal access tokens are shown here.')).toBeInTheDocument();
     });
   });
 });

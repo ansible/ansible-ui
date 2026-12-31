@@ -65,7 +65,9 @@ describe('UserOrganizations', () => {
       expect(
         screen.getByText(/Adding a user to an organization adds them as a member only/)
       ).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Add users to organizations' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Add users to organizations' })
+      ).toBeInTheDocument();
     });
   });
 });

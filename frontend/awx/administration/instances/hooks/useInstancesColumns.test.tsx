@@ -28,7 +28,7 @@ function testInstance(overrides: Partial<Instance> = {}): Instance {
 }
 
 function columnCell(column: ITableColumn<Instance>, instance: Instance) {
-  if (typeof column.cell !== 'function') {
+  if (!('cell' in column) || typeof column.cell !== 'function') {
     throw new Error('Expected column cell to be a function');
   }
   return column.cell(instance);
@@ -60,11 +60,13 @@ describe('useInstancesColumns', () => {
       wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter>,
     });
     const usedCapacityColumn = result.current.find((column) => column.header === 'Used capacity');
-    expect(usedCapacityColumn).toBeDefined();
+    if (!usedCapacityColumn) {
+      throw new Error('Used capacity column not found');
+    }
 
     render(
       <MemoryRouter>
-        {columnCell(usedCapacityColumn as ITableColumn<Instance>, testInstance({ enabled: false }))}
+        {columnCell(usedCapacityColumn, testInstance({ enabled: false }))}
       </MemoryRouter>
     );
 
@@ -77,14 +79,13 @@ describe('useInstancesColumns', () => {
       wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter>,
     });
     const nodeTypeColumn = result.current.find((column) => column.header === 'Node type');
-    expect(nodeTypeColumn).toBeDefined();
+    if (!nodeTypeColumn) {
+      throw new Error('Node type column not found');
+    }
 
     render(
       <MemoryRouter>
-        {columnCell(
-          nodeTypeColumn as ITableColumn<Instance>,
-          testInstance({ node_type: 'hybrid' })
-        )}
+        {columnCell(nodeTypeColumn, testInstance({ node_type: 'hybrid' }))}
       </MemoryRouter>
     );
 

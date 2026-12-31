@@ -102,7 +102,11 @@ describe('InstanceDetails', () => {
 
     render(
       <MemoryRouter>
-        <InstanceDetailsTab instance={disabledInstance} instanceGroups={undefined} instanceForks={0} />
+        <InstanceDetailsTab
+          instance={disabledInstance}
+          instanceGroups={undefined}
+          instanceForks={0}
+        />
       </MemoryRouter>
     );
 
@@ -115,7 +119,11 @@ describe('InstanceDetails', () => {
   it('should render node type with dotted underline', async () => {
     render(
       <MemoryRouter>
-        <InstanceDetailsTab instance={instance as unknown as Instance} instanceGroups={undefined} instanceForks={0} />
+        <InstanceDetailsTab
+          instance={instance as unknown as Instance}
+          instanceGroups={undefined}
+          instanceForks={0}
+        />
       </MemoryRouter>
     );
 
