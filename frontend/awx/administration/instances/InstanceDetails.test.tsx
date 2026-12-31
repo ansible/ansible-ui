@@ -93,4 +93,42 @@ describe('InstanceDetails', () => {
       expect(screen.queryByTestId('label-used-capacity')).not.toBeInTheDocument();
     });
   });
+
+  it('should show unavailable used capacity when instance is disabled', async () => {
+    const disabledInstance = {
+      ...instance,
+      enabled: false,
+    } as unknown as Instance;
+
+    render(
+      <MemoryRouter>
+        <InstanceDetailsTab
+          instance={disabledInstance}
+          instanceGroups={undefined}
+          instanceForks={0}
+        />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      const unavailable = screen.getByText('Unavailable');
+      expect(unavailable).toHaveClass('pf-v6-u-text-color-status-danger');
+    });
+  });
+
+  it('should render node type with dotted underline', async () => {
+    render(
+      <MemoryRouter>
+        <InstanceDetailsTab
+          instance={instance as unknown as Instance}
+          instanceGroups={undefined}
+          instanceForks={0}
+        />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Hybrid')).toHaveStyle({ textDecoration: 'underline dotted' });
+    });
+  });
 });

@@ -5,12 +5,11 @@ import {
   PageActionType,
   PageTable,
 } from '@ansible/ansible-ui-framework';
-import { DetailInfo } from '@ansible/ansible-ui-framework/components/DetailInfo';
 import { PageLoadingTable } from '@ansible/ansible-ui-framework/PageTable/PageLoadingTable';
 import { PageTableEmptyState } from '@ansible/ansible-ui-framework/PageTable/PageTableEmptyState';
 import { useGetItem } from '@ansible/common-ui/crud/useGet';
 import { useOptions } from '@ansible/common-ui/crud/useOptions';
-import { Button, ButtonVariant } from '@patternfly/react-core';
+import { Alert, Button, ButtonVariant, PageSection } from '@patternfly/react-core';
 import { CubesIcon, MinusCircleIcon, PlusCircleIcon } from '@patternfly/react-icons';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -97,9 +96,14 @@ function UserTeamsInternal(props: { user: AwxUser }) {
 
   return (
     <>
-      <DetailInfo
-        title={t('Being a team member grants the user all the permissions of the team.')}
-      />
+      <PageSection hasBodyWrapper={false}>
+        <Alert
+          isInline
+          isPlain
+          variant="info"
+          title={t('Being a team member grants the user all the permissions of the team.')}
+        />
+      </PageSection>
       {isLoadingUserOptions ? (
         <PageLoadingTable />
       ) : (

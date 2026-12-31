@@ -72,4 +72,23 @@ describe('UserTokens', () => {
       expect(screen.getByText('Create token')).toBeInTheDocument();
     });
   });
+
+  it('should render the optional info message alert', async () => {
+    render(
+      <MemoryRouter initialEntries={['/users/1/tokens']}>
+        <AwxActiveUserProvider>
+          <Routes>
+            <Route
+              path="/users/:id/tokens"
+              element={<UserTokens infoMessage="Personal access tokens are shown here." />}
+            />
+          </Routes>
+        </AwxActiveUserProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Personal access tokens are shown here.')).toBeInTheDocument();
+    });
+  });
 });

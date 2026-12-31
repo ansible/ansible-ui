@@ -7,9 +7,7 @@ import {
   usePageNavigate,
 } from '@ansible/ansible-ui-framework';
 import { PageDetailCodeEditor } from '@ansible/ansible-ui-framework/PageDetails/PageDetailCodeEditor';
-import { Dotted } from '@ansible/ansible-ui-framework/components/Dotted';
 import { LoadingPage } from '@ansible/ansible-ui-framework/components/LoadingPage';
-import { Unavailable } from '@ansible/ansible-ui-framework/components/Unavailable';
 import { formatDateString } from '@ansible/ansible-ui-framework/utils/formatDateString';
 import { capitalizeFirstLetter } from '@ansible/ansible-ui-framework/utils/strings';
 import { LastModifiedPageDetail } from '@ansible/common-ui/LastModifiedPageDetail';
@@ -87,7 +85,9 @@ export function InstanceDetailsTab(props: {
       </PageDetail>
       <PageDetail label={t('Node type')} data-cy="node-type" data-testid="node-type">
         <Tooltip content={toolTipMap[instance.node_type]}>
-          <Dotted>{`${capitalizeFirstLetter(instance.node_type)}`}</Dotted>
+          <span
+            style={{ textDecoration: 'underline dotted' }}
+          >{`${capitalizeFirstLetter(instance.node_type)}`}</span>
         </Tooltip>
       </PageDetail>
       <PageDetail label={t('Status')} data-cy="node-status" data-testid="node-status">
@@ -157,7 +157,7 @@ export function InstanceDetailsTab(props: {
             aria-label={t('used capacity')}
           />
         ) : (
-          <Unavailable>{t('Unavailable')}</Unavailable>
+          <span className="pf-v6-u-text-color-status-danger">{t('Unavailable')}</span>
         )}
       </PageDetail>
       <PageDetail label={t('Running jobs')} data-cy="running-jobs" data-testid="running-jobs">

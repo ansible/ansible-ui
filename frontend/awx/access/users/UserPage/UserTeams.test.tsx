@@ -57,4 +57,20 @@ describe('UserTeams', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('should render the teams info alert', async () => {
+    render(
+      <MemoryRouter initialEntries={['/users/1/teams']}>
+        <Routes>
+          <Route path="/users/:id/teams" element={<UserTeams />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Being a team member grants the user all the permissions of the team.')
+      ).toBeInTheDocument();
+    });
+  });
 });

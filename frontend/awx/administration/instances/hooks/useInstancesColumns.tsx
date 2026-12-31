@@ -4,8 +4,6 @@ import {
   ColumnTableOption,
   ITableColumn,
 } from '@ansible/ansible-ui-framework';
-import { Dotted } from '@ansible/ansible-ui-framework/components/Dotted';
-import { Unavailable } from '@ansible/ansible-ui-framework/components/Unavailable';
 import { capitalizeFirstLetter } from '@ansible/ansible-ui-framework/utils/strings';
 import { useCreatedColumn, useModifiedColumn } from '@ansible/common-ui/columns';
 import { StatusCell } from '@ansible/common-ui/Status';
@@ -28,7 +26,9 @@ export function useInstancesColumns(options?: { disableSort?: boolean; disableLi
     (instance: Instance) => {
       return (
         <Tooltip content={toolTipMap[instance.node_type]}>
-          <Dotted>{`${capitalizeFirstLetter(instance.node_type)}`}</Dotted>
+          <span
+            style={{ textDecoration: 'underline dotted' }}
+          >{`${capitalizeFirstLetter(instance.node_type)}`}</span>
         </Tooltip>
       );
     },
@@ -73,11 +73,11 @@ export function useInstancesColumns(options?: { disableSort?: boolean; disableLi
                 isContentLeftAligned={true}
                 content={t('Cannot adjust capacity for hop nodes.')}
               >
-                <Dotted>{t('Unavailable')}</Dotted>
+                <span style={{ textDecoration: 'underline dotted' }}>{t('Unavailable')}</span>
               </Tooltip>
             ) : (
               <Tooltip isContentLeftAligned={true} content={t('0 forks. Cannot adjust capacity.')}>
-                <Dotted>{t('Unavailable')}</Dotted>
+                <span style={{ textDecoration: 'underline dotted' }}>{t('Unavailable')}</span>
               </Tooltip>
             );
           }
@@ -93,7 +93,7 @@ export function useInstancesColumns(options?: { disableSort?: boolean; disableLi
               aria-label={t('used capacity')}
             />
           ) : (
-            <Unavailable>{t(`Unavailable`)}</Unavailable>
+            <span className="pf-v6-u-text-color-status-danger">{t(`Unavailable`)}</span>
           ),
         list: 'secondary',
         modal: 'hidden',
