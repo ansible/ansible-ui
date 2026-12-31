@@ -6,9 +6,8 @@ import {
   PageTable,
 } from '@ansible/ansible-ui-framework';
 import { PageTableEmptyState } from '@ansible/ansible-ui-framework/PageTable/PageTableEmptyState';
-import { DetailInfo } from '@ansible/ansible-ui-framework/components/DetailInfo';
 import { useGetItem } from '@ansible/common-ui/crud/useGet';
-import { Button, ButtonVariant } from '@patternfly/react-core';
+import { Alert, Button, ButtonVariant, PageSection } from '@patternfly/react-core';
 import { MinusCircleIcon, PlusCircleIcon } from '@patternfly/react-icons';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,11 +94,16 @@ function UserOrganizationsInternal(props: { user: AwxUser }) {
   );
   return (
     <>
-      <DetailInfo
-        title={t(
-          'Adding a user to an organization adds them as a member only. Permissions can be granted using teams and user roles.'
-        )}
-      />
+      <PageSection hasBodyWrapper={false}>
+        <Alert
+          isInline
+          isPlain
+          variant="info"
+          title={t(
+            'Adding a user to an organization adds them as a member only. Permissions can be granted using teams and user roles.'
+          )}
+        />
+      </PageSection>
       <PageTable<Organization>
         id="awx-organizations-table"
         toolbarFilters={toolbarFilters}
@@ -116,7 +120,9 @@ function UserOrganizationsInternal(props: { user: AwxUser }) {
               variant={ButtonVariant.primary}
               icon={<PlusCircleIcon />}
               onClick={() => selectOrganizationsAddUsers([user])}
-            ></Button>
+            >
+              {t('Add users to organizations')}
+            </Button>
           </PageTableEmptyState>
         }
         {...view}

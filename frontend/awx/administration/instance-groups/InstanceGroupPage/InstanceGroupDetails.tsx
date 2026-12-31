@@ -6,7 +6,7 @@ import {
   useGetPageUrl,
 } from '@ansible/ansible-ui-framework';
 import { PageDetailCodeEditor } from '@ansible/ansible-ui-framework/PageDetails/PageDetailCodeEditor';
-import { Unavailable } from '@ansible/ansible-ui-framework/components/Unavailable';
+import { pfDanger } from '@ansible/ansible-ui-framework/components/pfcolors';
 import { useGetItem } from '@ansible/common-ui/crud/useGet';
 import { Label, LabelGroup } from '@patternfly/react-core';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +80,7 @@ export function InstanceGroupDetailInner(props: { instanceGroup: InstanceGroup }
         {instanceGroup.capacity ? (
           `${Math.round(100 - instanceGroup.percent_capacity_remaining)}%`
         ) : (
-          <Unavailable>{t('Unavailable')}</Unavailable>
+          <span style={{ color: pfDanger }}>{t('Unavailable')}</span>
         )}
       </PageDetail>
       <PageDetail

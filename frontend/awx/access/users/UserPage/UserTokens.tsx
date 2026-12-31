@@ -9,8 +9,7 @@ import {
   useGetPageUrl,
   usePageNavigate,
 } from '@ansible/ansible-ui-framework';
-import { DetailInfo } from '@ansible/ansible-ui-framework/components/DetailInfo';
-import { ButtonVariant } from '@patternfly/react-core';
+import { Alert, ButtonVariant, PageSection } from '@patternfly/react-core';
 import { PlusCircleIcon, TrashIcon } from '@patternfly/react-icons';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -112,7 +111,11 @@ function UserTokensInternal(props: { infoMessage?: string; user: AwxUser; create
 
   return (
     <PageLayout>
-      {props.infoMessage && <DetailInfo title={t(props.infoMessage)}></DetailInfo>}
+      {props.infoMessage && (
+        <PageSection hasBodyWrapper={false}>
+          <Alert isInline isPlain variant="info" title={t(props.infoMessage)} />
+        </PageSection>
+      )}
       <PageTable<Token>
         id="awx-user-tokens"
         errorStateTitle={t('Error loading tokens')}
