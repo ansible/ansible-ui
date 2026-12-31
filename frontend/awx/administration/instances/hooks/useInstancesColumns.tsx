@@ -4,7 +4,6 @@ import {
   ColumnTableOption,
   ITableColumn,
 } from '@ansible/ansible-ui-framework';
-import { pfDanger } from '@ansible/ansible-ui-framework/components/pfcolors';
 import { capitalizeFirstLetter } from '@ansible/ansible-ui-framework/utils/strings';
 import { useCreatedColumn, useModifiedColumn } from '@ansible/common-ui/columns';
 import { StatusCell } from '@ansible/common-ui/Status';
@@ -94,7 +93,7 @@ export function useInstancesColumns(options?: { disableSort?: boolean; disableLi
               aria-label={t('used capacity')}
             />
           ) : (
-            <span style={{ color: pfDanger }}>{t(`Unavailable`)}</span>
+            <span className="pf-v6-u-text-color-status-danger">{t(`Unavailable`)}</span>
           ),
         list: 'secondary',
         modal: 'hidden',

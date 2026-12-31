@@ -8,7 +8,6 @@ import {
 } from '@ansible/ansible-ui-framework';
 import { PageDetailCodeEditor } from '@ansible/ansible-ui-framework/PageDetails/PageDetailCodeEditor';
 import { LoadingPage } from '@ansible/ansible-ui-framework/components/LoadingPage';
-import { pfDanger } from '@ansible/ansible-ui-framework/components/pfcolors';
 import { formatDateString } from '@ansible/ansible-ui-framework/utils/formatDateString';
 import { capitalizeFirstLetter } from '@ansible/ansible-ui-framework/utils/strings';
 import { LastModifiedPageDetail } from '@ansible/common-ui/LastModifiedPageDetail';
@@ -158,7 +157,7 @@ export function InstanceDetailsTab(props: {
             aria-label={t('used capacity')}
           />
         ) : (
-          <span style={{ color: pfDanger }}>{t('Unavailable')}</span>
+          <span className="pf-v6-u-text-color-status-danger">{t('Unavailable')}</span>
         )}
       </PageDetail>
       <PageDetail label={t('Running jobs')} data-cy="running-jobs" data-testid="running-jobs">
