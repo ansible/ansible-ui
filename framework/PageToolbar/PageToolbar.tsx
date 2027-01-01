@@ -143,7 +143,7 @@ export function PageToolbar<T extends object>(props: PageToolbarProps<T>) {
       >
         <ToolbarContent>
           <ToolbarItem style={{ width: '100%' }}>
-            <Skeleton height="36px" />
+            <Skeleton width="100%" height="36px" />
           </ToolbarItem>
         </ToolbarContent>
       </Toolbar>

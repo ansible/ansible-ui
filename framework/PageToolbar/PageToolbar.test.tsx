@@ -37,6 +37,15 @@ describe('PageToolbar selection visibility', () => {
     expect(screen.queryByTestId('select-all')).not.toBeInTheDocument();
   });
 
+  it('renders a full-width skeleton while the item count is loading', () => {
+    const { container } = render(<PageToolbar keyFn={keyFn} showSelect />);
+
+    const skeleton = container.querySelector('.pf-v6-c-skeleton');
+
+    expect(skeleton).not.toBeNull();
+    expect(skeleton).toHaveStyle({ '--pf-v6-c-skeleton--Width': '100%' });
+  });
+
   it('uses the explicit clear filters callback when filters are reset', async () => {
     const clearAllFilters = vi.fn();
     const user = userEvent.setup();
