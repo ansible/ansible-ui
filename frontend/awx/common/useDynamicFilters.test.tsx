@@ -31,6 +31,11 @@ const server = setupServer(
           enabled: { filterable: true, type: 'boolean', label: 'Enabled' },
           created: { filterable: true, type: 'datetime', label: 'Created' },
           organization: { filterable: true, type: 'integer', label: 'Organization' },
+          hosts_with_active_failures: {
+            filterable: true,
+            type: 'integer',
+            label: 'Hosts with active failures',
+          },
         },
       },
     })
@@ -162,6 +167,29 @@ describe('useDynamicFilters', () => {
       await waitFor(() => {
         const enabledFilter = result.current.find((filter) => filter.key === 'enabled');
         expect(enabledFilter?.type).toBe(ToolbarFilterType.SingleSelect);
+      });
+    });
+
+    it('maps non-async integer fields to exact integer-only text filters', async () => {
+      const { result } = renderHook(
+        () =>
+          useDynamicToolbarFilters({
+            optionsPath: 'jobs',
+          }),
+        { wrapper }
+      );
+
+      await waitFor(() => {
+        const intFilter = result.current.find((filter) => filter.key === 'hosts_with_active_failures');
+        expect(intFilter?.type).toBe(ToolbarFilterType.MultiText);
+      });
+
+      const intFilter = result.current.find((filter) => filter.key === 'hosts_with_active_failures');
+      expect(intFilter).toMatchObject({
+        type: ToolbarFilterType.MultiText,
+        query: 'hosts_with_active_failures',
+        comparison: 'equals',
+        integerOnly: true,
       });
     });
 

@@ -333,6 +333,7 @@ function ToolbarFilterComponent(props: {
           id={props.id ?? filter.key}
           placeholder={filter.placeholder}
           comparison={filter.comparison}
+          integerOnly={filter.integerOnly}
           setValue={(value) => setFilterValues(() => (value ? [value] : []))}
           value={filterValues?.[0] ?? ''}
           hasKey={!!filterState?.[filter.key]}
@@ -347,6 +348,7 @@ function ToolbarFilterComponent(props: {
             id={props.id ?? filter.key}
             placeholder={filter.placeholder}
             comparison={filter.comparison}
+            integerOnly={filter.integerOnly}
             setValue={(value) => setFilterValues(() => (value ? [value] : []))}
             value={filterValues?.[0] ?? ''}
             hasKey={!!filterState?.[filter.key]}
@@ -360,6 +362,7 @@ function ToolbarFilterComponent(props: {
           addFilter={addFilter}
           placeholder={filter.placeholder}
           comparison={filter.comparison}
+          integerOnly={filter.integerOnly}
         />
       );
 

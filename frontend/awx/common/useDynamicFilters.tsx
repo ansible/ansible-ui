@@ -240,6 +240,19 @@ export function useDynamicToolbarFilters(props: DynamicToolbarFiltersProps) {
             queryErrorText: t('Failed to load options.'),
             queryLabel: (value: string) => queryResourceLabel(value, field.key),
           });
+        } else if (field.type === 'integer') {
+          // AAP-105708: exact match + client-side integer validation (avoid API 400)
+          toolbarFilters.push({
+            key: field.key,
+            label: t(field.label),
+            type: ToolbarFilterType.MultiText,
+            query: field.query,
+            comparison: 'equals',
+            integerOnly: true,
+            placeholder: t(`Filter by {{field}} (integer)`, {
+              field: field.label.toLowerCase(),
+            }),
+          });
         } else {
           toolbarFilters.push({
             key: field.key,
