@@ -84,6 +84,8 @@ export function DeprecationAffectedJobs() {
     tableColumns: columns,
     toolbarFilters,
     keyFn: (job) => job.id,
+    defaultSort: 'finished',
+    defaultSortDirection: 'desc',
     disableQueryString: true,
   });
 
