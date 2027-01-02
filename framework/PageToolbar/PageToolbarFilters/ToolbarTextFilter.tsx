@@ -1,5 +1,7 @@
 import {
   Button,
+  HelperText,
+  HelperTextItem,
   InputGroup,
   InputGroupItem,
   TextInputGroup,
@@ -25,6 +27,9 @@ export interface IToolbarSingleTextFilter extends ToolbarFilterCommon {
 
   /** The placeholder text for the filter, indicating what kind of filter caprison it uses. */
   comparison: 'contains' | 'startsWith' | 'endsWith' | 'equals' | 'iregex';
+
+  /** When true, only integer values may be applied (AAP-105708). */
+  integerOnly?: boolean;
 }
 
 /** Filter for filtering by user text input with multiple values. */
@@ -34,6 +39,9 @@ export interface IToolbarMultiTextFilter extends ToolbarFilterCommon {
 
   /** The placeholder text for the filter, indicating what kind of filter caprison it uses. */
   comparison: 'contains' | 'startsWith' | 'endsWith' | 'equals' | 'iregex';
+
+  /** When true, only integer values may be applied (AAP-105708). */
+  integerOnly?: boolean;
 }
 
 export function ToolbarTextMultiFilter(props: {
@@ -43,9 +51,11 @@ export function ToolbarTextMultiFilter(props: {
 
   /** The placeholder text for the filter, indicating what kind of filter caprison it uses. */
   comparison: 'contains' | 'startsWith' | 'endsWith' | 'equals' | 'iregex';
+  integerOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const [value, setValue] = useState('');
+  const [error, setError] = useState<string | undefined>();
   let placeholder = props.placeholder;
   if (!placeholder) {
     switch (props.comparison) {
@@ -67,56 +77,74 @@ export function ToolbarTextMultiFilter(props: {
     }
   }
 
-  return (
-    <InputGroup>
-      <InputGroupItem>
-        <TextInputGroup data-cy={'text-input'} data-testid={'text-input'} style={{ minWidth: 220 }}>
-          <TextInputGroupMain
-            id={props.id}
-            value={value}
-            onChange={(e, v) => {
-              if (typeof e === 'string') setValue(e);
-              else setValue(v);
-            }}
-            onKeyUp={(event) => {
-              if (value && event.key === 'Enter') {
-                props.addFilter(value);
-                setValue('');
-              }
-            }}
-            placeholder={placeholder}
-          />
-          {value !== '' && (
-            <TextInputGroupUtilities>
-              <Button
-                icon={<TimesIcon />}
-                variant="plain"
-                aria-label="clear filter"
-                onClick={() => setValue('')}
-                style={{ opacity: value ? undefined : 0 }}
-                tabIndex={-1}
-              />
-            </TextInputGroupUtilities>
-          )}
-        </TextInputGroup>
-      </InputGroupItem>
+  const applyFilter = () => {
+    if (!value) return;
+    if (props.integerOnly && !/^\d+$/.test(value)) {
+      setError(t('Please enter an integer'));
+      return;
+    }
+    setError(undefined);
+    props.addFilter(value);
+    setValue('');
+  };
 
-      <InputGroupItem>
-        <Button
-          icon={<ArrowRightIcon />}
-          variant={value ? 'primary' : 'control'}
-          data-cy="apply-filter"
-          data-testid="apply-filter"
-          aria-label="apply filter"
-          onClick={() => {
-            props.addFilter(value);
-            setValue('');
-          }}
-          tabIndex={-1}
-          isDisabled={!value}
-        ></Button>
-      </InputGroupItem>
-    </InputGroup>
+  return (
+    <>
+      <InputGroup>
+        <InputGroupItem>
+          <TextInputGroup data-cy={'text-input'} data-testid={'text-input'} style={{ minWidth: 220 }}>
+            <TextInputGroupMain
+              id={props.id}
+              value={value}
+              onChange={(e, v) => {
+                const next = typeof e === 'string' ? e : v;
+                setValue(next);
+                if (error) setError(undefined);
+              }}
+              onKeyUp={(event) => {
+                if (value && event.key === 'Enter') {
+                  applyFilter();
+                }
+              }}
+              placeholder={placeholder}
+            />
+            {value !== '' && (
+              <TextInputGroupUtilities>
+                <Button
+                  icon={<TimesIcon />}
+                  variant="plain"
+                  aria-label="clear filter"
+                  onClick={() => {
+                    setValue('');
+                    setError(undefined);
+                  }}
+                  style={{ opacity: value ? undefined : 0 }}
+                  tabIndex={-1}
+                />
+              </TextInputGroupUtilities>
+            )}
+          </TextInputGroup>
+        </InputGroupItem>
+
+        <InputGroupItem>
+          <Button
+            icon={<ArrowRightIcon />}
+            variant={value ? 'primary' : 'control'}
+            data-cy="apply-filter"
+            data-testid="apply-filter"
+            aria-label="apply filter"
+            onClick={applyFilter}
+            tabIndex={-1}
+            isDisabled={!value}
+          ></Button>
+        </InputGroupItem>
+      </InputGroup>
+      {error ? (
+        <HelperText>
+          <HelperTextItem variant="error">{error}</HelperTextItem>
+        </HelperText>
+      ) : null}
+    </>
   );
 }
 
@@ -126,12 +154,14 @@ export function ToolbarSingleTextFilter(props: {
 
   /** The placeholder text for the filter, indicating what kind of filter caprison it uses. */
   comparison?: 'contains' | 'startsWith' | 'endsWith' | 'equals' | 'iregex';
+  integerOnly?: boolean;
   setValue: (value: string) => void;
   value: string;
   hasKey: boolean;
 }) {
   const { t } = useTranslation();
   const [value, setValue] = useState(props.value ?? '');
+  const [error, setError] = useState<string | undefined>();
   let placeholder = props.placeholder ?? '';
   if (!placeholder) {
     switch (props.comparison) {
@@ -162,40 +192,50 @@ export function ToolbarSingleTextFilter(props: {
   }, [props.hasKey]);
 
   return (
-    <InputGroup>
-      <InputGroupItem>
-        <TextInputGroup data-cy={'text-input'} data-testid={'text-input'} style={{ minWidth: 220 }}>
-          <TextInputGroupMain
-            id={props.id}
-            value={value}
-            onChange={(e, v) => {
-              if (typeof e === 'string') {
-                setValue(e);
-                setValueDebounced(e);
-              } else {
-                setValue(v);
-                setValueDebounced(v);
-              }
-            }}
-            placeholder={placeholder}
-          />
-          {value !== '' && (
-            <TextInputGroupUtilities>
-              <Button
-                icon={<TimesIcon />}
-                variant="plain"
-                aria-label="clear filter"
-                onClick={() => {
-                  setValue('');
-                  props.setValue('');
-                }}
-                style={{ opacity: value ? undefined : 0 }}
-                tabIndex={-1}
-              />
-            </TextInputGroupUtilities>
-          )}
-        </TextInputGroup>
-      </InputGroupItem>
-    </InputGroup>
+    <>
+      <InputGroup>
+        <InputGroupItem>
+          <TextInputGroup data-cy={'text-input'} data-testid={'text-input'} style={{ minWidth: 220 }}>
+            <TextInputGroupMain
+              id={props.id}
+              value={value}
+              onChange={(e, v) => {
+                const next = typeof e === 'string' ? e : v;
+                setValue(next);
+                if (props.integerOnly && next !== '' && !/^\d+$/.test(next)) {
+                  setError(t('Please enter an integer'));
+                  setValueDebounced('');
+                  return;
+                }
+                setError(undefined);
+                setValueDebounced(next);
+              }}
+              placeholder={placeholder}
+            />
+            {value !== '' && (
+              <TextInputGroupUtilities>
+                <Button
+                  icon={<TimesIcon />}
+                  variant="plain"
+                  aria-label="clear filter"
+                  onClick={() => {
+                    setValue('');
+                    setError(undefined);
+                    props.setValue('');
+                  }}
+                  style={{ opacity: value ? undefined : 0 }}
+                  tabIndex={-1}
+                />
+              </TextInputGroupUtilities>
+            )}
+          </TextInputGroup>
+        </InputGroupItem>
+      </InputGroup>
+      {error ? (
+        <HelperText>
+          <HelperTextItem variant="error">{error}</HelperTextItem>
+        </HelperText>
+      ) : null}
+    </>
   );
 }
