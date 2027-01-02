@@ -1,7 +1,6 @@
 import {
+  Alert,
   Button,
-  HelperText,
-  HelperTextItem,
   InputGroup,
   InputGroupItem,
   TextInputGroup,
@@ -14,6 +13,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ToolbarFilterType } from '../PageToolbarFilter';
 import { ToolbarFilterCommon } from './ToolbarFilterCommon';
+
+const INTEGER_FILTER_ERROR_MESSAGE =
+  'Enter a whole number (integer). Letters and symbols are not allowed.';
 
 /** Filter for filtering by search with single value. */
 export interface IToolbarSearchFilter
@@ -80,7 +82,7 @@ export function ToolbarTextMultiFilter(props: {
   const applyFilter = () => {
     if (!value) return;
     if (props.integerOnly && !/^\d+$/.test(value)) {
-      setError(t('Please enter an integer'));
+      setError(t(INTEGER_FILTER_ERROR_MESSAGE));
       return;
     }
     setError(undefined);
@@ -89,13 +91,23 @@ export function ToolbarTextMultiFilter(props: {
   };
 
   return (
-    <>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 320 }}>
       <InputGroup>
         <InputGroupItem>
-          <TextInputGroup data-cy={'text-input'} data-testid={'text-input'} style={{ minWidth: 220 }}>
+          <TextInputGroup
+            data-cy={'text-input'}
+            data-testid={'text-input'}
+            style={{
+              minWidth: 220,
+              ...(error
+                ? { outline: '1px solid var(--pf-t--global--border--color--status--danger--default)' }
+                : {}),
+            }}
+          >
             <TextInputGroupMain
               id={props.id}
               value={value}
+              aria-invalid={!!error}
               onChange={(e, v) => {
                 const next = typeof e === 'string' ? e : v;
                 setValue(next);
@@ -140,11 +152,15 @@ export function ToolbarTextMultiFilter(props: {
         </InputGroupItem>
       </InputGroup>
       {error ? (
-        <HelperText>
-          <HelperTextItem variant="error">{error}</HelperTextItem>
-        </HelperText>
+        <Alert
+          variant="danger"
+          isInline
+          title={error}
+          data-cy="integer-filter-error"
+          data-testid="integer-filter-error"
+        />
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -192,18 +208,28 @@ export function ToolbarSingleTextFilter(props: {
   }, [props.hasKey]);
 
   return (
-    <>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 320 }}>
       <InputGroup>
         <InputGroupItem>
-          <TextInputGroup data-cy={'text-input'} data-testid={'text-input'} style={{ minWidth: 220 }}>
+          <TextInputGroup
+            data-cy={'text-input'}
+            data-testid={'text-input'}
+            style={{
+              minWidth: 220,
+              ...(error
+                ? { outline: '1px solid var(--pf-t--global--border--color--status--danger--default)' }
+                : {}),
+            }}
+          >
             <TextInputGroupMain
               id={props.id}
               value={value}
+              aria-invalid={!!error}
               onChange={(e, v) => {
                 const next = typeof e === 'string' ? e : v;
                 setValue(next);
                 if (props.integerOnly && next !== '' && !/^\d+$/.test(next)) {
-                  setError(t('Please enter an integer'));
+                  setError(t(INTEGER_FILTER_ERROR_MESSAGE));
                   setValueDebounced('');
                   return;
                 }
@@ -232,10 +258,14 @@ export function ToolbarSingleTextFilter(props: {
         </InputGroupItem>
       </InputGroup>
       {error ? (
-        <HelperText>
-          <HelperTextItem variant="error">{error}</HelperTextItem>
-        </HelperText>
+        <Alert
+          variant="danger"
+          isInline
+          title={error}
+          data-cy="integer-filter-error"
+          data-testid="integer-filter-error"
+        />
       ) : null}
-    </>
+    </div>
   );
 }
